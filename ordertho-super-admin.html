@@ -4,22 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ordertho Super Admin</title>
-  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+  <script src="ordertho-bridge.js"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
           colors: {
-            brand: {
-              50:  '#f0f9ff',
-              100: '#e0f2fe',
-              500: '#0ea5e9',
-              600: '#0284c7',
-              700: '#0369a1',
-              800: '#075985',
-              900: '#0c4a6e',
-            }
+            brand: { 50: '#f0f9ff', 100: '#e0f2fe', 500: '#0ea5e9', 600: '#0284c7', 700: '#0369a1', 800: '#075985', 900: '#0c4a6e' }
           }
         }
       }
@@ -28,54 +22,23 @@
   <style>
     .sidebar-transition { transition: transform 0.25s ease-in-out; }
     .fade-in { animation: fadeIn 0.2s ease-in; }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    /* Toast notifications – mobile-friendly, bottom-centered */
-    #toast-container {
-      position: fixed;
-      bottom: 1.25rem;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 200;
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      pointer-events: none;
-      width: min(92vw, 22rem);
-    }
-    .toast {
-      pointer-events: auto;
-      padding: 0.75rem 1rem;
-      border-radius: 0.75rem;
-      font-size: 0.875rem;
-      font-weight: 500;
-      box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.15);
-      display: flex;
-      align-items: flex-start;
-      gap: 0.5rem;
-      animation: toastIn 0.25s ease-out;
-    }
+    #toast-container { position: fixed; bottom: 1.25rem; left: 50%; transform: translateX(-50%); z-index: 200; display: flex; flex-direction: column; gap: 0.5rem; pointer-events: none; width: min(92vw, 22rem); }
+    .toast { pointer-events: auto; padding: 0.75rem 1rem; border-radius: 0.75rem; font-size: 0.875rem; font-weight: 500; box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.15); display: flex; align-items: flex-start; gap: 0.5rem; animation: toastIn 0.25s ease-out; }
     .toast-success { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
-    .toast-error   { background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
-    .toast-info    { background: #f0f9ff; color: #0369a1; border: 1px solid #bae6fd; }
-    @keyframes toastIn {
-      from { opacity: 0; transform: translateY(12px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
+    .toast-error { background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
+    .toast-info { background: #f0f9ff; color: #0369a1; border: 1px solid #bae6fd; }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased">
 
-  <!-- Toast container -->
   <div id="toast-container" aria-live="polite"></div>
 
-  <!-- ===================== LOGIN GATE OVERLAY ===================== -->
-  <div id="login-gate"
-       class="fixed inset-0 z-[100] bg-slate-900 flex items-center justify-center p-4">
+  <!-- LOGIN GATE -->
+  <div id="login-gate" class="fixed inset-0 z-[100] bg-slate-900 flex items-center justify-center p-4">
     <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6 sm:p-8 fade-in">
       <div class="flex items-center gap-3 mb-6">
         <div class="w-10 h-10 rounded-lg bg-brand-500 flex items-center justify-center font-bold text-lg text-white">O</div>
@@ -88,24 +51,14 @@
       <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
         <div>
           <label class="block text-sm font-medium text-slate-600 mb-1">Email</label>
-          <input id="login-email" type="email" required
-                 placeholder="admin@ordertho.com"
-                 class="w-full px-3 py-2.5 text-sm rounded-lg border border-slate-200
-                        focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50" />
+          <input id="login-email" type="email" required value="admin@ordertho.com" class="w-full px-3 py-2.5 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50" />
         </div>
         <div>
           <label class="block text-sm font-medium text-slate-600 mb-1">Password</label>
-          <input id="login-password" type="password" required
-                 placeholder="••••••••"
-                 class="w-full px-3 py-2.5 text-sm rounded-lg border border-slate-200
-                        focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50" />
+          <input id="login-password" type="password" required value="admin123" class="w-full px-3 py-2.5 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50" />
         </div>
         <p id="login-error" class="hidden text-sm text-rose-600"></p>
-        <button type="submit"
-                class="w-full py-2.5 text-sm font-medium rounded-lg bg-brand-600 text-white
-                       hover:bg-brand-700 transition">
-          Sign In
-        </button>
+        <button type="submit" class="w-full py-2.5 text-sm font-medium rounded-lg bg-brand-600 text-white hover:bg-brand-700 transition">Sign In</button>
       </form>
 
       <div class="relative my-5">
@@ -113,27 +66,16 @@
         <div class="relative flex justify-center text-xs"><span class="px-2 bg-white text-slate-400">or</span></div>
       </div>
 
-      <button onclick="enterDemoMode()"
-              class="w-full py-2.5 text-sm font-medium rounded-lg border border-slate-200
-                     text-slate-700 hover:bg-slate-50 transition">
-        Demo Mode (Mock Data)
+      <button onclick="enterDemoMode()" class="w-full py-2.5 text-sm font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition">
+        Enter Live Dashboard
       </button>
-      <p class="text-xs text-slate-400 text-center mt-4">
-        Paste your Firebase config to enable real Auth + Firestore.
-      </p>
     </div>
   </div>
 
-  <!-- ===================== OVERLAY (mobile sidebar) ===================== -->
-  <div id="sidebar-overlay"
-       class="fixed inset-0 bg-black/40 z-40 hidden lg:hidden"
-       onclick="toggleSidebar()"></div>
+  <div id="sidebar-overlay" class="fixed inset-0 bg-black/40 z-40 hidden lg:hidden" onclick="toggleSidebar()"></div>
 
-  <!-- ===================== SIDEBAR ===================== -->
-  <aside id="sidebar"
-         class="fixed top-0 left-0 z-50 h-full w-64 bg-slate-900 text-white sidebar-transition
-                -translate-x-full lg:translate-x-0 flex flex-col">
-    
+  <!-- SIDEBAR -->
+  <aside id="sidebar" class="fixed top-0 left-0 z-50 h-full w-64 bg-slate-900 text-white sidebar-transition -translate-x-full lg:translate-x-0 flex flex-col">
     <div class="flex items-center gap-3 px-5 py-5 border-b border-slate-700">
       <div class="w-9 h-9 rounded-lg bg-brand-500 flex items-center justify-center font-bold text-lg">O</div>
       <div>
@@ -144,299 +86,115 @@
 
     <nav class="flex-1 overflow-y-auto no-scrollbar py-4 px-3 space-y-1">
       <p class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Main</p>
-      
-      <button onclick="showSection('overview')" data-section="overview"
-              class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
-                     bg-brand-600 text-white">
-        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1h-2z"/>
-        </svg>
-        Overview
-      </button>
-
-      <button onclick="showSection('orders')" data-section="orders"
-              class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
-                     text-slate-300 hover:bg-slate-800 hover:text-white">
-        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-        </svg>
+      <button onclick="showSection('overview')" data-section="overview" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium bg-brand-600 text-white">Overview</button>
+      <button onclick="showSection('orders')" data-section="orders" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white">
         Orders
-        <span id="nav-disputes-badge"
-              class="ml-auto hidden px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-rose-500 text-white">0</span>
+        <span id="nav-disputes-badge" class="ml-auto hidden px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-rose-500 text-white">0</span>
       </button>
-
-      <button onclick="showSection('restaurants')" data-section="restaurants"
-              class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
-                     text-slate-300 hover:bg-slate-800 hover:text-white">
-        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-        </svg>
-        Restaurants / Kitchens
-      </button>
-
-      <button onclick="showSection('partners')" data-section="partners"
-              class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
-                     text-slate-300 hover:bg-slate-800 hover:text-white">
-        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
-        </svg>
-        Delivery Partners
-      </button>
-
-      <button onclick="showSection('managers')" data-section="managers"
-              class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
-                     text-slate-300 hover:bg-slate-800 hover:text-white">
-        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
-        </svg>
-        Area Managers
-      </button>
-
+      <button onclick="showSection('restaurants')" data-section="restaurants" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white">Restaurants / Kitchens</button>
+      <button onclick="showSection('partners')" data-section="partners" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white">Delivery Partners</button>
+      <button onclick="showSection('managers')" data-section="managers" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white">Area Managers</button>
       <p class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mt-6 mb-2">Finance</p>
-
-      <button onclick="showSection('payouts')" data-section="payouts"
-              class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
-                     text-slate-300 hover:bg-slate-800 hover:text-white">
-        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
-        </svg>
-        Payouts & Settlements
-      </button>
-
+      <button onclick="showSection('payouts')" data-section="payouts" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white">Payouts & Settlements</button>
       <p class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mt-6 mb-2">System</p>
-
-      <button onclick="showSection('commission')" data-section="commission"
-              class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
-                     text-slate-300 hover:bg-slate-800 hover:text-white">
-        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-        </svg>
-        Commission & Settings
-      </button>
+      <button onclick="showSection('commission')" data-section="commission" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white">Commission & Settings</button>
     </nav>
 
     <div class="px-4 py-4 border-t border-slate-700 flex items-center justify-between">
-      <span class="text-xs text-slate-500">v1.2 · Firebase-ready</span>
+      <span class="text-xs text-emerald-400">● Live Sync</span>
       <button onclick="logout()" class="text-xs text-slate-400 hover:text-white transition">Logout</button>
     </div>
   </aside>
 
-  <!-- ===================== MAIN CONTENT ===================== -->
+  <!-- MAIN -->
   <div class="lg:ml-64 min-h-screen flex flex-col">
-
-    <!-- TOP BAR -->
     <header class="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center gap-3">
-      <button onclick="toggleSidebar()"
-              class="lg:hidden p-2 rounded-lg hover:bg-slate-100 text-slate-600">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-        </svg>
-      </button>
-
-      <h1 class="text-lg font-semibold text-slate-800 hidden sm:block">Ordertho Super Admin</h1>
-      <h1 class="text-lg font-semibold text-slate-800 sm:hidden">Super Admin</h1>
-
+      <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg hover:bg-slate-100 text-slate-600">☰</button>
+      <h1 class="text-lg font-semibold text-slate-800">Ordertho Super Admin</h1>
+      <span class="hidden sm:inline-flex items-center gap-1 text-xs bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full font-medium">● Live Firestore</span>
       <div class="flex-1"></div>
-
-      <div class="relative w-40 sm:w-64">
-        <input id="global-search"
-               type="text"
-               placeholder="Quick search..."
-               class="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-200
-                      focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent
-                      bg-slate-50"
-               oninput="handleGlobalSearch(this.value)" />
-        <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-             fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-        </svg>
+      <div class="relative w-36 sm:w-64">
+        <input id="global-search" type="text" placeholder="Quick search..." class="w-full pl-3 pr-3 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50" oninput="handleGlobalSearch(this.value)" />
       </div>
-
-      <div class="w-9 h-9 rounded-full bg-brand-600 text-white flex items-center justify-center
-                  text-sm font-semibold cursor-pointer" title="Admin">
-        SA
-      </div>
+      <div class="w-9 h-9 rounded-full bg-brand-600 text-white flex items-center justify-center text-sm font-semibold">SA</div>
     </header>
 
-    <!-- PAGE CONTENT -->
     <main class="flex-1 p-4 sm:p-6">
-
-      <!-- ========== OVERVIEW ========== -->
+      <!-- OVERVIEW -->
       <section id="section-overview" class="section fade-in">
         <div class="mb-6">
           <h2 class="text-xl font-bold text-slate-800">Dashboard Overview</h2>
-          <p class="text-sm text-slate-500 mt-1">Platform-wide snapshot · Multi-role control</p>
+          <p class="text-sm text-slate-500 mt-1">Platform-wide live snapshot</p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 mb-8">
-          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
-            <div class="flex items-center justify-between">
-              <div>
-                <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Total Orders</p>
-                <p id="stat-orders" class="text-2xl font-bold text-slate-800 mt-1">1,248</p>
-              </div>
-              <div class="w-11 h-11 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
-                </svg>
-              </div>
-            </div>
-            <p class="text-xs text-emerald-600 mt-3 font-medium">+12% from last week</p>
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm cursor-pointer" onclick="showSection('orders')">
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Total Orders</p>
+            <p id="stat-orders" class="text-2xl font-bold text-slate-800 mt-1">1,248</p>
+            <p class="text-xs text-emerald-600 mt-2 font-medium" id="stat-live-orders">0 live today</p>
           </div>
-
           <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
-            <div class="flex items-center justify-between">
-              <div>
-                <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Active Riders</p>
-                <p id="stat-riders" class="text-2xl font-bold text-slate-800 mt-1">87</p>
-              </div>
-              <div class="w-11 h-11 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                </svg>
-              </div>
-            </div>
-            <p class="text-xs text-slate-500 mt-3">Online right now</p>
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Active Riders</p>
+            <p id="stat-riders" class="text-2xl font-bold text-slate-800 mt-1">87</p>
+            <p class="text-xs text-slate-500 mt-2">Online right now</p>
           </div>
-
           <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
-            <div class="flex items-center justify-between">
-              <div>
-                <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Pending Approvals</p>
-                <p id="stat-pending" class="text-2xl font-bold text-slate-800 mt-1">14</p>
-              </div>
-              <div class="w-11 h-11 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-              </div>
-            </div>
-            <p class="text-xs text-amber-600 mt-3 font-medium">Needs attention</p>
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Pending Approvals</p>
+            <p id="stat-pending" class="text-2xl font-bold text-slate-800 mt-1">14</p>
+            <p class="text-xs text-amber-600 mt-2 font-medium">Needs attention</p>
           </div>
-
-          <!-- NEW: Open Disputes card -->
-          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm cursor-pointer hover:border-rose-200 transition"
-               onclick="showSection('orders'); switchOrdersTab('disputes')">
-            <div class="flex items-center justify-between">
-              <div>
-                <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Open Disputes</p>
-                <p id="stat-disputes" class="text-2xl font-bold text-slate-800 mt-1">0</p>
-              </div>
-              <div class="w-11 h-11 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                </svg>
-              </div>
-            </div>
-            <p class="text-xs text-rose-600 mt-3 font-medium">Tap to review</p>
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm cursor-pointer" onclick="showSection('orders'); switchOrdersTab('disputes')">
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Open Disputes</p>
+            <p id="stat-disputes" class="text-2xl font-bold text-slate-800 mt-1">0</p>
+            <p class="text-xs text-rose-600 mt-2 font-medium">Tap to review</p>
           </div>
-
           <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
-            <div class="flex items-center justify-between">
-              <div>
-                <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Platform Revenue</p>
-                <p id="stat-revenue" class="text-2xl font-bold text-slate-800 mt-1">₹2.4L</p>
-              </div>
-              <div class="w-11 h-11 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-              </div>
-            </div>
-            <p class="text-xs text-emerald-600 mt-3 font-medium">This month</p>
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Platform Revenue</p>
+            <p id="stat-revenue" class="text-2xl font-bold text-slate-800 mt-1">₹2.40L</p>
+            <p class="text-xs text-emerald-600 mt-2 font-medium">Includes live orders</p>
           </div>
         </div>
 
         <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
           <h3 class="font-semibold text-slate-800 mb-3">Quick Actions</h3>
           <div class="flex flex-wrap gap-2">
-            <button onclick="showSection('partners')"
-                    class="px-4 py-2 text-sm rounded-lg bg-brand-600 text-white hover:bg-brand-700 transition">
-              Review Pending Partners
-            </button>
-            <button onclick="showSection('orders'); switchOrdersTab('disputes')"
-                    class="px-4 py-2 text-sm rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 transition">
-              Open Disputes
-            </button>
-            <button onclick="showSection('restaurants')"
-                    class="px-4 py-2 text-sm rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-              Manage Restaurants
-            </button>
-            <button onclick="showSection('managers')"
-                    class="px-4 py-2 text-sm rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-              Area Managers
-            </button>
-            <button onclick="showSection('payouts')"
-                    class="px-4 py-2 text-sm rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-              Payouts & Settlements
-            </button>
-            <button onclick="showSection('commission')"
-                    class="px-4 py-2 text-sm rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-              Commission Settings
-            </button>
+            <button onclick="showSection('orders')" class="px-4 py-2 text-sm rounded-lg bg-brand-600 text-white hover:bg-brand-700">Live Orders</button>
+            <button onclick="showSection('partners')" class="px-4 py-2 text-sm rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">Delivery Partners</button>
+            <button onclick="showSection('orders'); switchOrdersTab('disputes')" class="px-4 py-2 text-sm rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100">Open Disputes</button>
+            <button onclick="showSection('restaurants')" class="px-4 py-2 text-sm rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">Restaurants</button>
+            <button onclick="showSection('payouts')" class="px-4 py-2 text-sm rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">Payouts</button>
           </div>
         </div>
       </section>
 
-      <!-- ========== ORDERS (with Disputes sub-view) ========== -->
+      <!-- ORDERS -->
       <section id="section-orders" class="section hidden fade-in">
         <div class="mb-6">
-          <h2 class="text-xl font-bold text-slate-800">Orders</h2>
-          <p class="text-sm text-slate-500 mt-1">All platform orders · Disputes, cancellations & refunds</p>
+          <h2 class="text-xl font-bold text-slate-800">Orders (Live Sync)</h2>
+          <p class="text-sm text-slate-500 mt-1">Customer → Kitchen → Delivery Partner live status</p>
         </div>
 
-        <!-- Sub-tabs -->
         <div class="flex gap-2 mb-4">
-          <button id="orders-tab-all"
-                  onclick="switchOrdersTab('all')"
-                  class="px-4 py-2 text-sm font-medium rounded-lg bg-brand-600 text-white">
-            All Orders
-          </button>
-          <button id="orders-tab-disputes"
-                  onclick="switchOrdersTab('disputes')"
-                  class="px-4 py-2 text-sm font-medium rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">
-            Disputes / Issues
-            <span id="orders-disputes-count"
-                  class="ml-1 inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 text-[10px]
-                         font-bold rounded-full bg-rose-500 text-white">0</span>
+          <button id="orders-tab-all" onclick="switchOrdersTab('all')" class="px-4 py-2 text-sm font-medium rounded-lg bg-brand-600 text-white">All Orders</button>
+          <button id="orders-tab-disputes" onclick="switchOrdersTab('disputes')" class="px-4 py-2 text-sm font-medium rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">
+            Disputes <span id="orders-disputes-count" class="ml-1 inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 text-[10px] font-bold rounded-full bg-rose-500 text-white">0</span>
           </button>
         </div>
 
-        <!-- All Orders panel -->
         <div id="orders-panel-all" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-3 sm:items-center">
-            <div class="relative flex-1 max-w-xs">
-              <input type="text" id="orders-search" placeholder="Search orders..."
-                     class="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-200
-                            focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50"
-                     oninput="filterTable('orders')" />
-              <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                   fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-              </svg>
-            </div>
-            <select id="orders-status" onchange="filterTable('orders')"
-                    class="text-sm rounded-lg border border-slate-200 px-3 py-2 bg-slate-50
-                           focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <input type="text" id="orders-search" placeholder="Search orders..." class="flex-1 max-w-xs px-3 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50" oninput="filterTable('orders')" />
+            <select id="orders-status" onchange="filterTable('orders')" class="text-sm rounded-lg border border-slate-200 px-3 py-2 bg-slate-50">
               <option value="all">All Status</option>
-              <option value="Pending">Pending</option>
+              <option value="new">New</option>
+              <option value="preparing">Preparing</option>
+              <option value="ready">Ready</option>
+              <option value="assigned">Assigned</option>
+              <option value="in_transit">In Transit</option>
+              <option value="delivered">Delivered</option>
+              <option value="cancelled">Cancelled</option>
               <option value="Active">Active</option>
+              <option value="Pending">Pending</option>
               <option value="Blocked">Blocked</option>
             </select>
           </div>
@@ -446,7 +204,7 @@
                 <tr>
                   <th class="px-4 py-3 font-semibold">Order ID</th>
                   <th class="px-4 py-3 font-semibold">Customer</th>
-                  <th class="px-4 py-3 font-semibold">Restaurant</th>
+                  <th class="px-4 py-3 font-semibold">Restaurant / Rider</th>
                   <th class="px-4 py-3 font-semibold">Amount</th>
                   <th class="px-4 py-3 font-semibold">Status</th>
                   <th class="px-4 py-3 font-semibold text-right">Actions</th>
@@ -455,1340 +213,75 @@
               <tbody id="orders-tbody" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
-          <div id="orders-empty" class="hidden p-10 text-center text-slate-500">
-            <p class="text-sm">No orders match your filters.</p>
-          </div>
+          <div id="orders-empty" class="hidden p-10 text-center text-slate-500 text-sm">No orders match your filters.</div>
         </div>
 
-        <!-- Disputes panel -->
         <div id="orders-panel-disputes" class="hidden bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-3 sm:items-center">
-            <div class="relative flex-1 max-w-xs">
-              <input type="text" id="disputes-search" placeholder="Search disputes..."
-                     class="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-200
-                            focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50"
-                     oninput="filterDisputes()" />
-              <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                   fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-              </svg>
-            </div>
-            <select id="disputes-status" onchange="filterDisputes()"
-                    class="text-sm rounded-lg border border-slate-200 px-3 py-2 bg-slate-50
-                           focus:outline-none focus:ring-2 focus:ring-brand-500">
-              <option value="all">All Status</option>
-              <option value="Open">Open</option>
-              <option value="Refunded">Refunded</option>
-              <option value="Resolved">Resolved</option>
+            <input type="text" id="disputes-search" placeholder="Search disputes..." class="flex-1 max-w-xs px-3 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50" oninput="filterDisputes()" />
+            <select id="disputes-status" onchange="filterDisputes()" class="text-sm rounded-lg border border-slate-200 px-3 py-2 bg-slate-50">
+              <option value="all">All Status</option><option value="Open">Open</option><option value="Refunded">Refunded</option><option value="Resolved">Resolved</option>
             </select>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-sm text-left">
               <thead class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider">
                 <tr>
-                  <th class="px-4 py-3 font-semibold">Order ID</th>
-                  <th class="px-4 py-3 font-semibold">Customer</th>
-                  <th class="px-4 py-3 font-semibold">Kitchen / Partner</th>
-                  <th class="px-4 py-3 font-semibold">Issue Reason</th>
-                  <th class="px-4 py-3 font-semibold">Amount</th>
-                  <th class="px-4 py-3 font-semibold">Dispute Status</th>
-                  <th class="px-4 py-3 font-semibold text-right">Actions</th>
+                  <th class="px-4 py-3">Order ID</th><th class="px-4 py-3">Customer</th><th class="px-4 py-3">Kitchen</th>
+                  <th class="px-4 py-3">Reason</th><th class="px-4 py-3">Amount</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody id="disputes-tbody" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
-          <div id="disputes-empty" class="hidden p-10 text-center text-slate-500">
-            <p class="text-sm">No disputes match your filters.</p>
-          </div>
+          <div id="disputes-empty" class="hidden p-10 text-center text-slate-500 text-sm">No disputes match.</div>
         </div>
       </section>
 
-      <!-- ========== RESTAURANTS ========== -->
+      <!-- RESTAURANTS -->
       <section id="section-restaurants" class="section hidden fade-in">
-        <div class="mb-6">
-          <h2 class="text-xl font-bold text-slate-800">Restaurants / Kitchens</h2>
-          <p class="text-sm text-slate-500 mt-1">Manage partner restaurants and cloud kitchens</p>
-        </div>
+        <div class="mb-6"><h2 class="text-xl font-bold text-slate-800">Restaurants / Kitchens</h2></div>
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-3 sm:items-center">
-            <div class="relative flex-1 max-w-xs">
-              <input type="text" id="restaurants-search" placeholder="Search restaurants..."
-                     class="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-200
-                            focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50"
-                     oninput="filterTable('restaurants')" />
-              <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                   fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-              </svg>
-            </div>
-            <select id="restaurants-status" onchange="filterTable('restaurants')"
-                    class="text-sm rounded-lg border border-slate-200 px-3 py-2 bg-slate-50
-                           focus:outline-none focus:ring-2 focus:ring-brand-500">
-              <option value="all">All Status</option>
-              <option value="Pending">Pending</option>
-              <option value="Active">Active</option>
-              <option value="Blocked">Blocked</option>
+          <div class="p-4 border-b flex gap-3">
+            <input type="text" id="restaurants-search" placeholder="Search restaurants..." class="flex-1 max-w-xs px-3 py-2 text-sm rounded-lg border bg-slate-50" oninput="filterTable('restaurants')" />
+            <select id="restaurants-status" onchange="filterTable('restaurants')" class="text-sm rounded-lg border px-3 py-2 bg-slate-50">
+              <option value="all">All</option><option>Pending</option><option>Active</option><option>Blocked</option>
             </select>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-sm text-left">
-              <thead class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider">
-                <tr>
-                  <th class="px-4 py-3 font-semibold">Name</th>
-                  <th class="px-4 py-3 font-semibold">Owner</th>
-                  <th class="px-4 py-3 font-semibold">Area</th>
-                  <th class="px-4 py-3 font-semibold">Orders</th>
-                  <th class="px-4 py-3 font-semibold">Status</th>
-                  <th class="px-4 py-3 font-semibold text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="restaurants-tbody" class="divide-y divide-slate-100"></tbody>
+              <thead class="bg-slate-50 text-xs uppercase text-slate-600"><tr><th class="px-4 py-3">Name</th><th class="px-4 py-3">Owner</th><th class="px-4 py-3">Area</th><th class="px-4 py-3">Orders</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Actions</th></tr></thead>
+              <tbody id="restaurants-tbody" class="divide-y"></tbody>
             </table>
           </div>
-          <div id="restaurants-empty" class="hidden p-10 text-center text-slate-500">
-            <p class="text-sm">No restaurants match your filters.</p>
-          </div>
+          <div id="restaurants-empty" class="hidden p-10 text-center text-slate-500 text-sm">No restaurants match.</div>
         </div>
       </section>
 
-      <!-- ========== PARTNERS ========== -->
+      <!-- PARTNERS -->
       <section id="section-partners" class="section hidden fade-in">
-        <div class="mb-6">
-          <h2 class="text-xl font-bold text-slate-800">Delivery Partners</h2>
-          <p class="text-sm text-slate-500 mt-1">Approve, block or view rider details</p>
-        </div>
+        <div class="mb-6"><h2 class="text-xl font-bold text-slate-800">Delivery Partners</h2></div>
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-3 sm:items-center">
-            <div class="relative flex-1 max-w-xs">
-              <input type="text" id="partners-search" placeholder="Search partners..."
-                     class="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-200
-                            focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50"
-                     oninput="filterTable('partners')" />
-              <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                   fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-              </svg>
-            </div>
-            <select id="partners-status" onchange="filterTable('partners')"
-                    class="text-sm rounded-lg border border-slate-200 px-3 py-2 bg-slate-50
-                           focus:outline-none focus:ring-2 focus:ring-brand-500">
-              <option value="all">All Status</option>
-              <option value="Pending">Pending</option>
-              <option value="Active">Active</option>
-              <option value="Blocked">Blocked</option>
+          <div class="p-4 border-b flex gap-3">
+            <input type="text" id="partners-search" placeholder="Search partners..." class="flex-1 max-w-xs px-3 py-2 text-sm rounded-lg border bg-slate-50" oninput="filterTable('partners')" />
+            <select id="partners-status" onchange="filterTable('partners')" class="text-sm rounded-lg border px-3 py-2 bg-slate-50">
+              <option value="all">All</option><option>Pending</option><option>Active</option><option>Blocked</option>
             </select>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-sm text-left">
-              <thead class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider">
-                <tr>
-                  <th class="px-4 py-3 font-semibold">Name</th>
-                  <th class="px-4 py-3 font-semibold">Phone</th>
-                  <th class="px-4 py-3 font-semibold">Vehicle</th>
-                  <th class="px-4 py-3 font-semibold">Zone</th>
-                  <th class="px-4 py-3 font-semibold">Status</th>
-                  <th class="px-4 py-3 font-semibold text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="partners-tbody" class="divide-y divide-slate-100"></tbody>
+              <thead class="bg-slate-50 text-xs uppercase text-slate-600"><tr><th class="px-4 py-3">Name</th><th class="px-4 py-3">Phone</th><th class="px-4 py-3">Vehicle</th><th class="px-4 py-3">Zone</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Actions</th></tr></thead>
+              <tbody id="partners-tbody" class="divide-y"></tbody>
             </table>
           </div>
-          <div id="partners-empty" class="hidden p-10 text-center text-slate-500">
-            <p class="text-sm">No delivery partners match your filters.</p>
-          </div>
+          <div id="partners-empty" class="hidden p-10 text-center text-slate-500 text-sm">No partners match.</div>
         </div>
       </section>
 
-      <!-- ========== AREA MANAGERS ========== -->
+      <!-- MANAGERS -->
       <section id="section-managers" class="section hidden fade-in">
-        <div class="mb-6">
-          <h2 class="text-xl font-bold text-slate-800">Area Managers</h2>
-          <p class="text-sm text-slate-500 mt-1">Zone leads who oversee restaurants & riders in their area</p>
-        </div>
+        <div class="mb-6"><h2 class="text-xl font-bold text-slate-800">Area Managers</h2></div>
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-3 sm:items-center">
-            <div class="relative flex-1 max-w-xs">
-              <input type="text" id="managers-search" placeholder="Search area managers..."
-                     class="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-200
-                            focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50"
-                     oninput="filterTable('managers')" />
-              <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                   fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-              </svg>
-            </div>
-            <select id="managers-status" onchange="filterTable('managers')"
-                    class="text-sm rounded-lg border border-slate-200 px-3 py-2 bg-slate-50
-                           focus:outline-none focus:ring-2 focus:ring-brand-500">
-              <option value="all">All Status</option>
-              <option value="Pending">Pending</option>
-              <option value="Active">Active</option>
-              <option value="Blocked">Blocked</option>
-            </select>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm text-left">
-              <thead class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider">
-                <tr>
-                  <th class="px-4 py-3 font-semibold">Name</th>
-                  <th class="px-4 py-3 font-semibold">Phone</th>
-                  <th class="px-4 py-3 font-semibold">Assigned Area / Zone</th>
-                  <th class="px-4 py-3 font-semibold">Restaurants</th>
-                  <th class="px-4 py-3 font-semibold">Status</th>
-                  <th class="px-4 py-3 font-semibold text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="managers-tbody" class="divide-y divide-slate-100"></tbody>
-            </table>
-          </div>
-          <div id="managers-empty" class="hidden p-10 text-center text-slate-500">
-            <p class="text-sm">No area managers match your filters.</p>
-          </div>
-        </div>
-      </section>
-
-      <!-- ========== PAYOUTS ========== -->
-      <section id="section-payouts" class="section hidden fade-in">
-        <div class="mb-6">
-          <h2 class="text-xl font-bold text-slate-800">Payouts & Settlements</h2>
-          <p class="text-sm text-slate-500 mt-1">Track pending balances for kitchens and delivery partners</p>
-        </div>
-
-        <div class="flex gap-2 mb-4">
-          <button id="payout-tab-kitchens"
-                  onclick="switchPayoutTab('kitchens')"
-                  class="px-4 py-2 text-sm font-medium rounded-lg bg-brand-600 text-white">
-            Kitchens / Restaurants
-          </button>
-          <button id="payout-tab-partners"
-                  onclick="switchPayoutTab('partners')"
-                  class="px-4 py-2 text-sm font-medium rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">
-            Delivery Partners
-          </button>
-        </div>
-
-        <div id="payout-panel-kitchens" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-3 sm:items-center">
-            <div class="relative flex-1 max-w-xs">
-              <input type="text" id="payoutsKitchens-search" placeholder="Search kitchens..."
-                     class="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-200
-                            focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50"
-                     oninput="filterPayouts('kitchens')" />
-              <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                   fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-              </svg>
-            </div>
-            <select id="payoutsKitchens-status" onchange="filterPayouts('kitchens')"
-                    class="text-sm rounded-lg border border-slate-200 px-3 py-2 bg-slate-50
-                           focus:outline-none focus:ring-2 focus:ring-brand-500">
-              <option value="all">All Status</option>
-              <option value="Pending">Pending</option>
-              <option value="Settled">Settled</option>
-              <option value="Hold">Hold</option>
-            </select>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm text-left">
-              <thead class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider">
-                <tr>
-                  <th class="px-4 py-3 font-semibold">Kitchen / Restaurant</th>
-                  <th class="px-4 py-3 font-semibold">Area</th>
-                  <th class="px-4 py-3 font-semibold">Pending Amount</th>
-                  <th class="px-4 py-3 font-semibold">Last Settled</th>
-                  <th class="px-4 py-3 font-semibold">Status</th>
-                  <th class="px-4 py-3 font-semibold text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="payoutsKitchens-tbody" class="divide-y divide-slate-100"></tbody>
-            </table>
-          </div>
-          <div id="payoutsKitchens-empty" class="hidden p-10 text-center text-slate-500">
-            <p class="text-sm">No kitchen payouts match your filters.</p>
-          </div>
-        </div>
-
-        <div id="payout-panel-partners" class="hidden bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-3 sm:items-center">
-            <div class="relative flex-1 max-w-xs">
-              <input type="text" id="payoutsPartners-search" placeholder="Search partners..."
-                     class="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-200
-                            focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50"
-                     oninput="filterPayouts('partners')" />
-              <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                   fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-              </svg>
-            </div>
-            <select id="payoutsPartners-status" onchange="filterPayouts('partners')"
-                    class="text-sm rounded-lg border border-slate-200 px-3 py-2 bg-slate-50
-                           focus:outline-none focus:ring-2 focus:ring-brand-500">
-              <option value="all">All Status</option>
-              <option value="Pending">Pending</option>
-              <option value="Settled">Settled</option>
-              <option value="Hold">Hold</option>
-            </select>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm text-left">
-              <thead class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider">
-                <tr>
-                  <th class="px-4 py-3 font-semibold">Partner Name</th>
-                  <th class="px-4 py-3 font-semibold">Zone</th>
-                  <th class="px-4 py-3 font-semibold">Pending Amount</th>
-                  <th class="px-4 py-3 font-semibold">Last Settled</th>
-                  <th class="px-4 py-3 font-semibold">Status</th>
-                  <th class="px-4 py-3 font-semibold text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody id="payoutsPartners-tbody" class="divide-y divide-slate-100"></tbody>
-            </table>
-          </div>
-          <div id="payoutsPartners-empty" class="hidden p-10 text-center text-slate-500">
-            <p class="text-sm">No partner payouts match your filters.</p>
-          </div>
-        </div>
-      </section>
-
-      <!-- ========== COMMISSION ========== -->
-      <section id="section-commission" class="section hidden fade-in">
-        <div class="mb-6">
-          <h2 class="text-xl font-bold text-slate-800">Commission & Settings</h2>
-          <p class="text-sm text-slate-500 mt-1">Platform fees and global configuration</p>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
-            <h3 class="font-semibold text-slate-800 mb-4">Commission Rates</h3>
-            <div class="space-y-4">
-              <div>
-                <label class="block text-sm font-medium text-slate-600 mb-1">Restaurant Commission (%)</label>
-                <input type="number" value="18" min="0" max="50" step="0.5"
-                       class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200
-                              focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50" />
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-slate-600 mb-1">Delivery Partner Fee (₹)</label>
-                <input type="number" value="25" min="0" step="1"
-                       class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200
-                              focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50" />
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-slate-600 mb-1">Platform Service Fee (%)</label>
-                <input type="number" value="5" min="0" max="20" step="0.5"
-                       class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200
-                              focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50" />
-              </div>
-              <button onclick="showToast('Settings saved (mock). Connect Firebase to persist.', 'info')"
-                      class="mt-2 w-full sm:w-auto px-5 py-2.5 text-sm font-medium rounded-lg
-                             bg-brand-600 text-white hover:bg-brand-700 transition">
-                Save Changes
-              </button>
-            </div>
-          </div>
-
-          <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
-            <h3 class="font-semibold text-slate-800 mb-4">Platform Toggles</h3>
-            <div class="space-y-4">
-              <label class="flex items-center justify-between cursor-pointer">
-                <span class="text-sm text-slate-700">New restaurant auto-approve</span>
-                <input type="checkbox" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500" />
-              </label>
-              <label class="flex items-center justify-between cursor-pointer">
-                <span class="text-sm text-slate-700">Rider verification required</span>
-                <input type="checkbox" checked class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500" />
-              </label>
-              <label class="flex items-center justify-between cursor-pointer">
-                <span class="text-sm text-slate-700">Surge pricing enabled</span>
-                <input type="checkbox" checked class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500" />
-              </label>
-              <label class="flex items-center justify-between cursor-pointer">
-                <span class="text-sm text-slate-700">Maintenance mode</span>
-                <input type="checkbox" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500" />
-              </label>
-            </div>
-            <p class="text-xs text-slate-400 mt-6">
-              These settings are UI-only for now. Wire them to Firestore when ready.
-            </p>
-          </div>
-        </div>
-      </section>
-
-    </main>
-  </div>
-
-  <!-- ===================== DETAILS MODAL ===================== -->
-  <div id="details-modal"
-       class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-black/50"
-       onclick="if(event.target===this) closeModal()">
-    <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-6 fade-in max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between mb-4">
-        <h3 id="modal-title" class="text-lg font-semibold text-slate-800">Details</h3>
-        <button onclick="closeModal()" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-          </svg>
-        </button>
-      </div>
-      <div id="modal-body" class="text-sm text-slate-600 space-y-2"></div>
-      <!-- Extra actions for disputes (injected when needed) -->
-      <div id="modal-actions" class="mt-4 flex flex-wrap gap-2 hidden"></div>
-      <div class="mt-6 flex justify-end">
-        <button onclick="closeModal()"
-                class="px-4 py-2 text-sm rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">
-          Close
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================== JAVASCRIPT ===================== -->
-  <script type="module">
-    /* =========================================================
-       === FIREBASE CONFIG & ADAPTER ===
-       Paste your real Firebase config below.
-       Leave placeholders → app automatically uses mockData.
-       ========================================================= */
-
-    // 1. YOUR FIREBASE CONFIG (Ordertho project)
-    const firebaseConfig = {
-      apiKey: "AIzaSyAziygmx13jI64yhDNwCoZ-NH1syFkaU2o",
-      authDomain: "ordertho-b60f5.firebaseapp.com",
-      projectId: "ordertho-b60f5",
-      storageBucket: "ordertho-b60f5.firebasestorage.app",
-      messagingSenderId: "452885175704",
-      appId: "1:452885175704:web:120e02b8804ba286f05fed",
-      measurementId: "G-ZJY6GYM9QE"
-    };
-
-    // Detect if config is still placeholder
-    const isFirebaseConfigured = firebaseConfig.apiKey &&
-      !firebaseConfig.apiKey.includes('YOUR_') &&
-      firebaseConfig.projectId &&
-      !firebaseConfig.projectId.includes('YOUR_');
-
-    // Firebase module handles (set only when configured)
-    let firebaseApp = null;
-    let firestoreDb = null;
-    let firebaseAuth = null;
-
-    // Dynamically load Firebase only when configured (avoids errors offline)
-    async function initFirebase() {
-      if (!isFirebaseConfigured) {
-        console.log('[Ordertho] Firebase config is placeholder → using mockData');
-        return false;
-      }
-      try {
-        const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js');
-        const { getFirestore, collection, getDocs, doc, updateDoc, setDoc } =
-          await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
-        const { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } =
-          await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js');
-
-        firebaseApp = initializeApp(firebaseConfig);
-        firestoreDb = getFirestore(firebaseApp);
-        firebaseAuth = getAuth(firebaseApp);
-
-        // Expose helpers for adapter functions
-        window.__fb = { collection, getDocs, doc, updateDoc, setDoc, signInWithEmailAndPassword, signOut, onAuthStateChanged };
-        console.log('[Ordertho] Firebase initialized');
-        return true;
-      } catch (err) {
-        console.warn('[Ordertho] Firebase init failed, falling back to mockData', err);
-        return false;
-      }
-    }
-
-    /* ---------- Clean helper functions (switch to live by pasting config) ----------
-       All helpers return { ok: boolean, error?: string, mode: 'mock'|'live' }
-       so UI can show toasts without crashing on missing fields / Firestore errors.
-    ---------- */
-
-    /**
-     * fetchCollection(name)
-     * Returns array of documents. Falls back to mockData on any failure.
-     */
-    async function fetchCollection(name) {
-      if (!name || typeof name !== 'string') {
-        console.warn('[Ordertho] fetchCollection: invalid collection name', name);
-        return [];
-      }
-      if (!isFirebaseConfigured || !firestoreDb || !window.__fb) {
-        const fallback = (typeof mockData !== 'undefined' && Array.isArray(mockData[name]))
-          ? [...mockData[name]] : [];
-        console.log(`[Ordertho] fetchCollection("${name}") → mock (${fallback.length} rows)`);
-        return fallback;
-      }
-      try {
-        const { collection, getDocs } = window.__fb;
-        const snap = await getDocs(collection(firestoreDb, name));
-        const rows = snap.docs.map(d => ({ id: d.id, ...(d.data() || {}) }));
-        console.log(`[Ordertho] fetchCollection("${name}") → live (${rows.length} rows)`);
-        return rows;
-      } catch (err) {
-        console.error(`[Ordertho] fetchCollection("${name}") Firestore error:`, err?.message || err);
-        const fallback = (typeof mockData !== 'undefined' && Array.isArray(mockData[name]))
-          ? [...mockData[name]] : [];
-        return fallback;
-      }
-    }
-
-    /**
-     * updateRecordStatus(collectionName, recordKey, keyField, newStatus)
-     * Updates status field. Safe if list/item missing.
-     */
-    async function updateRecordStatus(collectionName, recordKey, keyField, newStatus) {
-      if (!collectionName || recordKey == null || !keyField || !newStatus) {
-        console.warn('[Ordertho] updateRecordStatus: missing args', { collectionName, recordKey, keyField, newStatus });
-        return { ok: false, error: 'Missing required fields', mode: 'mock' };
-      }
-
-      // --- Mock path ---
-      if (!isFirebaseConfigured || !firestoreDb || !window.__fb) {
-        try {
-          const list = (typeof mockData !== 'undefined') ? mockData[collectionName] : null;
-          if (!Array.isArray(list)) {
-            console.warn(`[Ordertho] updateRecordStatus: mock collection "${collectionName}" not found`);
-            return { ok: false, error: `Collection "${collectionName}" not found`, mode: 'mock' };
-          }
-          const item = list.find(i => i && i[keyField] === recordKey);
-          if (!item) {
-            console.warn(`[Ordertho] updateRecordStatus: record not found`, { collectionName, keyField, recordKey });
-            return { ok: false, error: 'Record not found', mode: 'mock' };
-          }
-          item.status = newStatus;
-          console.log(`[Ordertho] updateRecordStatus (mock): ${collectionName}.${recordKey} → ${newStatus}`);
-          return { ok: true, mode: 'mock' };
-        } catch (err) {
-          console.error('[Ordertho] updateRecordStatus mock error:', err?.message || err);
-          return { ok: false, error: err?.message || 'Mock update failed', mode: 'mock' };
-        }
-      }
-
-      // --- Live Firestore path ---
-      try {
-        const { doc, updateDoc } = window.__fb;
-        // Doc ID strategy: use recordKey as document ID (adjust if your schema differs)
-        await updateDoc(doc(firestoreDb, collectionName, String(recordKey)), { status: newStatus });
-        console.log(`[Ordertho] updateRecordStatus (live): ${collectionName}/${recordKey} → ${newStatus}`);
-        return { ok: true, mode: 'live' };
-      } catch (err) {
-        console.error('[Ordertho] updateRecordStatus Firestore error:', err?.message || err);
-        return { ok: false, error: err?.message || 'Firestore update failed', mode: 'live' };
-      }
-    }
-
-    /**
-     * settlePayout(kind, name)
-     * kind = 'kitchens' | 'partners'
-     */
-    async function settlePayout(kind, name) {
-      if (!kind || !name) {
-        console.warn('[Ordertho] settlePayout: missing kind or name', { kind, name });
-        return { ok: false, error: 'Missing kind or name', mode: 'mock' };
-      }
-      const dataKey = kind === 'kitchens' ? 'payoutsKitchens' : 'payoutsPartners';
-      const today = new Date().toISOString().slice(0, 10);
-      const payload = { status: 'Settled', pendingAmount: 0, lastSettled: today };
-
-      // --- Mock path ---
-      if (!isFirebaseConfigured || !firestoreDb || !window.__fb) {
-        try {
-          const list = (typeof mockData !== 'undefined') ? mockData[dataKey] : null;
-          if (!Array.isArray(list)) {
-            console.warn(`[Ordertho] settlePayout: mock list "${dataKey}" not found`);
-            return { ok: false, error: `Payout list not found`, mode: 'mock' };
-          }
-          const item = list.find(i => i && i.name === name);
-          if (!item) {
-            console.warn('[Ordertho] settlePayout: record not found', name);
-            return { ok: false, error: 'Payout record not found', mode: 'mock' };
-          }
-          Object.assign(item, payload);
-          console.log(`[Ordertho] settlePayout (mock): ${name} settled`);
-          return { ok: true, mode: 'mock' };
-        } catch (err) {
-          console.error('[Ordertho] settlePayout mock error:', err?.message || err);
-          return { ok: false, error: err?.message || 'Mock settle failed', mode: 'mock' };
-        }
-      }
-
-      // --- Live path ---
-      try {
-        const { doc, updateDoc } = window.__fb;
-        await updateDoc(doc(firestoreDb, dataKey, String(name)), payload);
-        console.log(`[Ordertho] settlePayout (live): ${dataKey}/${name} settled`);
-        return { ok: true, mode: 'live' };
-      } catch (err) {
-        console.error('[Ordertho] settlePayout Firestore error:', err?.message || err);
-        return { ok: false, error: err?.message || 'Firestore settle failed', mode: 'live' };
-      }
-    }
-
-    /**
-     * resolveDispute(orderId, action, adminNote)
-     * action = 'refund' | 'cancel' | 'resolve'
-     */
-    async function resolveDispute(orderId, action, adminNote = '') {
-      if (!orderId || !action) {
-        console.warn('[Ordertho] resolveDispute: missing orderId or action', { orderId, action });
-        return { ok: false, error: 'Missing orderId or action', mode: 'mock' };
-      }
-      const statusMap = { refund: 'Refunded', cancel: 'Resolved', resolve: 'Resolved' };
-      const newStatus = statusMap[action] || 'Resolved';
-      const payload = {
-        disputeStatus: newStatus,
-        adminNote: adminNote || '',
-        refunded: action === 'refund',
-        cancelled: action === 'cancel',
-        updatedAt: new Date().toISOString()
-      };
-
-      // --- Mock path ---
-      if (!isFirebaseConfigured || !firestoreDb || !window.__fb) {
-        try {
-          const list = (typeof mockData !== 'undefined') ? mockData.disputes : null;
-          if (!Array.isArray(list)) {
-            console.warn('[Ordertho] resolveDispute: mock disputes list not found');
-            return { ok: false, error: 'Disputes list not found', mode: 'mock' };
-          }
-          const item = list.find(d => d && d.orderId === orderId);
-          if (!item) {
-            console.warn('[Ordertho] resolveDispute: dispute not found', orderId);
-            return { ok: false, error: 'Dispute not found', mode: 'mock' };
-          }
-          item.disputeStatus = payload.disputeStatus;
-          item.adminNote = payload.adminNote || item.adminNote || '';
-          if (payload.refunded) item.refunded = true;
-          if (payload.cancelled) item.cancelled = true;
-          console.log(`[Ordertho] resolveDispute (mock): ${orderId} → ${newStatus}`);
-          return { ok: true, mode: 'mock' };
-        } catch (err) {
-          console.error('[Ordertho] resolveDispute mock error:', err?.message || err);
-          return { ok: false, error: err?.message || 'Mock resolve failed', mode: 'mock' };
-        }
-      }
-
-      // --- Live path ---
-      try {
-        const { doc, updateDoc } = window.__fb;
-        await updateDoc(doc(firestoreDb, 'disputes', String(orderId)), payload);
-        console.log(`[Ordertho] resolveDispute (live): ${orderId} → ${newStatus}`);
-        return { ok: true, mode: 'live' };
-      } catch (err) {
-        console.error('[Ordertho] resolveDispute Firestore error:', err?.message || err);
-        return { ok: false, error: err?.message || 'Firestore resolve failed', mode: 'live' };
-      }
-    }
-
-    // Expose helpers globally so non-module onclick handlers can call them
-    window.fetchCollection = fetchCollection;
-    window.updateRecordStatus = updateRecordStatus;
-    window.settlePayout = settlePayout;
-    window.resolveDispute = resolveDispute;
-    window.isFirebaseConfigured = isFirebaseConfigured;
-    window.initFirebase = initFirebase;
-    window.firebaseAuth = () => firebaseAuth;
-    window.__getFbAuthHelpers = () => window.__fb;
-
-  </script>
-
-  <script>
-    /* =========================================================
-       MOCK DATA – single object, easy to edit on mobile
-       Used automatically when Firebase config has placeholders.
-       ========================================================= */
-    const mockData = {
-      // --- Orders ---
-      orders: [
-        { id: 'ORD-1001', customer: 'Aarav Sharma', restaurant: 'Spice Route', amount: '₹420', status: 'Active' },
-        { id: 'ORD-1002', customer: 'Priya Patel', restaurant: 'Burger Hub', amount: '₹280', status: 'Pending' },
-        { id: 'ORD-1003', customer: 'Rohan Mehta', restaurant: 'Green Bowl', amount: '₹350', status: 'Active' },
-        { id: 'ORD-1004', customer: 'Sneha Iyer', restaurant: 'Tandoori Nights', amount: '₹610', status: 'Blocked' },
-        { id: 'ORD-1005', customer: 'Vikram Singh', restaurant: 'Cafe Mocha', amount: '₹190', status: 'Pending' },
-        { id: 'ORD-1006', customer: 'Ananya Das', restaurant: 'Spice Route', amount: '₹540', status: 'Active' },
-      ],
-
-      // --- Disputes / Issues (NEW) ---
-      // disputeStatus: Open | Refunded | Resolved
-      disputes: [
-        { orderId: 'ORD-1002', customer: 'Priya Patel', kitchen: 'Burger Hub', partner: 'Suresh N', reason: 'Wrong items delivered', amount: '₹280', disputeStatus: 'Open', adminNote: '' },
-        { orderId: 'ORD-1004', customer: 'Sneha Iyer', kitchen: 'Tandoori Nights', partner: 'Lakshmi P', reason: 'Order never arrived', amount: '₹610', disputeStatus: 'Open', adminNote: '' },
-        { orderId: 'ORD-1007', customer: 'Karan Malhotra', kitchen: 'Spice Route', partner: 'Ravi Kumar', reason: 'Food quality complaint', amount: '₹390', disputeStatus: 'Refunded', adminNote: 'Full refund issued 2026-12-01' },
-        { orderId: 'ORD-1008', customer: 'Divya Nair', kitchen: 'Cafe Mocha', partner: 'Deepak S', reason: 'Customer cancelled after prep', amount: '₹220', disputeStatus: 'Resolved', adminNote: 'Kitchen compensated partially' },
-        { orderId: 'ORD-1009', customer: 'Rahul Verma', kitchen: 'Green Bowl', partner: 'Arjun Reddy', reason: 'Missing side dish', amount: '₹175', disputeStatus: 'Open', adminNote: '' },
-      ],
-
-      // --- Restaurants / Kitchens ---
-      restaurants: [
-        { name: 'Spice Route', owner: 'Chef Rahul', area: 'Koramangala', orders: 312, status: 'Active' },
-        { name: 'Burger Hub', owner: 'Amit Verma', area: 'Indiranagar', orders: 189, status: 'Active' },
-        { name: 'Green Bowl', owner: 'Neha Kapoor', area: 'HSR Layout', orders: 97, status: 'Pending' },
-        { name: 'Tandoori Nights', owner: 'Imran Khan', area: 'Whitefield', orders: 45, status: 'Blocked' },
-        { name: 'Cafe Mocha', owner: 'Sara Ali', area: 'Jayanagar', orders: 156, status: 'Active' },
-        { name: 'Cloud Kitchen X', owner: 'Dev Team', area: 'Electronic City', orders: 0, status: 'Pending' },
-      ],
-
-      // --- Delivery Partners ---
-      partners: [
-        { name: 'Ravi Kumar', phone: '+91 98765 43210', vehicle: 'Bike', zone: 'South', status: 'Active' },
-        { name: 'Suresh N', phone: '+91 91234 56789', vehicle: 'Scooter', zone: 'East', status: 'Pending' },
-        { name: 'Mohammed Ali', phone: '+91 99887 76655', vehicle: 'Bike', zone: 'North', status: 'Active' },
-        { name: 'Lakshmi P', phone: '+91 97654 32109', vehicle: 'Cycle', zone: 'West', status: 'Blocked' },
-        { name: 'Arjun Reddy', phone: '+91 96543 21098', vehicle: 'Bike', zone: 'Central', status: 'Pending' },
-        { name: 'Deepak S', phone: '+91 95432 10987', vehicle: 'Scooter', zone: 'South', status: 'Active' },
-      ],
-
-      // --- Area Managers ---
-      managers: [
-        { name: 'Kiran Rao', phone: '+91 98001 11223', zone: 'South Bangalore', restaurants: 12, status: 'Active' },
-        { name: 'Meera Joshi', phone: '+91 98002 22334', zone: 'East Bangalore', restaurants: 8, status: 'Active' },
-        { name: 'Sanjay Gupta', phone: '+91 98003 33445', zone: 'North Bangalore', restaurants: 5, status: 'Pending' },
-        { name: 'Fatima Begum', phone: '+91 98004 44556', zone: 'West Bangalore', restaurants: 9, status: 'Active' },
-        { name: 'Vivek Nair', phone: '+91 98005 55667', zone: 'Central Bangalore', restaurants: 3, status: 'Blocked' },
-        { name: 'Anjali Menon', phone: '+91 98006 66778', zone: 'Electronic City', restaurants: 4, status: 'Pending' },
-      ],
-
-      // --- Payouts: Kitchens ---
-      payoutsKitchens: [
-        { name: 'Spice Route', area: 'Koramangala', pendingAmount: 18450, lastSettled: '2026-11-28', status: 'Pending' },
-        { name: 'Burger Hub', area: 'Indiranagar', pendingAmount: 9200, lastSettled: '2026-12-01', status: 'Pending' },
-        { name: 'Green Bowl', area: 'HSR Layout', pendingAmount: 0, lastSettled: '2026-12-05', status: 'Settled' },
-        { name: 'Tandoori Nights', area: 'Whitefield', pendingAmount: 15600, lastSettled: '2026-11-15', status: 'Hold' },
-        { name: 'Cafe Mocha', area: 'Jayanagar', pendingAmount: 4300, lastSettled: '2026-11-30', status: 'Pending' },
-        { name: 'Cloud Kitchen X', area: 'Electronic City', pendingAmount: 0, lastSettled: '—', status: 'Settled' },
-      ],
-
-      // --- Payouts: Partners ---
-      payoutsPartners: [
-        { name: 'Ravi Kumar', zone: 'South', pendingAmount: 3200, lastSettled: '2026-12-02', status: 'Pending' },
-        { name: 'Suresh N', zone: 'East', pendingAmount: 0, lastSettled: '2026-12-04', status: 'Settled' },
-        { name: 'Mohammed Ali', zone: 'North', pendingAmount: 1850, lastSettled: '2026-11-29', status: 'Pending' },
-        { name: 'Lakshmi P', zone: 'West', pendingAmount: 900, lastSettled: '2026-11-20', status: 'Hold' },
-        { name: 'Arjun Reddy', zone: 'Central', pendingAmount: 0, lastSettled: '2026-12-03', status: 'Settled' },
-        { name: 'Deepak S', zone: 'South', pendingAmount: 2750, lastSettled: '2026-11-27', status: 'Pending' },
-      ]
-    };
-
-    /* =========================================================
-       TOAST NOTIFICATIONS (success / error / info)
-       Mobile-friendly, auto-dismiss, safe if container missing.
-       ========================================================= */
-    function showToast(message, type = 'success', durationMs = 3200) {
-      try {
-        const container = document.getElementById('toast-container');
-        if (!container) {
-          console.log(`[Toast ${type}]`, message);
-          return;
-        }
-        const el = document.createElement('div');
-        el.className = `toast toast-${type === 'error' ? 'error' : type === 'info' ? 'info' : 'success'}`;
-        const icon = type === 'error' ? '!' : type === 'info' ? 'i' : '✓';
-        el.innerHTML = `<span class="font-bold shrink-0">${icon}</span><span>${message}</span>`;
-        container.appendChild(el);
-        setTimeout(() => {
-          el.style.opacity = '0';
-          el.style.transition = 'opacity 0.25s';
-          setTimeout(() => el.remove(), 250);
-        }, durationMs);
-      } catch (err) {
-        console.warn('[Ordertho] showToast failed:', err?.message || err);
-      }
-    }
-
-    /* =========================================================
-       LOGIN GATE
-       ========================================================= */
-    function enterDemoMode() {
-      document.getElementById('login-gate').classList.add('hidden');
-      document.getElementById('login-error').classList.add('hidden');
-      showToast('Demo mode · using mock data', 'info');
-      initDashboard();
-    }
-
-    async function handleLogin(e) {
-      e.preventDefault();
-      const email = document.getElementById('login-email').value.trim();
-      const password = document.getElementById('login-password').value;
-      const errEl = document.getElementById('login-error');
-
-      // If Firebase is configured, try real Auth
-      if (window.isFirebaseConfigured) {
-        await window.initFirebase();
-        const auth = window.firebaseAuth && window.firebaseAuth();
-        const helpers = window.__getFbAuthHelpers && window.__getFbAuthHelpers();
-        if (auth && helpers && helpers.signInWithEmailAndPassword) {
-          try {
-            await helpers.signInWithEmailAndPassword(auth, email, password);
-            document.getElementById('login-gate').classList.add('hidden');
-            showToast('Signed in with Firebase Auth', 'success');
-            initDashboard();
-            return;
-          } catch (err) {
-            errEl.textContent = err.message || 'Login failed';
-            errEl.classList.remove('hidden');
-            showToast(err.message || 'Login failed', 'error');
-            console.error('[Ordertho] Auth error:', err?.message || err);
-            return;
-          }
-        }
-      }
-
-      // Fallback: simple demo credentials (edit freely)
-      if (email === 'admin@ordertho.com' && password === 'admin123') {
-        document.getElementById('login-gate').classList.add('hidden');
-        showToast('Signed in (local demo credentials)', 'success');
-        initDashboard();
-      } else {
-        errEl.textContent = 'Invalid credentials. Use Demo Mode or configure Firebase.';
-        errEl.classList.remove('hidden');
-        showToast('Invalid credentials', 'error');
-      }
-    }
-
-    function logout() {
-      // Optional: sign out of Firebase
-      try {
-        const auth = window.firebaseAuth && window.firebaseAuth();
-        const helpers = window.__getFbAuthHelpers && window.__getFbAuthHelpers();
-        if (auth && helpers && helpers.signOut) helpers.signOut(auth);
-      } catch (_) {}
-      document.getElementById('login-gate').classList.remove('hidden');
-      document.getElementById('login-error').classList.add('hidden');
-      document.getElementById('login-form').reset();
-    }
-
-    /* =========================================================
-       UI HELPERS
-       ========================================================= */
-    function toggleSidebar() {
-      const sidebar = document.getElementById('sidebar');
-      const overlay = document.getElementById('sidebar-overlay');
-      const isOpen = !sidebar.classList.contains('-translate-x-full');
-      if (isOpen) {
-        sidebar.classList.add('-translate-x-full');
-        overlay.classList.add('hidden');
-      } else {
-        sidebar.classList.remove('-translate-x-full');
-        overlay.classList.remove('hidden');
-      }
-    }
-
-    function showSection(sectionId) {
-      document.querySelectorAll('.section').forEach(el => el.classList.add('hidden'));
-      const target = document.getElementById('section-' + sectionId);
-      if (target) {
-        target.classList.remove('hidden');
-        target.classList.add('fade-in');
-      }
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.classList.remove('bg-brand-600', 'text-white');
-        btn.classList.add('text-slate-300', 'hover:bg-slate-800', 'hover:text-white');
-      });
-      const activeBtn = document.querySelector(`[data-section="${sectionId}"]`);
-      if (activeBtn) {
-        activeBtn.classList.remove('text-slate-300', 'hover:bg-slate-800', 'hover:text-white');
-        activeBtn.classList.add('bg-brand-600', 'text-white');
-      }
-      if (window.innerWidth < 1024) {
-        document.getElementById('sidebar').classList.add('-translate-x-full');
-        document.getElementById('sidebar-overlay').classList.add('hidden');
-      }
-    }
-
-    function statusBadge(status) {
-      const map = {
-        Active:   'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
-        Pending:  'bg-amber-50 text-amber-700 ring-amber-600/20',
-        Blocked:  'bg-rose-50 text-rose-700 ring-rose-600/20',
-        Settled:  'bg-sky-50 text-sky-700 ring-sky-600/20',
-        Hold:     'bg-orange-50 text-orange-700 ring-orange-600/20',
-        Open:     'bg-rose-50 text-rose-700 ring-rose-600/20',
-        Refunded: 'bg-violet-50 text-violet-700 ring-violet-600/20',
-        Resolved: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20'
-      };
-      const cls = map[status] || 'bg-slate-50 text-slate-600';
-      return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ring-1 ring-inset ${cls}">${status}</span>`;
-    }
-
-    function formatINR(num) {
-      return '₹' + Number(num).toLocaleString('en-IN');
-    }
-
-    /* =========================================================
-       ORDERS TABS
-       ========================================================= */
-    function switchOrdersTab(tab) {
-      const allPanel = document.getElementById('orders-panel-all');
-      const disputesPanel = document.getElementById('orders-panel-disputes');
-      const tabAll = document.getElementById('orders-tab-all');
-      const tabDisputes = document.getElementById('orders-tab-disputes');
-
-      if (tab === 'disputes') {
-        allPanel.classList.add('hidden');
-        disputesPanel.classList.remove('hidden');
-        tabDisputes.className = 'px-4 py-2 text-sm font-medium rounded-lg bg-brand-600 text-white';
-        tabAll.className = 'px-4 py-2 text-sm font-medium rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200';
-      } else {
-        disputesPanel.classList.add('hidden');
-        allPanel.classList.remove('hidden');
-        tabAll.className = 'px-4 py-2 text-sm font-medium rounded-lg bg-brand-600 text-white';
-        tabDisputes.className = 'px-4 py-2 text-sm font-medium rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200';
-      }
-    }
-
-    /* =========================================================
-       TABLE RENDERING (entities)
-       ========================================================= */
-    function renderTable(type) {
-      const data = mockData[type] || [];
-      const searchVal = (document.getElementById(type + '-search')?.value || '').toLowerCase().trim();
-      const statusVal = document.getElementById(type + '-status')?.value || 'all';
-
-      const filtered = data.filter(item => {
-        const matchesStatus = statusVal === 'all' || item.status === statusVal;
-        const searchable = Object.values(item).join(' ').toLowerCase();
-        const matchesSearch = !searchVal || searchable.includes(searchVal);
-        return matchesStatus && matchesSearch;
-      });
-
-      const tbody = document.getElementById(type + '-tbody');
-      const empty = document.getElementById(type + '-empty');
-      if (!tbody) return;
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = '';
-        empty?.classList.remove('hidden');
-        return;
-      }
-      empty?.classList.add('hidden');
-
-      if (type === 'orders') {
-        tbody.innerHTML = filtered.map(row => `
-          <tr class="hover:bg-slate-50/80">
-            <td class="px-4 py-3 font-medium text-slate-800">${row.id}</td>
-            <td class="px-4 py-3">${row.customer}</td>
-            <td class="px-4 py-3">${row.restaurant}</td>
-            <td class="px-4 py-3">${row.amount}</td>
-            <td class="px-4 py-3">${statusBadge(row.status)}</td>
-            <td class="px-4 py-3 text-right space-x-1">${actionButtons(type, row)}</td>
-          </tr>`).join('');
-      } else if (type === 'restaurants') {
-        tbody.innerHTML = filtered.map(row => `
-          <tr class="hover:bg-slate-50/80">
-            <td class="px-4 py-3 font-medium text-slate-800">${row.name}</td>
-            <td class="px-4 py-3">${row.owner}</td>
-            <td class="px-4 py-3">${row.area}</td>
-            <td class="px-4 py-3">${row.orders}</td>
-            <td class="px-4 py-3">${statusBadge(row.status)}</td>
-            <td class="px-4 py-3 text-right space-x-1">${actionButtons(type, row)}</td>
-          </tr>`).join('');
-      } else if (type === 'partners') {
-        tbody.innerHTML = filtered.map(row => `
-          <tr class="hover:bg-slate-50/80">
-            <td class="px-4 py-3 font-medium text-slate-800">${row.name}</td>
-            <td class="px-4 py-3">${row.phone}</td>
-            <td class="px-4 py-3">${row.vehicle}</td>
-            <td class="px-4 py-3">${row.zone}</td>
-            <td class="px-4 py-3">${statusBadge(row.status)}</td>
-            <td class="px-4 py-3 text-right space-x-1">${actionButtons(type, row)}</td>
-          </tr>`).join('');
-      } else if (type === 'managers') {
-        tbody.innerHTML = filtered.map(row => `
-          <tr class="hover:bg-slate-50/80">
-            <td class="px-4 py-3 font-medium text-slate-800">${row.name}</td>
-            <td class="px-4 py-3">${row.phone}</td>
-            <td class="px-4 py-3">${row.zone}</td>
-            <td class="px-4 py-3">${row.restaurants}</td>
-            <td class="px-4 py-3">${statusBadge(row.status)}</td>
-            <td class="px-4 py-3 text-right space-x-1">${actionButtons(type, row)}</td>
-          </tr>`).join('');
-      }
-    }
-
-    function filterTable(type) { renderTable(type); }
-
-    function actionButtons(type, row) {
-      let approveBtn = '', blockBtn = '';
-      if (row.status === 'Pending' || row.status === 'Blocked') {
-        approveBtn = `<button onclick='handleAction("${type}","approve",${JSON.stringify(row)})'
-          class="px-2.5 py-1 text-xs font-medium rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition">Approve</button>`;
-      }
-      if (row.status === 'Active' || row.status === 'Pending') {
-        blockBtn = `<button onclick='handleAction("${type}","block",${JSON.stringify(row)})'
-          class="px-2.5 py-1 text-xs font-medium rounded-md bg-rose-50 text-rose-700 hover:bg-rose-100 transition">Block</button>`;
-      }
-      const viewBtn = `<button onclick='handleAction("${type}","view",${JSON.stringify(row)})'
-        class="px-2.5 py-1 text-xs font-medium rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 transition">View</button>`;
-      return `${approveBtn}${blockBtn}${viewBtn}`;
-    }
-
-    async function handleAction(type, action, row) {
-      if (action === 'view') {
-        openModal(type, row);
-        return;
-      }
-      try {
-        const key = type === 'orders' ? 'id' : 'name';
-        if (!row || row[key] == null) {
-          showToast('Cannot update: missing record key', 'error');
-          console.warn('[Ordertho] handleAction: missing key on row', row);
-          return;
-        }
-        const newStatus = action === 'approve' ? 'Active' : 'Blocked';
-        const label = row.name || row.id || row[key];
-
-        const result = await window.updateRecordStatus(type, row[key], key, newStatus);
-        if (result && result.ok) {
-          // Keep local mock in sync for immediate UI (even in live mode for snappy feedback)
-          const list = mockData[type];
-          if (Array.isArray(list)) {
-            const item = list.find(i => i && i[key] === row[key]);
-            if (item) item.status = newStatus;
-          }
-          showToast(`${action === 'approve' ? 'Approved' : 'Blocked'}: ${label}`, 'success');
-          renderTable(type);
-          updatePendingCount();
-        } else {
-          const msg = (result && result.error) || 'Update failed';
-          showToast(msg, 'error');
-          console.error('[Ordertho] handleAction failed:', msg);
-        }
-      } catch (err) {
-        showToast('Something went wrong. Check console.', 'error');
-        console.error('[Ordertho] handleAction exception:', err?.message || err);
-      }
-    }
-
-    /* =========================================================
-       DISPUTES
-       ========================================================= */
-    function renderDisputes() {
-      const data = mockData.disputes || [];
-      const searchVal = (document.getElementById('disputes-search')?.value || '').toLowerCase().trim();
-      const statusVal = document.getElementById('disputes-status')?.value || 'all';
-
-      const filtered = data.filter(item => {
-        const matchesStatus = statusVal === 'all' || item.disputeStatus === statusVal;
-        const searchable = Object.values(item).join(' ').toLowerCase();
-        const matchesSearch = !searchVal || searchable.includes(searchVal);
-        return matchesStatus && matchesSearch;
-      });
-
-      const tbody = document.getElementById('disputes-tbody');
-      const empty = document.getElementById('disputes-empty');
-      if (!tbody) return;
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = '';
-        empty?.classList.remove('hidden');
-        return;
-      }
-      empty?.classList.add('hidden');
-
-      tbody.innerHTML = filtered.map(row => `
-        <tr class="hover:bg-slate-50/80">
-          <td class="px-4 py-3 font-medium text-slate-800">${row.orderId}</td>
-          <td class="px-4 py-3">${row.customer}</td>
-          <td class="px-4 py-3">
-            <div>${row.kitchen}</div>
-            <div class="text-xs text-slate-400">${row.partner || '—'}</div>
-          </td>
-          <td class="px-4 py-3 max-w-[140px] truncate" title="${row.reason}">${row.reason}</td>
-          <td class="px-4 py-3">${row.amount}</td>
-          <td class="px-4 py-3">${statusBadge(row.disputeStatus)}</td>
-          <td class="px-4 py-3 text-right space-x-1">${disputeActionButtons(row)}</td>
-        </tr>`).join('');
-    }
-
-    function filterDisputes() { renderDisputes(); }
-
-    function disputeActionButtons(row) {
-      let refundBtn = '', cancelBtn = '', resolveBtn = '';
-      if (row.disputeStatus === 'Open') {
-        refundBtn = `<button onclick='handleDispute("${row.orderId}","refund")'
-          class="px-2.5 py-1 text-xs font-medium rounded-md bg-violet-50 text-violet-700 hover:bg-violet-100 transition">Issue Refund</button>`;
-        cancelBtn = `<button onclick='handleDispute("${row.orderId}","cancel")'
-          class="px-2.5 py-1 text-xs font-medium rounded-md bg-rose-50 text-rose-700 hover:bg-rose-100 transition">Cancel Order</button>`;
-        resolveBtn = `<button onclick='handleDispute("${row.orderId}","resolve")'
-          class="px-2.5 py-1 text-xs font-medium rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition">Mark Resolved</button>`;
-      }
-      const viewBtn = `<button onclick='openDisputeModal(${JSON.stringify(row)})'
-        class="px-2.5 py-1 text-xs font-medium rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 transition">View</button>`;
-      return `${refundBtn}${cancelBtn}${resolveBtn}${viewBtn}`;
-    }
-
-    async function handleDispute(orderId, action) {
-      if (!orderId || !action) {
-        showToast('Missing order or action', 'error');
-        return;
-      }
-      const note = prompt(
-        action === 'refund' ? 'Admin note for refund (optional):' :
-        action === 'cancel' ? 'Admin note for cancellation (optional):' :
-        'Admin note for resolution (optional):'
-      );
-      if (note === null) return; // user cancelled prompt
-
-      try {
-        const result = await window.resolveDispute(orderId, action, note || '');
-        if (result && result.ok) {
-          // Local mock sync for snappy UI
-          const item = Array.isArray(mockData.disputes)
-            ? mockData.disputes.find(d => d && d.orderId === orderId)
-            : null;
-          if (item) {
-            item.disputeStatus = action === 'refund' ? 'Refunded' : 'Resolved';
-            if (note) item.adminNote = note;
-          }
-          const label = action === 'refund' ? 'Refunded' : 'Resolved';
-          showToast(`Dispute ${orderId} · ${label}`, 'success');
-          renderDisputes();
-          updateDisputeCounts();
-          closeModal();
-        } else {
-          const msg = (result && result.error) || 'Could not update dispute';
-          showToast(msg, 'error');
-          console.error('[Ordertho] handleDispute failed:', msg);
-        }
-      } catch (err) {
-        showToast('Something went wrong. Check console.', 'error');
-        console.error('[Ordertho] handleDispute exception:', err?.message || err);
-      }
-    }
-
-    function openDisputeModal(row) {
-      openModal('dispute', row);
-      // Inject dispute actions into modal
-      const actions = document.getElementById('modal-actions');
-      if (row.disputeStatus === 'Open') {
-        actions.innerHTML = `
-          <button onclick='handleDispute("${row.orderId}","refund")'
-            class="px-3 py-1.5 text-xs font-medium rounded-lg bg-violet-50 text-violet-700 hover:bg-violet-100">Issue Refund</button>
-          <button onclick='handleDispute("${row.orderId}","cancel")'
-            class="px-3 py-1.5 text-xs font-medium rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100">Cancel Order</button>
-          <button onclick='handleDispute("${row.orderId}","resolve")'
-            class="px-3 py-1.5 text-xs font-medium rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100">Mark Resolved</button>
-        `;
-        actions.classList.remove('hidden');
-      } else {
-        actions.innerHTML = '';
-        actions.classList.add('hidden');
-      }
-    }
-
-    function updateDisputeCounts() {
-      const openCount = (mockData.disputes || []).filter(d => d.disputeStatus === 'Open').length;
-      const statEl = document.getElementById('stat-disputes');
-      if (statEl) statEl.textContent = openCount;
-      const badge = document.getElementById('nav-disputes-badge');
-      const countBadge = document.getElementById('orders-disputes-count');
-      if (badge) {
-        if (openCount > 0) {
-          badge.textContent = openCount;
-          badge.classList.remove('hidden');
-        } else {
-          badge.classList.add('hidden');
-        }
-      }
-      if (countBadge) countBadge.textContent = openCount;
-    }
-
-    /* =========================================================
-       PAYOUTS
-       ========================================================= */
-    function switchPayoutTab(tab) {
-      const kitchensPanel = document.getElementById('payout-panel-kitchens');
-      const partnersPanel = document.getElementById('payout-panel-partners');
-      const tabK = document.getElementById('payout-tab-kitchens');
-      const tabP = document.getElementById('payout-tab-partners');
-      if (tab === 'kitchens') {
-        kitchensPanel.classList.remove('hidden');
-        partnersPanel.classList.add('hidden');
-        tabK.className = 'px-4 py-2 text-sm font-medium rounded-lg bg-brand-600 text-white';
-        tabP.className = 'px-4 py-2 text-sm font-medium rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200';
-      } else {
-        kitchensPanel.classList.add('hidden');
-        partnersPanel.classList.remove('hidden');
-        tabP.className = 'px-4 py-2 text-sm font-medium rounded-lg bg-brand-600 text-white';
-        tabK.className = 'px-4 py-2 text-sm font-medium rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200';
-      }
-    }
-
-    function renderPayouts(kind) {
-      const dataKey = kind === 'kitchens' ? 'payoutsKitchens' : 'payoutsPartners';
-      const data = mockData[dataKey] || [];
-      const searchId = kind === 'kitchens' ? 'payoutsKitchens-search' : 'payoutsPartners-search';
-      const statusId = kind === 'kitchens' ? 'payoutsKitchens-status' : 'payoutsPartners-status';
-      const tbodyId = kind === 'kitchens' ? 'payoutsKitchens-tbody' : 'payoutsPartners-tbody';
-      const emptyId = kind === 'kitchens' ? 'payoutsKitchens-empty' : 'payoutsPartners-empty';
-
-      const searchVal = (document.getElementById(searchId)?.value || '').toLowerCase().trim();
-      const statusVal = document.getElementById(statusId)?.value || 'all';
-
-      const filtered = data.filter(item => {
-        const matchesStatus = statusVal === 'all' || item.status === statusVal;
-        const searchable = Object.values(item).join(' ').toLowerCase();
-        const matchesSearch = !searchVal || searchable.includes(searchVal);
-        return matchesStatus && matchesSearch;
-      });
-
-      const tbody = document.getElementById(tbodyId);
-      const empty = document.getElementById(emptyId);
-      if (!tbody) return;
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = '';
-        empty?.classList.remove('hidden');
-        return;
-      }
-      empty?.classList.add('hidden');
-
-      if (kind === 'kitchens') {
-        tbody.innerHTML = filtered.map(row => `
-          <tr class="hover:bg-slate-50/80">
-            <td class="px-4 py-3 font-medium text-slate-800">${row.name}</td>
-            <td class="px-4 py-3">${row.area}</td>
-            <td class="px-4 py-3 font-medium">${formatINR(row.pendingAmount)}</td>
-            <td class="px-4 py-3">${row.lastSettled}</td>
-            <td class="px-4 py-3">${statusBadge(row.status)}</td>
-            <td class="px-4 py-3 text-right space-x-1">${payoutActionButtons('kitchens', row)}</td>
-          </tr>`).join('');
-      } else {
-        tbody.innerHTML = filtered.map(row => `
-          <tr class="hover:bg-slate-50/80">
-            <td class="px-4 py-3 font-medium text-slate-800">${row.name}</td>
-            <td class="px-4 py-3">${row.zone}</td>
-            <td class="px-4 py-3 font-medium">${formatINR(row.pendingAmount)}</td>
-            <td class="px-4 py-3">${row.lastSettled}</td>
-            <td class="px-4 py-3">${statusBadge(row.status)}</td>
-            <td class="px-4 py-3 text-right space-x-1">${payoutActionButtons('partners', row)}</td>
-          </tr>`).join('');
-      }
-    }
-
-    function filterPayouts(kind) { renderPayouts(kind); }
-
-    function payoutActionButtons(kind, row) {
-      let settleBtn = '';
-      if ((row.status === 'Pending' || row.status === 'Hold') && row.pendingAmount > 0) {
-        settleBtn = `<button onclick='markSettled("${kind}",${JSON.stringify(row)})'
-          class="px-2.5 py-1 text-xs font-medium rounded-md bg-sky-50 text-sky-700 hover:bg-sky-100 transition">Mark Settled</button>`;
-      }
-      const viewBtn = `<button onclick='openModal("payout-${kind}",${JSON.stringify(row)})'
-        class="px-2.5 py-1 text-xs font-medium rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 transition">View</button>`;
-      return `${settleBtn}${viewBtn}`;
-    }
-
-    async function markSettled(kind, row) {
-      if (!kind || !row || !row.name) {
-        showToast('Cannot settle: missing record', 'error');
-        return;
-      }
-      try {
-        const result = await window.settlePayout(kind, row.name);
-        if (result && result.ok) {
-          const dataKey = kind === 'kitchens' ? 'payoutsKitchens' : 'payoutsPartners';
-          const list = mockData[dataKey];
-          if (Array.isArray(list)) {
-            const item = list.find(i => i && i.name === row.name);
-            if (item) {
-              item.status = 'Settled';
-              item.pendingAmount = 0;
-              item.lastSettled = new Date().toISOString().slice(0, 10);
-            }
-          }
-          showToast(`Settled: ${row.name}`, 'success');
-          renderPayouts(kind);
-        } else {
-          const msg = (result && result.error) || 'Settle failed';
-          showToast(msg, 'error');
-          console.error('[Ordertho] markSettled failed:', msg);
-        }
-      } catch (err) {
-        showToast('Something went wrong. Check console.', 'error');
-        console.error('[Ordertho] markSettled exception:', err?.message || err);
-      }
-    }
-
-    /* =========================================================
-       MODAL
-       ========================================================= */
-    function openModal(type, row) {
-      const title = document.getElementById('modal-title');
-      const body = document.getElementById('modal-body');
-      const actions = document.getElementById('modal-actions');
-      actions.classList.add('hidden');
-      actions.innerHTML = '';
-
-      const label = type === 'dispute' ? 'Dispute' :
-        type.replace('payout-', 'Payout · ').replace(/^\w/, c => c.toUpperCase());
-      title.textContent = label + ' Details';
-
-      body.innerHTML = Object.entries(row)
-        .map(([k, v]) => {
-          let display = v;
-          if (k === 'pendingAmount') display = formatINR(v);
-          if (k === 'adminNote' && !v) display = '—';
-          return `<div class="flex justify-between gap-4">
-            <span class="text-slate-500 capitalize">${k}</span>
-            <span class="font-medium text-slate-800 text-right">${display}</span>
-          </div>`;
-        }).join('');
-
-      const modal = document.getElementById('details-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeModal() {
-      const modal = document.getElementById('details-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function handleGlobalSearch(val) {
-      if (val.trim().length > 2) console.log('Global search:', val);
-    }
-
-    function updatePendingCount() {
-      const pending = [
-        ...mockData.partners.filter(p => p.status === 'Pending'),
-        ...mockData.restaurants.filter(r => r.status === 'Pending'),
-        ...mockData.managers.filter(m => m.status === 'Pending')
-      ].length;
-      const el = document.getElementById('stat-pending');
-      if (el) el.textContent = pending;
-    }
-
-    /* =========================================================
-       INIT DASHBOARD (called after login / demo)
-       ========================================================= */
-    function initDashboard() {
-      ['orders', 'restaurants', 'partners', 'managers'].forEach(renderTable);
-      renderDisputes();
-      renderPayouts('kitchens');
-      renderPayouts('partners');
-      updatePendingCount();
-      updateDisputeCounts();
-
-      document.addEventListener('keydown', e => {
-        if (e.key === 'Escape') closeModal();
-      });
-    }
-
-    // Pre-init Firebase detection (non-blocking)
-    document.addEventListener('DOMContentLoaded', () => {
-      // Login gate is visible by default. User chooses Demo Mode or logs in.
-      if (window.initFirebase) window.initFirebase();
-    });
-  </script>
-</body>
-</html>
+          <div class="p-4 border-b flex gap-3">
+            <input type="text" id="managers-search" placeholder="Search managers..." class="flex-1 max-w-xs px-3 py-2 text-sm rounded-lg border bg-slate-50" oninput="filterTable('managers')" />
+            <select id="managers-status" onchange="filterTable('managers')" class="text-sm rounded-lg bo
