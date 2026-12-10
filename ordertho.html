@@ -8,12 +8,14 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-analytics-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+  <script src="ordertho-bridge.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
     :root { --parrot: #3CB371; --parrot-dark: #2E8B57; --parrot-deep: #1B4332; }
     * { font-family: 'Poppins', sans-serif; -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
     body { background: #f0fdf4; max-width: 480px; margin: 0 auto; min-height: 100vh; position: relative; overflow-x: hidden; }
-    .parrot-bg { background: #3CB371; }
+    .parrot-bg, .bg-parrot { background: #3CB371 !important; }
     .parrot-deep { background: #1B4332; }
     .text-parrot { color: #3CB371; }
     .hide { display: none !important; }
@@ -101,7 +103,9 @@
         </div>
       </div>
       <div class="flex items-center gap-2">
-        <button class="bg-white/20 text-xs px-2.5 py-1 rounded-full font-medium">HOST</button>
+        <button onclick="showPage('cart')" class="bg-white/20 text-xs px-2.5 py-1 rounded-full font-medium flex items-center gap-1">
+          <i class="fas fa-shopping-cart"></i> <span id="header-cart-badge">0</span>
+        </button>
         <button onclick="showPage('profile')" class="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center font-bold text-sm">A</button>
       </div>
     </div>
@@ -112,11 +116,11 @@
     </div>
   </header>
 
-  <main class="pb-28">
+  <main class="pb-36">
     <!-- HOME -->
     <section id="page-home" class="page fade-in">
       <div class="px-4 pt-4">
-        <div class="parrot-deep rounded-2xl p-4 text-white relative overflow-hidden cursor-pointer" onclick="alert('🎉 Offer Applied! Get ₹200 OFF on orders above ₹399')">
+        <div class="parrot-deep rounded-2xl p-4 text-white relative overflow-hidden cursor-pointer" onclick="openRestaurant(1)">
           <p class="text-xs font-medium opacity-80">SPECIAL OFFER</p>
           <h3 class="text-xl font-bold mt-1">MINIMUM ₹200 OFF</h3>
           <p class="text-sm opacity-90">On your first orders</p>
@@ -165,18 +169,24 @@
           </div>
         </div>
       </div>
-      <p class="px-4 text-xs text-gray-500 mb-2" id="rest-count">857 RESTAURANTS DELIVERING TO YOU</p>
+      <p class="px-4 text-xs text-gray-500 mb-2" id="rest-count">6 RESTAURANTS DELIVERING TO YOU</p>
       <div id="restaurant-list" class="px-4 space-y-4"></div>
     </section>
 
     <!-- RESTAURANT MENU -->
     <section id="page-restaurant" class="page hide fade-in">
-      <div class="sticky top-0 z-30 bg-white border-b px-4 py-3 flex items-center gap-3">
-        <button onclick="showPage('home')" class="text-gray-600 text-lg"><i class="fas fa-arrow-left"></i></button>
-        <div class="flex-1">
-          <h2 class="font-bold text-gray-800" id="rest-name">Restaurant</h2>
-          <p class="text-xs text-gray-500" id="rest-meta">Pure Veg</p>
+      <div class="sticky top-0 z-30 bg-white border-b px-4 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button onclick="showPage('home')" class="text-gray-600 text-lg"><i class="fas fa-arrow-left"></i></button>
+          <div>
+            <h2 class="font-bold text-gray-800" id="rest-name">Restaurant</h2>
+            <p class="text-xs text-gray-500" id="rest-meta">Pure Veg</p>
+          </div>
         </div>
+        <button onclick="showPage('cart')" class="parrot-bg text-white text-xs font-semibold px-3 py-1.5 rounded-full flex items-center gap-1.5">
+          <i class="fas fa-shopping-cart"></i>
+          <span>Cart (<span id="menu-top-count">0</span>)</span>
+        </button>
       </div>
       <div class="px-4 py-3 bg-green-50 border-b">
         <div class="flex items-center gap-2 text-sm">
@@ -186,18 +196,23 @@
           <span class="text-gray-500" id="rest-dist">1.2 km</span>
         </div>
       </div>
-      <div class="px-4 py-3">
-        <div class="bg-orange-50 border border-orange-200 rounded-xl p-3 flex items-center gap-3">
-          <i class="fas fa-gift text-orange-500 text-lg"></i>
-          <div class="flex-1">
-            <p class="text-sm font-medium text-gray-800">Special offer for you</p>
-            <p class="text-xs text-gray-500">Get a free Dining voucher worth ₹300</p>
+
+      <!-- Fixed / Prominent Summary & Add-to-Cart Status Box -->
+      <div class="px-4 pt-3">
+        <div class="bg-white border-2 border-green-500 rounded-xl p-3 flex items-center justify-between gap-2 shadow-sm">
+          <div>
+            <p class="text-xs text-gray-500">Selected in Cart</p>
+            <p class="text-sm font-bold text-gray-800"><span id="menu-box-count">0</span> Items • <span class="text-parrot" id="menu-box-total">₹0</span></p>
           </div>
-          <span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full font-medium">ADDED</span>
+          <div class="flex gap-2">
+            <button onclick="showPage('cart')" class="border border-green-600 text-parrot text-xs font-bold px-3 py-2 rounded-lg">View Cart</button>
+            <button onclick="goToPaymentDirect()" class="parrot-bg text-white text-xs font-bold px-3 py-2 rounded-lg">Pay Now →</button>
+          </div>
         </div>
       </div>
-      <div class="px-4 pb-4">
-        <h3 class="font-bold text-gray-800 mb-3">Menu</h3>
+
+      <div class="px-4 py-3">
+        <h3 class="font-bold text-gray-800 mb-3">Menu (Tap Add to Cart)</h3>
         <div id="menu-list" class="space-y-4"></div>
       </div>
     </section>
@@ -206,18 +221,18 @@
     <section id="page-cart" class="page hide fade-in">
       <div class="sticky top-0 z-30 bg-white border-b px-4 py-3 flex items-center gap-3">
         <button onclick="goBackFromCart()" class="text-gray-600 text-lg"><i class="fas fa-arrow-left"></i></button>
-        <h2 class="font-bold text-gray-800">Cart</h2>
+        <h2 class="font-bold text-gray-800">Your Cart</h2>
       </div>
       <div class="px-4 py-4">
         <div class="bg-white rounded-2xl p-4 card-shadow mb-4">
           <p class="font-semibold text-gray-800 mb-3" id="cart-rest-name">Restaurant</p>
           <div id="cart-items" class="space-y-3"></div>
-          <button onclick="if(currentRest) showPage('restaurant')" class="text-parrot text-sm font-medium mt-3 flex items-center gap-1"><i class="fas fa-plus text-xs"></i> Add more items</button>
+          <button onclick="if(currentRest) showPage('restaurant'); else showPage('home');" class="text-parrot text-sm font-medium mt-3 flex items-center gap-1"><i class="fas fa-plus text-xs"></i> Add more items</button>
         </div>
         <div class="bg-white rounded-2xl p-4 card-shadow mb-4">
           <div class="flex justify-between text-sm mb-2"><span class="text-gray-600">Item Total</span><span id="cart-subtotal">₹0</span></div>
           <div class="flex justify-between text-sm mb-2"><span class="text-gray-600">Delivery Fee</span><span class="text-green-600">FREE</span></div>
-          <div class="flex justify-between text-sm mb-2"><span class="text-gray-600">GST & Charges</span><span id="cart-tax">₹0</span></div>
+          <div class="flex justify-between text-sm mb-2"><span class="text-gray-600">GST & Charges (5%)</span><span id="cart-tax">₹0</span></div>
           <div class="border-t pt-2 mt-2 flex justify-between font-bold"><span>To Pay</span><span id="cart-total" class="text-parrot">₹0</span></div>
         </div>
         <div class="bg-blue-50 rounded-xl p-3 mb-4 flex items-center gap-2">
@@ -234,7 +249,6 @@
         <h2 class="font-bold text-gray-800">Bill total: <span id="pay-total">₹0</span></h2>
       </div>
       <div class="px-4 py-4 space-y-4">
-        <!-- CASH ON DELIVERY - Priority -->
         <div>
           <p class="text-xs font-semibold text-gray-500 mb-2">PAY ON DELIVERY</p>
           <div class="bg-white rounded-xl overflow-hidden card-shadow">
@@ -289,12 +303,12 @@
         <i class="fas fa-check text-4xl text-parrot"></i>
       </div>
       <h2 class="text-2xl font-bold text-gray-800 mb-2">Order Placed!</h2>
-      <p class="text-gray-500 text-sm mb-1">Your order has been confirmed</p>
+      <p class="text-gray-500 text-sm mb-1">Sent live to kitchen & admin</p>
       <p class="text-parrot font-semibold text-lg mb-2" id="success-order-id">#ORD123456</p>
       <p class="text-sm text-gray-600 mb-1" id="success-payment">Paid via Cash on Delivery</p>
       <p class="text-sm text-gray-500 mb-8">Estimated delivery in 40-45 mins</p>
       <button onclick="showPage('home')" class="w-full parrot-bg text-white font-semibold py-3.5 rounded-xl">Back to Home</button>
-      <button onclick="showPage('orders')" class="w-full mt-3 border border-green-500 text-parrot font-semibold py-3.5 rounded-xl">Track Order</button>
+      <button onclick="showPage('orders')" class="w-full mt-3 border border-green-500 text-parrot font-semibold py-3.5 rounded-xl">Track Live Order</button>
     </section>
 
     <!-- STOCK -->
@@ -326,7 +340,10 @@
     <!-- ORDERS -->
     <section id="page-orders" class="page hide fade-in">
       <div class="px-4 py-4">
-        <h2 class="font-bold text-xl text-gray-800 mb-4">Your Orders</h2>
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-bold text-xl text-gray-800">Your Orders</h2>
+          <span class="text-[11px] bg-green-100 text-green-700 px-2.5 py-1 rounded-full font-semibold">● Live Sync</span>
+        </div>
         <div id="orders-list" class="space-y-4"></div>
       </div>
     </section>
@@ -450,23 +467,26 @@
     </section>
   </main>
 
-  <!-- CART BAR -->
-  <div id="cart-bar" class="hide fixed bottom-16 left-0 right-0 z-40 px-4 bottom-bar">
-    <div class="bg-parrot text-white rounded-xl p-3 flex items-center justify-between shadow-lg cursor-pointer" onclick="showPage('cart')">
-      <div class="flex items-center gap-2">
-        <div class="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center text-sm font-bold" id="cart-count">0</div>
+  <!-- FIXED CART & DIRECT PAYMENT BAR -->
+  <div id="cart-bar" class="hide fixed bottom-16 left-0 right-0 z-40 px-3 bottom-bar">
+    <div class="parrot-bg text-white rounded-2xl p-3 flex items-center justify-between gap-2 shadow-xl">
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="showPage('cart')">
+        <div class="w-9 h-9 bg-white/25 rounded-xl flex items-center justify-center text-sm font-bold" id="cart-count">0</div>
         <div>
-          <p class="text-sm font-semibold" id="cart-bar-text">View Cart</p>
-          <p class="text-xs opacity-80" id="cart-bar-total">₹0</p>
+          <p class="text-xs font-bold leading-tight" id="cart-bar-text">0 items</p>
+          <p class="text-sm font-extrabold leading-tight" id="cart-bar-total">₹0</p>
         </div>
       </div>
-      <span class="text-sm font-medium">View Cart →</span>
+      <div class="flex items-center gap-2">
+        <button onclick="showPage('cart')" class="bg-white/20 text-white text-xs font-semibold px-3 py-2 rounded-xl">Cart</button>
+        <button onclick="goToPaymentDirect()" class="bg-white text-green-800 text-xs font-bold px-3.5 py-2 rounded-xl shadow">Pay Now →</button>
+      </div>
     </div>
   </div>
 
-  <!-- PLACE ORDER BAR -->
+  <!-- PLACE ORDER BAR (inside Cart page) -->
   <div id="place-order-bar" class="hide fixed bottom-16 left-0 right-0 z-40 px-4 bottom-bar">
-    <button onclick="showPage('payment')" class="w-full parrot-bg text-white font-semibold py-3.5 rounded-xl shadow-lg text-base">
+    <button onclick="goToPaymentDirect()" class="w-full parrot-bg text-white font-semibold py-3.5 rounded-xl shadow-lg text-base">
       Proceed to Pay <span id="place-order-total"></span>
     </button>
   </div>
@@ -507,7 +527,6 @@
 </div>
 
 <script>
-// Firebase
 const firebaseConfig = {
   apiKey: "AIzaSyAziygmx13jI64yhDNwCoZ-NH1syFkaU2o",
   authDomain: "ordertho-b60f5.firebaseapp.com",
@@ -517,9 +536,11 @@ const firebaseConfig = {
   appId: "1:452885175704:web:efa4f1d2ca9a6e2df05fed",
   measurementId: "G-ZTRH8NCL8K"
 };
-try { firebase.initializeApp(firebaseConfig); firebase.analytics(); } catch(e){}
+try {
+  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  if (firebase.analytics) firebase.analytics();
+} catch(e){}
 
-// ==================== DATA ====================
 const restaurants = [
   { id:1, name:"Yaara Da Dhaba", cuisine:"North Indian • Pure Veg", category:"north", rating:4.3, time:"25-30 min", dist:"1.2 km", offer:"60% OFF up to ₹120", emoji:"🍛",
     menu:[
@@ -591,17 +612,16 @@ let currentChatStock = null;
 let chatMessages = {};
 let currentFilter = "all";
 
-// ==================== RENDER RESTAURANTS ====================
 function renderRestaurants(list) {
   const data = list || restaurants;
   const el = document.getElementById("restaurant-list");
   document.getElementById("rest-count").textContent = data.length + " RESTAURANTS DELIVERING TO YOU";
-  
+
   if (data.length === 0) {
     el.innerHTML = `<div class="text-center py-10 text-gray-400"><p>No restaurants found</p></div>`;
     return;
   }
-  
+
   el.innerHTML = data.map(r => `
     <div class="bg-white rounded-2xl overflow-hidden card-shadow cursor-pointer active:scale-[0.98] transition" onclick="openRestaurant(${r.id})">
       <div class="h-36 bg-gradient-to-br from-green-100 to-emerald-200 flex items-center justify-center text-6xl relative">
@@ -632,34 +652,28 @@ function renderRestaurants(list) {
 
 function filterCategory(cat) {
   currentFilter = cat;
-  if (cat === "all") {
-    renderRestaurants(restaurants);
-  } else {
-    const filtered = restaurants.filter(r => r.category === cat);
-    renderRestaurants(filtered);
-  }
+  renderRestaurants(cat === "all" ? restaurants : restaurants.filter(r => r.category === cat));
   showPage("home");
 }
 
 function openRestaurant(id) {
   currentRest = restaurants.find(r => r.id === id);
   if (!currentRest) return;
-  
+
   document.getElementById("rest-name").textContent = currentRest.name;
   document.getElementById("rest-meta").textContent = currentRest.cuisine;
   document.getElementById("rest-rating").textContent = currentRest.rating;
   document.getElementById("rest-time").textContent = currentRest.time;
   document.getElementById("rest-dist").textContent = currentRest.dist;
-  
+
   renderMenu();
   showPage("restaurant");
 }
 
-// ==================== MENU & CART (FIXED) ====================
 function renderMenu() {
   const el = document.getElementById("menu-list");
   if (!currentRest) return;
-  
+
   el.innerHTML = currentRest.menu.map(item => {
     const qty = cart[item.id] ? cart[item.id].qty : 0;
     return `
@@ -675,12 +689,12 @@ function renderMenu() {
           <p class="text-sm font-medium text-gray-700 mt-0.5">₹${item.price.toFixed(2)}</p>
           <p class="text-xs text-gray-500 mt-1">${item.desc}</p>
         </div>
-        <div class="flex flex-col items-center gap-2 min-w-[90px]">
+        <div class="flex flex-col items-center gap-2 min-w-[105px]">
           <div class="w-20 h-20 bg-gradient-to-br from-green-50 to-green-100 rounded-xl flex items-center justify-center text-3xl">🍽️</div>
           ${qty === 0 ? `
-            <button class="add-btn border-2 border-green-500 text-parrot text-xs font-bold px-5 py-2 rounded-lg bg-white shadow-sm"
+            <button class="add-btn parrot-bg text-white text-xs font-bold px-3 py-2 rounded-lg shadow-sm w-full"
                     onclick="addToCart(${item.id})">
-              ADD
+              + Add to Cart
             </button>
           ` : `
             <div class="flex items-center border-2 border-green-500 rounded-lg overflow-hidden bg-white shadow-sm">
@@ -699,73 +713,92 @@ function addToCart(itemId) {
   if (!currentRest) return;
   const item = currentRest.menu.find(m => m.id === itemId);
   if (!item) return;
-  
-  // If cart has items from different restaurant, clear it
+
   const existing = Object.values(cart);
   if (existing.length > 0 && existing[0].restId !== currentRest.id) {
     if (!confirm("Your cart contains items from another restaurant. Clear cart and add this item?")) return;
     cart = {};
   }
-  
+
   cart[itemId] = {
     item: item,
     qty: 1,
     restId: currentRest.id,
     restName: currentRest.name
   };
-  
+
   renderMenu();
   updateCartBar();
 }
 
 function updateQty(itemId, delta) {
   if (!cart[itemId]) return;
-  
   cart[itemId].qty += delta;
-  
-  if (cart[itemId].qty <= 0) {
-    delete cart[itemId];
-  }
-  
-  // Re-render whichever page is visible
-  if (!document.getElementById("page-restaurant").classList.contains("hide")) {
-    renderMenu();
-  }
-  if (!document.getElementById("page-cart").classList.contains("hide")) {
-    renderCart();
-  }
-  
+  if (cart[itemId].qty <= 0) delete cart[itemId];
+
+  if (!document.getElementById("page-restaurant").classList.contains("hide")) renderMenu();
+  if (!document.getElementById("page-cart").classList.contains("hide")) renderCart();
   updateCartBar();
 }
 
-function updateCartBar() {
+function getCartSummary() {
   const items = Object.values(cart);
   const count = items.reduce((s, c) => s + c.qty, 0);
-  const total = items.reduce((s, c) => s + (c.item.price * c.qty), 0);
-  
+  const subtotal = items.reduce((s, c) => s + (c.item.price * c.qty), 0);
+  const tax = subtotal * 0.05;
+  const total = subtotal + tax;
+  return { items, count, subtotal, tax, total };
+}
+
+function updateCartBar() {
+  const { count, total } = getCartSummary();
+
+  document.getElementById("header-cart-badge").textContent = count;
+  document.getElementById("menu-top-count").textContent = count;
+  document.getElementById("menu-box-count").textContent = count;
+  document.getElementById("menu-box-total").textContent = "₹" + Math.round(total);
+  document.getElementById("pay-total").textContent = "₹" + total.toFixed(2);
+
   const bar = document.getElementById("cart-bar");
-  if (count > 0) {
+  const isCartOrPayOrSuccess = !document.getElementById("page-cart").classList.contains("hide") ||
+                               !document.getElementById("page-payment").classList.contains("hide") ||
+                               !document.getElementById("page-success").classList.contains("hide");
+
+  if (count > 0 && !isCartOrPayOrSuccess) {
     bar.classList.remove("hide");
     document.getElementById("cart-count").textContent = count;
-    document.getElementById("cart-bar-text").textContent = count + (count > 1 ? " items" : " item");
+    document.getElementById("cart-bar-text").textContent = count + (count > 1 ? " items added" : " item added");
     document.getElementById("cart-bar-total").textContent = "₹" + Math.round(total);
   } else {
     bar.classList.add("hide");
   }
 }
 
+function goToPaymentDirect() {
+  const { count, total } = getCartSummary();
+  if (count === 0) {
+    alert("Pehle kam se kam 1 item Add to Cart karein!");
+    return;
+  }
+  document.getElementById("pay-total").textContent = "₹" + total.toFixed(2);
+  showPage("payment");
+}
+
 function renderCart() {
-  const items = Object.values(cart);
+  const { items, subtotal, tax, total } = getCartSummary();
   const el = document.getElementById("cart-items");
-  
+
   if (items.length === 0) {
     el.innerHTML = `<p class="text-center text-gray-400 py-8">Your cart is empty</p>`;
+    document.getElementById("cart-subtotal").textContent = "₹0";
+    document.getElementById("cart-tax").textContent = "₹0";
+    document.getElementById("cart-total").textContent = "₹0";
     document.getElementById("place-order-bar").classList.add("hide");
     return;
   }
-  
+
   document.getElementById("cart-rest-name").textContent = items[0].restName;
-  
+
   el.innerHTML = items.map(c => `
     <div class="flex items-center justify-between py-1">
       <div class="flex items-center gap-2 flex-1 pr-2">
@@ -787,17 +820,13 @@ function renderCart() {
       </div>
     </div>
   `).join("");
-  
-  const subtotal = items.reduce((s, c) => s + c.item.price * c.qty, 0);
-  const tax = subtotal * 0.05;
-  const total = subtotal + tax;
-  
+
   document.getElementById("cart-subtotal").textContent = "₹" + subtotal.toFixed(2);
   document.getElementById("cart-tax").textContent = "₹" + tax.toFixed(2);
   document.getElementById("cart-total").textContent = "₹" + total.toFixed(2);
   document.getElementById("place-order-total").textContent = "₹" + Math.round(total);
   document.getElementById("pay-total").textContent = "₹" + total.toFixed(2);
-  
+
   document.getElementById("place-order-bar").classList.remove("hide");
 }
 
@@ -806,37 +835,61 @@ function goBackFromCart() {
   else showPage("home");
 }
 
-// ==================== PLACE ORDER ====================
-function placeOrder(method) {
-  const items = Object.values(cart);
+async function placeOrder(method) {
+  const { items, total } = getCartSummary();
   if (items.length === 0) {
     alert("Cart is empty!");
     return;
   }
-  
-  const subtotal = items.reduce((s, c) => s + c.item.price * c.qty, 0);
-  const total = subtotal * 1.05;
-  const orderId = "ORD" + Date.now().toString().slice(-8);
-  
-  orders.unshift({
+
+  const orderId = "ORD-" + Date.now().toString().slice(-6);
+  const itemsText = items.map(c => `${c.qty}× ${c.item.name}`).join(", ");
+  const zoneText = document.getElementById("header-location").innerText.split(",")[0].trim() || "HSR Layout";
+
+  const newOrder = {
     id: orderId,
     restName: items[0].restName,
+    restaurant: items[0].restName,
+    customer: "Akram",
+    phone: "+91 " + (document.getElementById("phone-input").value || "8250021449"),
+    zone: zoneText,
     items: items.map(c => ({ name: c.item.name, qty: c.qty, price: c.item.price })),
-    total: total,
-    status: "On the way",
+    itemsText: itemsText,
+    total: Math.round(total),
+    amount: Math.round(total),
+    status: "new",
     time: new Date().toLocaleString("en-IN", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }),
-    payment: method
-  });
-  
-  // Clear cart
+    payment: method,
+    createdAt: Date.now()
+  };
+
+  if (window.OrderthoBridge) {
+    await window.OrderthoBridge.placeOrder(newOrder);
+  } else {
+    orders.unshift(newOrder);
+  }
+
   cart = {};
   updateCartBar();
-  
+
   document.getElementById("success-order-id").textContent = "#" + orderId;
   document.getElementById("success-payment").textContent = "Paid via " + method;
-  
+
   showPage("success");
   renderOrders();
+}
+
+function formatOrderStatus(status) {
+  const map = {
+    new: { label: "Sent to Kitchen", cls: "bg-blue-100 text-blue-700" },
+    preparing: { label: "Preparing Food", cls: "bg-amber-100 text-amber-800" },
+    ready: { label: "Ready for Pickup", cls: "bg-emerald-100 text-emerald-700" },
+    assigned: { label: "Rider Assigned", cls: "bg-purple-100 text-purple-700" },
+    in_transit: { label: "Out for Delivery", cls: "bg-sky-100 text-sky-700" },
+    delivered: { label: "Delivered ✓", cls: "bg-green-100 text-green-800" },
+    cancelled: { label: "Cancelled", cls: "bg-red-100 text-red-700" }
+  };
+  return map[status] || { label: status || "Processing", cls: "bg-yellow-100 text-yellow-700" };
 }
 
 function renderOrders() {
@@ -850,40 +903,45 @@ function renderOrders() {
       </div>`;
     return;
   }
-  
-  el.innerHTML = orders.map(o => `
-    <div class="bg-white rounded-2xl p-4 card-shadow">
-      <div class="flex justify-between items-start">
-        <div>
-          <p class="font-semibold text-gray-800">${o.restName}</p>
-          <p class="text-xs text-gray-500 mt-0.5">${o.items.length} items • ₹${Math.round(o.total)}</p>
+
+  el.innerHTML = orders.map(o => {
+    const st = formatOrderStatus(o.status);
+    const itemsLine = Array.isArray(o.items) && o.items.length
+      ? o.items.map(i => i.name + " x" + i.qty).join(", ")
+      : (o.itemsText || "Order items");
+    return `
+      <div class="bg-white rounded-2xl p-4 card-shadow">
+        <div class="flex justify-between items-start gap-2">
+          <div>
+            <p class="font-semibold text-gray-800">${o.restName || o.restaurant || "Restaurant"}</p>
+            <p class="text-xs text-gray-500 mt-0.5">${o.id} • ₹${Math.round(o.total || o.amount || 0)}</p>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-full font-medium ${st.cls}">${st.label}</span>
         </div>
-        <span class="text-xs px-2 py-1 rounded-full font-medium bg-yellow-100 text-yellow-700">${o.status}</span>
+        <div class="mt-2 text-xs text-gray-600">${itemsLine}</div>
+        <div class="mt-1 text-xs text-gray-400">Payment: ${o.payment || "UPI"}${o.riderName ? ` • 🛵 Rider: <b>${o.riderName}</b>` : ""}</div>
+        <div class="mt-3 pt-3 border-t flex justify-between items-center">
+          <p class="text-xs text-gray-500">${o.time || "Just now"}</p>
+          <button class="text-parrot text-sm font-medium" onclick="alert('📦 Order ${o.id}\\nStatus: ${st.label}${o.riderName ? '\\nRider: ' + o.riderName : ''}')">Track</button>
+        </div>
       </div>
-      <div class="mt-2 text-xs text-gray-500">${o.items.map(i => i.name + " x" + i.qty).join(", ")}</div>
-      <div class="mt-1 text-xs text-gray-400">Payment: ${o.payment}</div>
-      <div class="mt-3 pt-3 border-t flex justify-between items-center">
-        <p class="text-xs text-gray-500">${o.time}</p>
-        <button class="text-parrot text-sm font-medium" onclick="alert('🚚 Order ${o.id} is on the way!\\n\\nDelivery partner is arriving in 20-25 mins.')">Track</button>
-      </div>
-    </div>
-  `).join("");
+    `;
+  }).join("");
 }
 
-// ==================== STOCK ====================
 function renderStocks(filter = "all") {
   let filtered = stocks;
   if (filter === "sell") filtered = stocks.filter(s => s.type === "sell");
   else if (filter === "buy") filtered = stocks.filter(s => s.type === "buy");
   else if (filter === "wheat") filtered = stocks.filter(s => s.crop.toLowerCase().includes("wheat"));
   else if (filter === "veg") filtered = stocks.filter(s => ["onion","tomato","potato"].some(v => s.crop.toLowerCase().includes(v)));
-  
+
   const el = document.getElementById("stock-list");
   if (filtered.length === 0) {
     el.innerHTML = `<div class="text-center py-10 text-gray-400"><i class="fas fa-seedling text-4xl mb-2"></i><p>No stocks found</p></div>`;
     return;
   }
-  
+
   el.innerHTML = filtered.map(s => `
     <div class="bg-white rounded-2xl p-4 card-shadow">
       <div class="flex justify-between items-start">
@@ -922,11 +980,11 @@ function closePostModal() { document.getElementById("post-modal").classList.add(
 
 function setPostType(type) {
   currentPostType = type;
-  document.getElementById("type-sell").className = type === "sell" 
-    ? "flex-1 py-2.5 rounded-xl text-sm font-medium bg-parrot text-white" 
+  document.getElementById("type-sell").className = type === "sell"
+    ? "flex-1 py-2.5 rounded-xl text-sm font-medium bg-parrot text-white"
     : "flex-1 py-2.5 rounded-xl text-sm font-medium bg-gray-100 text-gray-600";
-  document.getElementById("type-buy").className = type === "buy" 
-    ? "flex-1 py-2.5 rounded-xl text-sm font-medium bg-parrot text-white" 
+  document.getElementById("type-buy").className = type === "buy"
+    ? "flex-1 py-2.5 rounded-xl text-sm font-medium bg-parrot text-white"
     : "flex-1 py-2.5 rounded-xl text-sm font-medium bg-gray-100 text-gray-600";
 }
 
@@ -936,12 +994,12 @@ function submitPost() {
   const price = document.getElementById("post-price").value.trim();
   const location = document.getElementById("post-location").value.trim();
   const desc = document.getElementById("post-desc").value.trim();
-  
+
   if (!crop || !qty || !price || !location) {
     alert("Please fill all required fields");
     return;
   }
-  
+
   stocks.unshift({
     id: Date.now(),
     type: currentPostType,
@@ -952,7 +1010,7 @@ function submitPost() {
     time: "Just now",
     desc: desc || "No description"
   });
-  
+
   renderStocks();
   closePostModal();
   ["post-crop","post-qty","post-price","post-location","post-desc"].forEach(id => document.getElementById(id).value = "");
@@ -962,10 +1020,10 @@ function submitPost() {
 function openChat(stockId) {
   currentChatStock = stocks.find(s => s.id === stockId);
   if (!currentChatStock) return;
-  
+
   document.getElementById("chat-title").textContent = currentChatStock.crop;
   document.getElementById("chat-subtitle").textContent = currentChatStock.seller + " • " + currentChatStock.location;
-  
+
   if (!chatMessages[stockId]) {
     chatMessages[stockId] = [{
       from: "them",
@@ -973,7 +1031,7 @@ function openChat(stockId) {
       time: "Just now"
     }];
   }
-  
+
   renderChat(stockId);
   showPage("chat");
 }
@@ -996,14 +1054,14 @@ function sendChatMessage() {
   const input = document.getElementById("chat-input");
   const text = input.value.trim();
   if (!text || !currentChatStock) return;
-  
+
   const id = currentChatStock.id;
   if (!chatMessages[id]) chatMessages[id] = [];
-  
+
   chatMessages[id].push({ from: "me", text, time: "Just now" });
   input.value = "";
   renderChat(id);
-  
+
   setTimeout(() => {
     const replies = [
       "Okay, what's your best price?",
@@ -1021,40 +1079,36 @@ function sendChatMessage() {
   }, 900);
 }
 
-// ==================== NAVIGATION ====================
 function showPage(page) {
   document.querySelectorAll(".page").forEach(p => p.classList.add("hide"));
-  
   const target = document.getElementById("page-" + page);
   if (target) target.classList.remove("hide");
-  
+
   if (["login", "otp"].includes(page)) {
     document.getElementById("main-app").classList.add("hide");
   } else {
     document.getElementById("main-app").classList.remove("hide");
   }
-  
-  // Nav active state
+
   document.querySelectorAll(".nav-item").forEach(item => {
     item.classList.remove("active");
     if (item.dataset.page === page) item.classList.add("active");
   });
-  
-  // Page specific
+
   if (page === "cart") {
     renderCart();
-    document.getElementById("cart-bar").classList.add("hide");
   } else {
     document.getElementById("place-order-bar").classList.add("hide");
-    updateCartBar();
   }
-  
+
+  if (page === "payment") {
+    const { total } = getCartSummary();
+    document.getElementById("pay-total").textContent = "₹" + total.toFixed(2);
+  }
+
   if (page === "orders") renderOrders();
   if (page === "stock") renderStocks();
-  if (page === "home" && currentFilter !== "all") {
-    // keep filter
-  }
-  
+  updateCartBar();
   window.scrollTo(0, 0);
 }
 
@@ -1076,6 +1130,7 @@ function setLocation(loc) {
 function logout() {
   if (confirm("Are you sure you want to logout?")) {
     cart = {};
+    updateCartBar();
     showPage("login");
   }
 }
@@ -1083,22 +1138,19 @@ function logout() {
 function performSearch(query) {
   const q = query.toLowerCase().trim();
   const el = document.getElementById("search-results");
-  if (!q) {
-    el.innerHTML = "";
-    return;
-  }
-  
-  const matched = restaurants.filter(r => 
-    r.name.toLowerCase().includes(q) || 
+  if (!q) { el.innerHTML = ""; return; }
+
+  const matched = restaurants.filter(r =>
+    r.name.toLowerCase().includes(q) ||
     r.cuisine.toLowerCase().includes(q) ||
     r.menu.some(m => m.name.toLowerCase().includes(q))
   );
-  
+
   if (matched.length === 0) {
     el.innerHTML = `<p class="text-center text-gray-400 py-4">No results for "${query}"</p>`;
     return;
   }
-  
+
   el.innerHTML = `<p class="text-xs text-gray-500 mb-2">${matched.length} results</p>` + matched.map(r => `
     <div class="bg-white rounded-xl p-3 mb-2 card-shadow flex items-center gap-3 cursor-pointer" onclick="openRestaurant(${r.id})">
       <div class="text-3xl">${r.emoji}</div>
@@ -1110,13 +1162,21 @@ function performSearch(query) {
   `).join("");
 }
 
-// ==================== INIT ====================
 document.addEventListener("DOMContentLoaded", () => {
   renderRestaurants();
   renderStocks();
   renderOrders();
-  
-  // OTP auto-tab
+  updateCartBar();
+
+  if (window.OrderthoBridge) {
+    window.OrderthoBridge.subscribeOrders((liveOrders) => {
+      if (liveOrders && liveOrders.length) {
+        orders = liveOrders;
+        renderOrders();
+      }
+    });
+  }
+
   document.querySelectorAll(".otp-digit").forEach((input, idx, arr) => {
     input.addEventListener("input", () => {
       if (input.value && idx < arr.length - 1) arr[idx + 1].focus();
