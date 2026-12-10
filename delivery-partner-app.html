@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -284,3 +284,320 @@
           <div class="font-bold text-forest-800">Refer a Friend</div>
           <input type="tel" id="refPhone" placeholder="10-digit number" maxlength="10" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm">
           <input type="text" id="refName" placeholder="Friend's Name" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm">
+          <button onclick="submitReferral()" class="w-full bg-parrot-500 text-white font-bold py-3.5 rounded-xl shadow-md">Refer Now</button>
+        </div>
+      </section>
+
+      <!-- TAB 5: MORE -->
+      <section id="page-more" class="page px-4 pt-4 space-y-4">
+        <div class="bg-white rounded-2xl p-5 shadow-card">
+          <div class="flex items-center gap-4 mb-4">
+            <div class="w-16 h-16 rounded-full bg-gradient-to-br from-parrot-400 to-parrot-600 flex items-center justify-center text-white text-2xl font-bold shadow-md">RK</div>
+            <div>
+              <div class="font-bold text-lg text-forest-800">Ravi Kumar</div>
+              <div class="text-sm text-gray-500">DE ID: SWG-DE-48291</div>
+              <div class="tier-badge inline-flex items-center gap-1 mt-1"><i data-lucide="star" class="w-3 h-3 fill-current"></i> Gold Partner</div>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="shareApp('whatsapp')" class="flex-1 bg-parrot-500 text-white py-2.5 rounded-xl text-sm font-semibold">Share WhatsApp</button>
+            <button onclick="shareApp('copy')" class="flex-1 bg-mint text-forest-800 py-2.5 rounded-xl text-sm font-semibold">Copy Link</button>
+          </div>
+        </div>
+        <button onclick="showLanguagePicker()" class="w-full bg-white rounded-2xl p-4 shadow-card flex items-center justify-between text-left">
+          <div><div class="font-medium text-sm">Language</div><div class="text-xs text-gray-500">English</div></div>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-gray-400"></i>
+        </button>
+        <button onclick="showToast('Logged out')" class="w-full bg-crimson/10 text-crimson font-bold py-3.5 rounded-2xl">Logout</button>
+      </section>
+    </main>
+
+    <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-gray-100 px-2 pt-2 safe-bottom z-50 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+      <div class="flex items-center justify-around">
+        <button onclick="switchTab('home')" class="nav-item active flex flex-col items-center gap-0.5 py-1.5 px-3 min-w-[60px]" data-tab="home"><i data-lucide="home" class="nav-icon w-5 h-5"></i><span class="text-[10px] font-semibold">Home</span></button>
+        <button onclick="switchTab('earnings')" class="nav-item flex flex-col items-center gap-0.5 py-1.5 px-3 min-w-[60px] text-gray-400" data-tab="earnings"><i data-lucide="wallet" class="nav-icon w-5 h-5"></i><span class="text-[10px] font-semibold">Earnings</span></button>
+        <button onclick="switchTab('shifts')" class="nav-item flex flex-col items-center gap-0.5 py-1.5 px-3 min-w-[60px] text-gray-400" data-tab="shifts"><i data-lucide="calendar-clock" class="nav-icon w-5 h-5"></i><span class="text-[10px] font-semibold">My Shifts</span></button>
+        <button onclick="switchTab('refer')" class="nav-item flex flex-col items-center gap-0.5 py-1.5 px-3 min-w-[60px] text-gray-400" data-tab="refer"><i data-lucide="users" class="nav-icon w-5 h-5"></i><span class="text-[10px] font-semibold">Refer</span></button>
+        <button onclick="switchTab('more')" class="nav-item flex flex-col items-center gap-0.5 py-1.5 px-3 min-w-[60px] text-gray-400" data-tab="more"><i data-lucide="menu" class="nav-icon w-5 h-5"></i><span class="text-[10px] font-semibold">More</span></button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- HANDOVER MODAL -->
+  <div id="handoverModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <div class="font-bold text-lg text-forest-800">Order Handover</div>
+        <button onclick="closeHandoverModal()" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="bg-mint rounded-2xl p-5 text-center mb-3">
+        <div class="text-xs font-semibold text-gray-500 mb-2">HANDOVER OTP</div>
+        <div id="otpDisplay" class="text-4xl font-extrabold tracking-[0.4em] text-forest-800">4829</div>
+      </div>
+      <button onclick="closeHandoverModal();showToast('Handover OTP ready')" class="w-full bg-parrot-500 text-white font-bold py-3 rounded-xl">Done</button>
+    </div>
+  </div>
+
+  <!-- LANG MODAL -->
+  <div id="langModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-5 shadow-2xl">
+      <div class="font-bold text-lg mb-4">Select Language</div>
+      <div class="space-y-2">
+        <button onclick="selectLang('English')" class="w-full text-left px-4 py-3 rounded-xl bg-parrot-500/10 text-parrot-700 font-semibold">English</button>
+        <button onclick="selectLang('हिंदी')" class="w-full text-left px-4 py-3 rounded-xl hover:bg-mint font-medium">हिंदी</button>
+        <button onclick="selectLang('ಕನ್ನಡ')" class="w-full text-left px-4 py-3 rounded-xl hover:bg-mint font-medium">ಕನ್ನಡ</button>
+      </div>
+      <button onclick="closeLangModal()" class="w-full mt-4 py-3 text-gray-500 font-medium">Cancel</button>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[200] bg-forest-900 text-white px-5 py-3 rounded-xl text-sm font-medium shadow-lg opacity-0 pointer-events-none transition-all duration-300 max-w-[90%] text-center"></div>
+
+  <script>
+    let isOnline = false;
+    let orderStep = 0;
+    let liveOrdersCache = [];
+    let currentLiveOrder = null;
+    let totalEarnings = 840;
+    let tripsDone = 12;
+
+    const orderSteps = [
+      { action: 'reachedPickup', label: 'Slide: Reached Pickup' },
+      { action: 'pickedOrder', label: 'Slide: Picked Order' },
+      { action: 'reachedDrop', label: 'Slide: Reached Drop' },
+      { action: 'delivered', label: 'Slide: Delivered' }
+    ];
+
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      buildCalendar();
+
+      if (window.OrderthoBridge) {
+        window.OrderthoBridge.subscribeOrders((liveOrders) => {
+          liveOrdersCache = liveOrders || [];
+          syncActiveDeliveryCard();
+          renderDeliveredEarnings();
+        });
+      }
+    });
+
+    function toggleOnline() {
+      isOnline = !isOnline;
+      const pill = document.getElementById('onlineToggle');
+      const label = document.getElementById('toggleLabel');
+      const statusText = document.getElementById('statusText');
+      const statusSub = document.getElementById('statusSub');
+      const dutyBanner = document.getElementById('dutyBanner');
+
+      if (isOnline) {
+        pill.classList.remove('offline'); pill.classList.add('online');
+        label.textContent = 'ON'; label.style.paddingRight = '28px';
+        statusText.textContent = "You're Online";
+        statusSub.textContent = 'Receiving ready orders nearby';
+        dutyBanner.classList.add('hidden');
+        showToast('You are now Online 🟢');
+      } else {
+        pill.classList.remove('online'); pill.classList.add('offline');
+        label.textContent = 'OFF'; label.style.paddingRight = '0';
+        statusText.textContent = "You're Offline";
+        statusSub.textContent = 'Go online to receive orders';
+        dutyBanner.classList.remove('hidden');
+        showToast('You are now Offline');
+      }
+      syncActiveDeliveryCard();
+    }
+
+    function goOnlineFromBanner() {
+      if (!isOnline) toggleOnline();
+    }
+
+    function syncActiveDeliveryCard() {
+      const card = document.getElementById('activeOrderCard');
+      const waiting = document.getElementById('waitingOrderCard');
+
+      if (!isOnline) {
+        card.classList.add('hidden');
+        waiting.classList.add('hidden');
+        return;
+      }
+
+      const active = liveOrdersCache.find(o => ['ready', 'assigned', 'in_transit'].includes(o.status));
+      if (!active) {
+        currentLiveOrder = null;
+        card.classList.add('hidden');
+        waiting.classList.remove('hidden');
+        const prepCount = liveOrdersCache.filter(o => ['new', 'preparing'].includes(o.status)).length;
+        document.getElementById('waitingOrderHint').textContent = prepCount > 0
+          ? `${prepCount} order kitchen mein prepare ho raha hai — Ready hote hi yahan dikhega.`
+          : 'Jaise hi Restaurant order Ready karega, yahan aa jayega.';
+        lucide.createIcons();
+        return;
+      }
+
+      const isNewOrder = !currentLiveOrder || currentLiveOrder.id !== active.id;
+      currentLiveOrder = active;
+      waiting.classList.add('hidden');
+      card.classList.remove('hidden');
+
+      document.getElementById('activeOrderTitle').textContent = `Active Order • #${active.id}`;
+      document.getElementById('activeOrderBadge').textContent = active.status === 'in_transit' ? 'In Transit' : 'Ready Pickup';
+      document.getElementById('orderPickupName').textContent = active.restName || active.restaurant || 'Restaurant';
+      document.getElementById('orderPickupItems').textContent = active.itemsText || 'Order items';
+      document.getElementById('orderDropName').textContent = active.customer || 'Customer';
+      document.getElementById('orderDropZone').textContent = active.zone || 'HSR Layout';
+      document.getElementById('orderDropPay').textContent = `${active.payment || 'COD'} ₹${active.total || active.amount || 0}`;
+      document.getElementById('activeOrderRoute').textContent = `You → ${active.restName || 'Kitchen'} → ${active.customer || 'Customer'}`;
+
+      if (isNewOrder) {
+        if (active.status === 'in_transit') orderStep = 2;
+        else if (active.status === 'assigned') orderStep = 1;
+        else orderStep = 0;
+        renderSlideButton();
+      }
+      lucide.createIcons();
+    }
+
+    function renderSlideButton() {
+      const step = orderSteps[Math.min(orderStep, orderSteps.length - 1)];
+      const container = document.getElementById('orderActions');
+      container.innerHTML = `
+        <div class="slide-btn bg-parrot-500 text-white rounded-xl h-14 flex items-center justify-center relative" id="activeSlideBtn">
+          <div class="progress-fill"></div>
+          <div class="slider"><i data-lucide="chevron-right" class="w-5 h-5 text-parrot-600"></i></div>
+          <span class="font-bold text-sm z-10 ml-6">${step.label}</span>
+        </div>
+        <button onclick="advanceOrderStep()" class="w-full py-2 text-xs font-semibold text-parrot-700 bg-mint rounded-lg">
+          Tap here if unable to slide → Confirm Step
+        </button>
+      `;
+      lucide.createIcons();
+      initSlideButton();
+    }
+
+    function initSlideButton() {
+      const btn = document.getElementById('activeSlideBtn');
+      if (!btn) return;
+      let startX = 0, currentX = 0, isDragging = false, maxSlide = 220;
+      const slider = btn.querySelector('.slider');
+      const fill = btn.querySelector('.progress-fill');
+
+      const onStart = (e) => {
+        isDragging = true;
+        maxSlide = Math.max(140, btn.offsetWidth - 58);
+        startX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+      };
+      const onMove = (e) => {
+        if (!isDragging) return;
+        const clientX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+        currentX = Math.max(0, Math.min(clientX - startX, maxSlide));
+        slider.style.left = (4 + currentX) + 'px';
+        fill.style.width = ((currentX / maxSlide) * 100) + '%';
+      };
+      const onEnd = () => {
+        if (!isDragging) return;
+        isDragging = false;
+        if (currentX > maxSlide * 0.7) {
+          slider.style.left = (4 + maxSlide) + 'px';
+          fill.style.width = '100%';
+          setTimeout(() => advanceOrderStep(), 200);
+        } else {
+          slider.style.left = '4px';
+          fill.style.width = '0%';
+        }
+        currentX = 0;
+      };
+
+      btn.addEventListener('mousedown', onStart);
+      btn.addEventListener('touchstart', onStart, { passive: true });
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('touchmove', onMove, { passive: true });
+      window.addEventListener('mouseup', onEnd);
+      window.addEventListener('touchend', onEnd);
+    }
+
+    async function advanceOrderStep() {
+      if (!currentLiveOrder) return;
+      const oid = currentLiveOrder.id;
+      orderStep++;
+
+      if (orderStep === 1) {
+        if (window.OrderthoBridge) await window.OrderthoBridge.updateOrder(oid, { status: 'assigned', riderName: 'Ravi Kumar' });
+        showToast('Reached Pickup ✓');
+      } else if (orderStep === 2) {
+        if (window.OrderthoBridge) await window.OrderthoBridge.updateOrder(oid, { status: 'in_transit', riderName: 'Ravi Kumar' });
+        showToast('Order Picked • Out for Delivery 🛵');
+      } else if (orderStep === 3) {
+        showToast('Reached Customer Location ✓');
+      } else if (orderStep >= orderSteps.length) {
+        if (window.OrderthoBridge) await window.OrderthoBridge.updateOrder(oid, { status: 'delivered', riderName: 'Ravi Kumar' });
+        tripsDone++;
+        totalEarnings += 65;
+        document.getElementById('completedTrips').textContent = tripsDone;
+        document.getElementById('tripCount').textContent = tripsDone;
+        document.getElementById('todayEarnings').textContent = '₹' + totalEarnings;
+        orderStep = 0;
+        showToast('🎉 Order Delivered! +₹65');
+        syncActiveDeliveryCard();
+        return;
+      }
+      renderSlideButton();
+    }
+
+    function renderDeliveredEarnings() {
+      const done = liveOrdersCache.filter(o => o.status === 'delivered');
+      const el = document.getElementById('deliveredEarningsList');
+      if (!done.length) return;
+      el.innerHTML = done.map(o => `
+        <div class="flex items-center justify-between py-2 border-b border-gray-50">
+          <div><div class="font-semibold text-sm text-forest-800">#${o.id}</div><div class="text-xs text-gray-500">${o.restName || 'Kitchen'} → ${o.customer || 'Customer'}</div></div>
+          <div class="font-bold text-parrot-600">+₹65</div>
+        </div>
+      `).join('');
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById('page-' + tab).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(n => { n.classList.remove('active'); n.classList.add('text-gray-400'); });
+      const activeNav = document.querySelector(`.nav-item[data-tab="${tab}"]`);
+      activeNav.classList.add('active'); activeNav.classList.remove('text-gray-400');
+      document.getElementById('topHeader').style.display = tab === 'home' ? 'flex' : 'none';
+      lucide.createIcons();
+    }
+
+    function openHandoverModal() {
+      document.getElementById('otpDisplay').textContent = String(Math.floor(1000 + Math.random() * 9000));
+      document.getElementById('handoverModal').classList.remove('hidden');
+      document.getElementById('handoverModal').classList.add('flex');
+      lucide.createIcons();
+    }
+    function closeHandoverModal() { document.getElementById('handoverModal').classList.add('hidden'); document.getElementById('handoverModal').classList.remove('flex'); }
+
+    function buildCalendar() {
+      const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const today = new Date();
+      const strip = document.getElementById('calendarStrip');
+      strip.innerHTML = '';
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(today); d.setDate(today.getDate() + i);
+        const el = document.createElement('button');
+        el.className = `flex flex-col items-center min-w-[52px] py-2.5 px-2 rounded-xl ${i === 0 ? 'bg-parrot-500 text-white' : 'bg-mint'}`;
+        el.innerHTML = `<span class="text-[10px]">${days[d.getDay()]}</span><span class="text-lg font-bold">${d.getDate()}</span>`;
+        strip.appendChild(el);
+      }
+    }
+
+    function submitReferral() { showToast('Referral sent!'); }
+    function shareApp(t) { showToast(t === 'copy' ? 'Link copied!' : 'Opening WhatsApp...'); }
+    function showLanguagePicker() { document.getElementById('langModal').classList.remove('hidden'); document.getElementById('langModal').classList.add('flex'); }
+    function closeLangModal() { document.getElementById('langModal').classList.add('hidden'); document.getElementById('langModal').classList.remove('flex'); }
+    function selectLang(l) { showToast('Language: ' + l); closeLangModal(); }
+    function triggerSOS() { if (confirm('🚨 Share live location with emergency support?')) showToast('🚨 SOS activated!'); }
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.classList.remove('opacity-0', 'pointer-events-none'); t.classList.add('opacity-100');
+      setTimeout(() => { t.classList.add('opacity-0', 'pointer-events-none'); t.classList.remove('opacity-100'); }, 2500);
+    }
+  </script>
+</body>
+</html>
