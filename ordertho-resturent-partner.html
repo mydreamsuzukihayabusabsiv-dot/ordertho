@@ -247,4 +247,592 @@ body.light .order-card, body.light .summary-card, body.light .menu-item, body.li
       </div>
     </div>
 
-    <nav class="order-tabs"
+    <nav class="order-tabs">
+      <button class="tab active" data-tab="new" onclick="switchTab('new')">New <span class="badge" id="badge-new">0</span></button>
+      <button class="tab" data-tab="preparing" onclick="switchTab('preparing')">Preparing <span class="badge" id="badge-preparing">0</span></button>
+      <button class="tab" data-tab="ready" onclick="switchTab('ready')">Ready <span class="badge" id="badge-ready">0</span></button>
+      <button class="tab" data-tab="completed" onclick="switchTab('completed')">Done</button>
+    </nav>
+
+    <main class="order-list" id="order-list"></main>
+
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-view="orders" onclick="showView('orders')"><span class="nav-icon">📋</span><span>Orders</span></button>
+      <button class="nav-item" data-view="menu" onclick="showView('menu')"><span class="nav-icon">🍽️</span><span>Menu</span></button>
+      <button class="nav-item" data-view="summary" onclick="showView('summary')"><span class="nav-icon">📊</span><span>Summary</span></button>
+      <button class="nav-item" data-view="settings" onclick="showView('settings')"><span class="nav-icon">⚙️</span><span>Settings</span></button>
+    </nav>
+
+    <section id="view-menu" class="view hidden">
+      <div class="view-header"><h2>Quick Menu Toggle</h2><p>Mark items out of stock instantly</p></div>
+      <div class="menu-list" id="menu-list"></div>
+    </section>
+
+    <section id="view-summary" class="view hidden">
+      <div class="view-header"><h2>Today's Performance</h2><p id="summary-date"></p></div>
+      <div class="summary-cards">
+        <div class="summary-card"><div class="card-value" id="sum-orders">0</div><div class="card-label">Orders</div></div>
+        <div class="summary-card"><div class="card-value" id="sum-accept">0%</div><div class="card-label">Accept Rate</div></div>
+        <div class="summary-card"><div class="card-value" id="sum-prep">0m</div><div class="card-label">Avg Prep</div></div>
+        <div class="summary-card"><div class="card-value" id="sum-revenue">₹0</div><div class="card-label">Revenue</div></div>
+      </div>
+      <div class="summary-extra">
+        <h3>Peak Hours</h3>
+        <div class="peak-bar"><div class="peak-fill" style="width:75%"></div></div>
+        <p class="peak-text">12–2 PM & 7–9 PM busiest</p>
+      </div>
+    </section>
+
+    <section id="view-settings" class="view hidden">
+      <div class="view-header"><h2>Settings & Security</h2></div>
+      <div class="settings-group">
+        <h3>Account & Security</h3>
+        <button class="settings-item" onclick="showModal('security-modal')"><span>🔐 Security & 2FA</span><span class="chevron">›</span></button>
+        <button class="settings-item" onclick="showModal('privacy-modal')"><span>📜 Privacy Policy</span><span class="chevron">›</span></button>
+        <button class="settings-item" onclick="showModal('share-modal')"><span>📤 Share & Invite Staff</span><span class="chevron">›</span></button>
+      </div>
+      <div class="settings-group">
+        <h3>Preferences</h3>
+        <div class="settings-item toggle-row"><span>🔔 Order Sound Alerts</span><label class="switch"><input type="checkbox" id="sound-toggle" checked onchange="toggleSound()" /><span class="slider"></span></label></div>
+        <div class="settings-item toggle-row"><span>🌙 Dark Mode (Kitchen)</span><label class="switch"><input type="checkbox" id="dark-toggle" checked onchange="toggleDark()" /><span class="slider"></span></label></div>
+        <div class="settings-item toggle-row"><span>📍 Location Sharing for Riders</span><label class="switch"><input type="checkbox" id="location-toggle" checked /><span class="slider"></span></label></div>
+      </div>
+      <div class="settings-group">
+        <h3>About</h3>
+        <div class="settings-item"><span>App Version</span><span class="muted">1.3.0 • Live Bridge</span></div>
+        <button class="settings-item danger" onclick="handleLogout()"><span>🚪 Sign Out</span></button>
+      </div>
+    </section>
+  </div>
+
+  <div id="alert-banner" class="alert-banner hidden">
+    <div class="alert-content">
+      <div class="alert-title">🆕 New Order <span id="alert-id">#ORD-1042</span></div>
+      <div class="alert-items" id="alert-items">2x Butter Chicken, 1x Naan</div>
+      <div class="alert-meta"><span id="alert-payment">Paid • UPI</span><span id="alert-rider">Tap Accept</span></div>
+    </div>
+    <button class="alert-close" onclick="dismissAlert()">×</button>
+  </div>
+
+  <div id="accept-modal" class="modal hidden">
+    <div class="modal-content">
+      <h2>Accept Order</h2>
+      <p class="modal-order-id" id="modal-order-id">#ORD-1042</p>
+      <p>Set preparation time</p>
+      <div class="prep-options">
+        <button class="prep-btn" onclick="setPrepTime(10)">10 min</button>
+        <button class="prep-btn" onclick="setPrepTime(15)">15 min</button>
+        <button class="prep-btn active" onclick="setPrepTime(20)">20 min</button>
+        <button class="prep-btn" onclick="setPrepTime(30)">30 min</button>
+      </div>
+      <div class="custom-prep">
+        <button onclick="adjustPrep(-5)">−5</button>
+        <span id="custom-prep-val">20</span> min
+        <button onclick="adjustPrep(5)">+5</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeModal('accept-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="confirmAccept()">Confirm Accept</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="reject-modal" class="modal hidden">
+    <div class="modal-content">
+      <h2>Reject Order</h2>
+      <p class="modal-order-id" id="reject-order-id">#ORD-1042</p>
+      <p>Select reason</p>
+      <div class="reject-reasons">
+        <button class="reason-btn" onclick="selectReason(this)">Item Out of Stock</button>
+        <button class="reason-btn" onclick="selectReason(this)">Kitchen Rush</button>
+        <button class="reason-btn" onclick="selectReason(this)">Closing Soon</button>
+        <button class="reason-btn" onclick="selectReason(this)">Staff Shortage</button>
+        <button class="reason-btn" onclick="selectReason(this)">Other</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeModal('reject-modal')">Cancel</button>
+        <button class="btn btn-danger" id="confirm-reject-btn" disabled onclick="confirmReject()">Confirm Reject</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="handover-modal" class="modal hidden">
+    <div class="modal-content">
+      <h2>Confirm Rider Handover</h2>
+      <div class="rider-card" id="rider-details">
+        <div class="rider-avatar">🏍️</div>
+        <div>
+          <div class="rider-name" id="rider-name">Rahul Singh</div>
+          <div class="rider-meta" id="rider-meta">Bike • MH-12-AB-1234</div>
+          <div class="rider-status" id="rider-status">Arriving in 2 min</div>
+        </div>
+      </div>
+      <div class="otp-section">
+        <label>Pickup OTP (optional)</label>
+        <input type="text" id="handover-otp" maxlength="4" placeholder="••••" inputmode="numeric" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeModal('handover-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="confirmHandover()">Confirm Handover</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="security-modal" class="modal hidden">
+    <div class="modal-content">
+      <h2>Security Settings</h2>
+      <div class="security-item"><span>Two-Factor Authentication</span><label class="switch"><input type="checkbox" id="tfa-toggle" checked /><span class="slider"></span></label></div>
+      <div class="security-item"><span>Biometric Login</span><label class="switch"><input type="checkbox" checked /><span class="slider"></span></label></div>
+      <div class="security-item"><span>Session Timeout</span><select class="select-input"><option>15 minutes</option><option selected>30 minutes</option><option>1 hour</option></select></div>
+      <button class="btn btn-secondary btn-block" onclick="alert('Password change flow would open here')">Change Password</button>
+      <button class="btn btn-primary btn-block" style="margin-top:10px" onclick="closeModal('security-modal')">Done</button>
+    </div>
+  </div>
+
+  <div id="privacy-modal" class="modal hidden">
+    <div class="modal-content privacy-content">
+      <h2>Privacy Policy</h2>
+      <div class="privacy-text">
+        <p><strong>Ordertho Restaurant Partner</strong> respects your privacy.</p>
+        <p><strong>Data We Collect:</strong> Outlet details, order history, staff login activity, and location for rider coordination.</p>
+        <p><strong>Security:</strong> Data is protected via TLS and Firebase Security Rules.</p>
+      </div>
+      <button class="btn btn-primary btn-block" onclick="closeModal('privacy-modal')">I Understand</button>
+    </div>
+  </div>
+
+  <div id="share-modal" class="modal hidden">
+    <div class="modal-content">
+      <h2>Share & Invite</h2>
+      <p>Invite kitchen staff or share the partner app</p>
+      <div class="share-options">
+        <button class="share-btn" onclick="shareApp('whatsapp')">📱 WhatsApp</button>
+        <button class="share-btn" onclick="shareApp('copy')">🔗 Copy Invite Link</button>
+        <button class="share-btn" onclick="shareApp('email')">✉️ Email Invite</button>
+        <button class="share-btn" onclick="shareApp('qr')">📷 Show QR Code</button>
+      </div>
+      <div class="invite-link"><input type="text" readonly value="https://partner.ordertho.app/join/SPICE18" id="invite-link" /></div>
+      <button class="btn btn-secondary btn-block" onclick="closeModal('share-modal')">Close</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAziygmx13jI64yhDNwCoZ-NH1syFkaU2o",
+  authDomain: "ordertho-b60f5.firebaseapp.com",
+  projectId: "ordertho-b60f5",
+  storageBucket: "ordertho-b60f5.firebasestorage.app",
+  messagingSenderId: "452885175704",
+  appId: "1:452885175704:web:120e02b8804ba286f05fed",
+  measurementId: "G-ZJY6GYM9QE"
+};
+
+let app, analytics, db;
+try {
+  app = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
+  db = firebase.firestore(app);
+  if (firebase.analytics) analytics = firebase.analytics();
+} catch (e) { console.warn("Firebase note:", e.message); }
+
+const state = {
+  status: "online",
+  bufferMins: 0,
+  currentTab: "new",
+  currentView: "orders",
+  selectedPrep: 20,
+  selectedReason: null,
+  activeOrderId: null,
+  soundEnabled: true,
+  orders: [],
+  menu: [
+    { id: "m1", name: "Butter Chicken", price: 320, inStock: true },
+    { id: "m2", name: "Paneer Tikka", price: 280, inStock: true },
+    { id: "m3", name: "Garlic Naan", price: 60, inStock: true },
+    { id: "m4", name: "Dal Makhani", price: 240, inStock: true },
+    { id: "m5", name: "Chicken Biryani", price: 350, inStock: false },
+    { id: "m6", name: "Veg Thali", price: 220, inStock: true }
+  ],
+  stats: { totalOrders: 47, accepted: 42, rejected: 5, avgPrep: 18, revenue: 28450 }
+};
+
+const riders = [
+  { name: "Ravi Kumar", vehicle: "Bike • KA-01-EV-102", eta: "Arriving in 2 min" },
+  { name: "Suresh N", vehicle: "Scooter • KA-03-AB-441", eta: "At outlet" },
+  { name: "Priya M", vehicle: "EV • KA-01-EV-201", eta: "3 min away" }
+];
+
+let lastKnownNewIds = new Set();
+
+function mapBridgeOrders(liveOrders) {
+  return liveOrders.map(o => {
+    let tabStatus = o.status || "new";
+    if (tabStatus === "assigned" || tabStatus === "in_transit") tabStatus = "ready";
+    if (tabStatus === "delivered" || tabStatus === "cancelled") tabStatus = "completed";
+
+    const itemsStr = o.itemsText || (Array.isArray(o.items) ? o.items.map(i => `${i.qty}× ${i.name}`).join(", ") : "Order items");
+    return {
+      id: o.id,
+      restName: o.restName || o.restaurant || "",
+      customer: o.customer || "Customer",
+      items: itemsStr,
+      notes: o.notes || (o.restName ? "Restaurant: " + o.restName : ""),
+      payment: o.payment || "UPI",
+      amount: Number(o.total || o.amount || 0),
+      status: tabStatus,
+      rawStatus: o.status,
+      createdAt: o.createdAt || Date.now(),
+      rider: o.riderName ? { name: o.riderName, vehicle: "Delivery Partner", eta: o.status === "in_transit" ? "Out for delivery" : "Assigned" } : null,
+      prepMins: o.prepMins || 20,
+      acceptedAt: o.acceptedAt || null
+    };
+  });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  setTimeout(() => {
+    document.getElementById("splash").classList.add("hidden");
+    if (sessionStorage.getItem("ordertho_logged_in") === "true") {
+      showApp();
+    } else {
+      document.getElementById("login-screen").classList.remove("hidden");
+    }
+  }, 900);
+
+  if (window.OrderthoBridge) {
+    window.OrderthoBridge.subscribeOrders((liveOrders) => {
+      if (liveOrders && liveOrders.length) {
+        const mapped = mapBridgeOrders(liveOrders);
+        // Check for brand new order alert
+        mapped.forEach(o => {
+          if (o.status === "new" && !lastKnownNewIds.has(o.id)) {
+            lastKnownNewIds.add(o.id);
+            showIncomingBanner(o);
+          }
+        });
+        state.orders = mapped;
+        renderAll();
+      }
+    });
+  }
+
+  startTimers();
+});
+
+function showIncomingBanner(order) {
+  const banner = document.getElementById("alert-banner");
+  document.getElementById("alert-id").textContent = order.id;
+  document.getElementById("alert-items").textContent = order.items;
+  document.getElementById("alert-payment").textContent = order.payment + " • ₹" + order.amount;
+  document.getElementById("alert-rider").textContent = order.restName || "New Order";
+  banner.classList.remove("hidden");
+  playAlert();
+  setTimeout(() => banner.classList.add("hidden"), 7000);
+}
+
+function handleLogin() {
+  const email = document.getElementById("login-email").value.trim();
+  const pass = document.getElementById("login-password").value;
+  if (!email || !pass) { showToast("Please enter credentials"); return; }
+  sessionStorage.setItem("ordertho_logged_in", "true");
+  document.getElementById("login-screen").classList.add("hidden");
+  showApp();
+  showToast("Connected to Live Orders");
+}
+
+function handleLogout() {
+  sessionStorage.removeItem("ordertho_logged_in");
+  document.getElementById("app").classList.add("hidden");
+  document.getElementById("login-screen").classList.remove("hidden");
+  showToast("Signed out");
+}
+
+function showApp() {
+  document.getElementById("app").classList.remove("hidden");
+  updateStatusUI();
+  renderAll();
+  document.getElementById("summary-date").textContent =
+    new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" });
+}
+
+function cycleStatus() {
+  const cycle = ["online", "busy", "offline"];
+  state.status = cycle[(cycle.indexOf(state.status) + 1) % cycle.length];
+  updateStatusUI();
+  showToast(`Outlet is now ${state.status.toUpperCase()}`);
+}
+
+function updateStatusUI() {
+  const btn = document.getElementById("status-btn");
+  const text = document.getElementById("status-text");
+  btn.className = "status-btn " + (state.status === "online" ? "" : state.status);
+  text.textContent = state.status.charAt(0).toUpperCase() + state.status.slice(1);
+}
+
+function adjustBuffer(delta) {
+  state.bufferMins = Math.max(0, Math.min(30, state.bufferMins + delta));
+  document.getElementById("buffer-mins").textContent = state.bufferMins;
+}
+
+function switchTab(tab) {
+  state.currentTab = tab;
+  document.querySelectorAll(".order-tabs .tab").forEach(t => t.classList.toggle("active", t.dataset.tab === tab));
+  renderOrders();
+}
+
+function showView(view) {
+  state.currentView = view;
+  document.querySelectorAll(".nav-item").forEach(n => n.classList.toggle("active", n.dataset.view === view));
+  document.getElementById("order-list").classList.toggle("hidden", view !== "orders");
+  document.getElementById("view-menu").classList.toggle("hidden", view !== "menu");
+  document.getElementById("view-summary").classList.toggle("hidden", view !== "summary");
+  document.getElementById("view-settings").classList.toggle("hidden", view !== "settings");
+  document.querySelectorAll(".top-bar, .prep-buffer, .order-tabs").forEach(el => el.style.display = view === "orders" ? "" : "none");
+}
+
+function renderOrders() {
+  const list = document.getElementById("order-list");
+  const filtered = state.orders.filter(o => o.status === state.currentTab);
+
+  document.getElementById("badge-new").textContent = state.orders.filter(o => o.status === "new").length || "";
+  document.getElementById("badge-preparing").textContent = state.orders.filter(o => o.status === "preparing").length || "";
+  document.getElementById("badge-ready").textContent = state.orders.filter(o => o.status === "ready").length || "";
+
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="icon">📭</div><p>No orders in "${state.currentTab}" tab yet.<br><small>Customer App se order karein — yahan live dikhega!</small></p></div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(order => {
+    const elapsed = Math.max(0, Math.floor((Date.now() - order.createdAt) / 60000));
+    let actions = "";
+    let countdown = "";
+
+    if (order.status === "new") {
+      actions = `
+        <div class="order-actions">
+          <button class="btn btn-reject" onclick="openReject('${order.id}')">Reject</button>
+          <button class="btn btn-accept" onclick="openAccept('${order.id}')">Accept</button>
+        </div>`;
+    } else if (order.status === "preparing") {
+      const remaining = getRemainingMins(order);
+      countdown = `
+        <div class="countdown ${remaining <= 3 ? "urgent" : ""}">
+          <span>⏱ Prep timer</span>
+          <span class="countdown-timer">${remaining} min left</span>
+        </div>`;
+      actions = `
+        <div class="order-actions">
+          <button class="btn btn-ready" onclick="markReady('${order.id}')">Mark Food Ready</button>
+        </div>`;
+    } else if (order.status === "ready") {
+      actions = `
+        <div class="order-actions">
+          <button class="btn btn-handover" onclick="openHandover('${order.id}')">Confirm Rider Handover</button>
+        </div>`;
+    }
+
+    return `
+      <div class="order-card" data-id="${order.id}">
+        <div class="order-header">
+          <div>
+            <div class="order-id">${order.id} • ${order.customer}</div>
+            <div class="order-time">${elapsed} min ago ${order.restName ? "· " + order.restName : ""}</div>
+          </div>
+          <span class="status-badge ${order.status}">${order.rawStatus || order.status}</span>
+        </div>
+        <div class="order-items">${order.items}</div>
+        ${order.notes ? `<div class="order-notes">📝 ${order.notes}</div>` : ""}
+        <div class="order-meta">
+          <span>${order.payment}</span>
+          <span>₹${order.amount}</span>
+          ${order.rider ? `<span>🏍️ ${order.rider.name}</span>` : "<span>Rider: Pending</span>"}
+        </div>
+        ${countdown}
+        ${actions}
+      </div>`;
+  }).join("");
+}
+
+function getRemainingMins(order) {
+  if (!order.acceptedAt || !order.prepMins) return order.prepMins || 20;
+  const elapsed = (Date.now() - order.acceptedAt) / 60000;
+  return Math.max(0, Math.ceil(order.prepMins + state.bufferMins - elapsed));
+}
+
+function openAccept(id) {
+  state.activeOrderId = id;
+  state.selectedPrep = 20;
+  document.getElementById("modal-order-id").textContent = id;
+  document.getElementById("custom-prep-val").textContent = 20;
+  document.querySelectorAll(".prep-btn").forEach((b, i) => b.classList.toggle("active", i === 2));
+  document.getElementById("accept-modal").classList.remove("hidden");
+}
+
+function setPrepTime(mins) {
+  state.selectedPrep = mins;
+  document.getElementById("custom-prep-val").textContent = mins;
+  document.querySelectorAll(".prep-btn").forEach(b => b.classList.toggle("active", b.textContent.startsWith(String(mins))));
+}
+
+function adjustPrep(delta) {
+  state.selectedPrep = Math.max(5, Math.min(60, state.selectedPrep + delta));
+  document.getElementById("custom-prep-val").textContent = state.selectedPrep;
+  document.querySelectorAll(".prep-btn").forEach(b => b.classList.remove("active"));
+}
+
+async function confirmAccept() {
+  const order = state.orders.find(o => o.id === state.activeOrderId);
+  if (!order) return;
+  const acceptedAt = Date.now();
+  order.status = "preparing";
+  order.prepMins = state.selectedPrep;
+  order.acceptedAt = acceptedAt;
+  closeModal("accept-modal");
+  showToast(`Order ${order.id} accepted • ${state.selectedPrep} min prep`);
+  playAlert();
+  if (window.OrderthoBridge) {
+    await window.OrderthoBridge.updateOrder(order.id, {
+      status: "preparing",
+      prepMins: state.selectedPrep,
+      acceptedAt: acceptedAt
+    });
+  }
+  switchTab("preparing");
+}
+
+function openReject(id) {
+  state.activeOrderId = id;
+  state.selectedReason = null;
+  document.getElementById("reject-order-id").textContent = id;
+  document.querySelectorAll(".reason-btn").forEach(b => b.classList.remove("selected"));
+  document.getElementById("confirm-reject-btn").disabled = true;
+  document.getElementById("reject-modal").classList.remove("hidden");
+}
+
+function selectReason(btn) {
+  document.querySelectorAll(".reason-btn").forEach(b => b.classList.remove("selected"));
+  btn.classList.add("selected");
+  state.selectedReason = btn.textContent;
+  document.getElementById("confirm-reject-btn").disabled = false;
+}
+
+async function confirmReject() {
+  const order = state.orders.find(o => o.id === state.activeOrderId);
+  if (!order) return;
+  order.status = "completed";
+  state.stats.rejected++;
+  closeModal("reject-modal");
+  showToast(`Order rejected: ${state.selectedReason}`);
+  if (window.OrderthoBridge) {
+    await window.OrderthoBridge.updateOrder(order.id, { status: "cancelled", rejectReason: state.selectedReason });
+  }
+  renderOrders();
+}
+
+async function markReady(id) {
+  const order = state.orders.find(o => o.id === id);
+  if (!order) return;
+  order.status = "ready";
+  showToast(`${id} marked Ready for Pickup`);
+  playAlert();
+  if (window.OrderthoBridge) {
+    await window.OrderthoBridge.updateOrder(id, { status: "ready" });
+  }
+  switchTab("ready");
+}
+
+function openHandover(id) {
+  state.activeOrderId = id;
+  const order = state.orders.find(o => o.id === id);
+  const r = (order && order.rider) ? order.rider : riders[0];
+  document.getElementById("rider-name").textContent = r.name;
+  document.getElementById("rider-meta").textContent = r.vehicle;
+  document.getElementById("rider-status").textContent = r.eta;
+  document.getElementById("handover-otp").value = "";
+  document.getElementById("handover-modal").classList.remove("hidden");
+}
+
+async function confirmHandover() {
+  const order = state.orders.find(o => o.id === state.activeOrderId);
+  if (!order) return;
+  const riderName = document.getElementById("rider-name").textContent;
+  closeModal("handover-modal");
+  showToast(`Handover confirmed • ${order.id} Out for Delivery`);
+  if (window.OrderthoBridge) {
+    await window.OrderthoBridge.updateOrder(order.id, { status: "in_transit", riderName: riderName });
+  }
+  renderOrders();
+}
+
+function renderMenu() {
+  document.getElementById("menu-list").innerHTML = state.menu.map(item => `
+    <div class="menu-item">
+      <div class="menu-item-info"><div class="menu-item-name">${item.name}</div><div class="menu-item-price">₹${item.price}</div></div>
+      <button class="stock-toggle ${item.inStock ? "in" : "out"}" onclick="toggleStock('${item.id}')">${item.inStock ? "In Stock" : "Out of Stock"}</button>
+    </div>
+  `).join("");
+}
+
+function toggleStock(id) {
+  const item = state.menu.find(m => m.id === id);
+  if (!item) return;
+  item.inStock = !item.inStock;
+  renderMenu();
+  showToast(`${item.name} → ${item.inStock ? "In Stock" : "Out of Stock"}`);
+}
+
+function renderSummary() {
+  const liveRev = state.orders.reduce((s, o) => s + (o.amount || 0), 0);
+  document.getElementById("sum-orders").textContent = state.orders.length;
+  document.getElementById("sum-accept").textContent = "96%";
+  document.getElementById("sum-prep").textContent = state.stats.avgPrep + "m";
+  document.getElementById("sum-revenue").textContent = "₹" + liveRev.toLocaleString("en-IN");
+}
+
+function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+function showModal(id) { document.getElementById(id).classList.remove("hidden"); }
+function showToast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.remove("hidden"); setTimeout(() => t.classList.add("hidden"), 2800); }
+function dismissAlert() { document.getElementById("alert-banner").classList.add("hidden"); }
+function toggleSound() { state.soundEnabled = document.getElementById("sound-toggle").checked; showToast(state.soundEnabled ? "Sound alerts ON" : "Sound alerts OFF"); }
+function toggleDark() { document.body.classList.toggle("light", !document.getElementById("dark-toggle").checked); }
+
+function playAlert() {
+  if (!state.soundEnabled) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator(); const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.frequency.value = 880; gain.gain.value = 0.1; osc.start();
+    setTimeout(() => { osc.stop(); ctx.close(); }, 180);
+  } catch (_) {}
+}
+
+function shareApp(type) {
+  const link = document.getElementById("invite-link").value;
+  if (type === "copy") { navigator.clipboard?.writeText(link).then(() => showToast("Invite link copied!")); return; }
+  if (type === "whatsapp") { window.open(`https://wa.me/?text=${encodeURIComponent("Join our kitchen on Ordertho Partner: " + link)}`, "_blank"); return; }
+  if (type === "email") { window.location.href = `mailto:?subject=Ordertho Partner Invite&body=Join our outlet: ${link}`; return; }
+  showToast("QR code ready");
+}
+
+function startTimers() {
+  setInterval(() => {
+    if (state.currentView === "orders" && (state.currentTab === "preparing" || state.currentTab === "new")) renderOrders();
+  }, 15000);
+}
+
+function renderAll() { renderOrders(); renderMenu(); renderSummary(); }
+
+window.handleLogin = handleLogin; window.handleLogout = handleLogout; window.cycleStatus = cycleStatus;
+window.adjustBuffer = adjustBuffer; window.switchTab = switchTab; window.showView = showView;
+window.openAccept = openAccept; window.setPrepTime = setPrepTime; window.adjustPrep = adjustPrep;
+window.confirmAccept = confirmAccept; window.openReject = openReject; window.selectReason = selectReason;
+window.confirmReject = confirmReject; window.markReady = markReady; window.openHandover = openHandover;
+window.confirmHandover = confirmHandover; window.toggleStock = toggleStock; window.closeModal = closeModal;
+window.showModal = showModal; window.dismissAlert = dismissAlert; window.toggleSound = toggleSound;
+window.toggleDark = toggleDark; window.shareApp = shareApp;
+  </script>
+</body>
+</html>
