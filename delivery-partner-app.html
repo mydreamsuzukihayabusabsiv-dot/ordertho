@@ -1,603 +1,300 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#68D318" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>SwiftGo Partner</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SwiftGo Rider · Ordertho</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
   <script src="ordertho-bridge.js"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            parrot: { 400: '#7CFC00', 500: '#68D318', 600: '#5BB812', 700: '#4A9A0E' },
-            forest: { 800: '#1B4332', 900: '#081C15' },
-            mint: '#F4F9F4',
-            amber: '#FF8C00',
-            crimson: '#E63946'
-          },
-          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
-          boxShadow: {
-            'soft': '0 4px 20px rgba(0,0,0,0.08)',
-            'card': '0 2px 12px rgba(27,67,50,0.08)'
-          }
-        }
-      }
-    }
-  </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://unpkg.com/lucide@latest"></script>
   <style>
-    * { -webkit-tap-highlight-color: transparent; }
-    body { font-family: 'Inter', system-ui, sans-serif; overscroll-behavior: none; }
-    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
-    .hide-scrollbar::-webkit-scrollbar { display: none; }
-    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .toggle-pill { width: 72px; height: 34px; border-radius: 9999px; position: relative; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; display: flex; align-items: center; }
-    .toggle-pill .knob { width: 28px; height: 28px; border-radius: 50%; background: white; position: absolute; top: 3px; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
-    .toggle-pill.online { background: #68D318; }
-    .toggle-pill.online .knob { left: 41px; }
-    .toggle-pill.offline { background: #64748b; }
-    .toggle-pill.offline .knob { left: 3px; }
-    .slide-btn { position: relative; overflow: hidden; user-select: none; touch-action: none; cursor: pointer; }
-    .slide-btn .slider { position: absolute; left: 4px; top: 4px; bottom: 4px; width: 48px; border-radius: 9999px; background: white; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,0.15); transition: left 0.05s linear; z-index: 2; }
-    .slide-btn .progress-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: rgba(255,255,255,0.25); border-radius: 9999px; z-index: 1; }
-    @keyframes pulse-green { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
-    .pulse-live { animation: pulse-green 1.5s ease-in-out infinite; }
-    .modal-backdrop { background: rgba(8, 28, 21, 0.65); backdrop-filter: blur(4px); }
-    .map-bg { background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 50%, #a5d6a7 100%); position: relative; }
-    .qr-placeholder { background: repeating-conic-gradient(#1B4332 0% 25%, #fff 0% 50%) 50% / 12px 12px; }
-    .nav-item.active { color: #68D318; }
-    .nav-item.active .nav-icon { transform: scale(1.1); }
-    .page { display: none; }
-    .page.active { display: block; animation: fadeIn 0.25s ease; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-    .milestone-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 0 2px #68D318; }
-    .milestone-dot.done { background: #68D318; }
-    .milestone-dot.current { background: #FF8C00; box-shadow: 0 0 0 2px #FF8C00; }
-    .tier-badge { background: linear-gradient(135deg, #FFD700, #FFA500); color: #1B4332; font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 9999px; }
+    @keyframes ringPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.03)} }
+    .ring-anim { animation: ringPulse 0.8s infinite; }
   </style>
 </head>
-<body class="bg-mint text-forest-800 antialiased">
-  <div id="app" class="max-w-md mx-auto min-h-screen bg-mint relative flex flex-col">
+<body class="bg-emerald-50 text-slate-800 max-w-md mx-auto min-h-screen pb-20 font-sans">
 
-    <header id="topHeader" class="sticky top-0 z-40 bg-white border-b border-gray-100 px-4 py-3 flex items-center justify-between shadow-sm">
-      <div class="flex items-center gap-3">
-        <div id="onlineToggle" class="toggle-pill offline" onclick="toggleOnline()">
-          <div class="knob"></div>
-          <span id="toggleLabel" class="absolute text-[10px] font-bold text-white w-full text-center pointer-events-none" style="left:0;top:50%;transform:translateY(-50%)">OFF</span>
-        </div>
-        <div class="text-xs">
-          <div class="font-semibold text-forest-800" id="statusText">You're Offline</div>
-          <div class="text-gray-500" id="statusSub">Go online to receive orders</div>
-        </div>
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white border-b px-4 py-3 flex items-center justify-between shadow-sm">
+    <div class="flex items-center gap-2.5">
+      <button id="onlineBtn" onclick="toggleOnline()" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-500 text-white transition">
+        OFFLINE
+      </button>
+      <div>
+        <div class="text-xs font-bold" id="statusText">You are Offline</div>
+        <select id="riderSelect" onchange="switchRider()" class="text-[11px] text-emerald-700 font-semibold bg-transparent focus:outline-none">
+          <option value="Ravi Kumar">🛵 Ravi Kumar (Rider 1)</option>
+          <option value="Suresh N">🛵 Suresh N (Rider 2)</option>
+          <option value="Priya M">🛵 Priya M (Rider 3)</option>
+        </select>
       </div>
-      <div class="flex items-center gap-2">
-        <button onclick="showToast('Help Center opened')" class="w-9 h-9 rounded-full bg-mint flex items-center justify-center">
-          <i data-lucide="help-circle" class="w-5 h-5 text-forest-800"></i>
-        </button>
-        <button onclick="triggerSOS()" class="w-9 h-9 rounded-full bg-crimson text-white flex items-center justify-center shadow-md active:scale-95 transition">
-          <i data-lucide="siren" class="w-4 h-4"></i>
-        </button>
-        <div class="tier-badge flex items-center gap-1"><i data-lucide="star" class="w-3 h-3 fill-current"></i> Gold</div>
-      </div>
-    </header>
-
-    <main id="mainContent" class="flex-1 overflow-y-auto pb-24 hide-scrollbar">
-      <!-- TAB 1: HOME -->
-      <section id="page-home" class="page active px-4 pt-4 space-y-4">
-        <div id="dutyBanner" class="bg-gradient-to-br from-parrot-500 to-parrot-700 rounded-2xl p-5 text-white shadow-soft relative overflow-hidden">
-          <div class="absolute -right-6 -top-6 w-32 h-32 bg-white/10 rounded-full"></div>
-          <div class="absolute -right-2 bottom-0 w-20 h-20 bg-white/10 rounded-full"></div>
-          <div class="relative z-10">
-            <div class="text-sm font-medium opacity-90 mb-1">Next Shift Slot</div>
-            <div class="text-xl font-bold mb-1">Live Duty • Instant Orders</div>
-            <div class="text-xs opacity-80 mb-4">High Demand Zone • Auto Sync Active</div>
-            <button onclick="goOnlineFromBanner()" class="w-full bg-white text-parrot-700 font-bold py-3.5 rounded-xl shadow-md active:scale-[0.98] transition flex items-center justify-center gap-2">
-              <i data-lucide="zap" class="w-5 h-5"></i>
-              Let's go online
-            </button>
-          </div>
-        </div>
-
-        <!-- Waiting Box when Online but no ready order yet -->
-        <div id="waitingOrderCard" class="hidden bg-white rounded-2xl p-5 shadow-card text-center border border-parrot-500/30">
-          <div class="w-12 h-12 rounded-full bg-parrot-500/15 mx-auto flex items-center justify-center mb-2">
-            <i data-lucide="radar" class="w-6 h-6 text-parrot-600 pulse-live"></i>
-          </div>
-          <div class="font-bold text-sm text-forest-800">Searching for Ready Orders...</div>
-          <div class="text-xs text-gray-500 mt-1" id="waitingOrderHint">Jaise hi Restaurant order Ready karega, yahan aa jayega.</div>
-        </div>
-
-        <!-- ACTIVE ORDER CARD -->
-        <div id="activeOrderCard" class="hidden bg-white rounded-2xl shadow-card overflow-hidden border-2 border-parrot-500">
-          <div class="bg-parrot-500 text-white px-4 py-2.5 flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <span class="w-2 h-2 bg-white rounded-full pulse-live"></span>
-              <span class="font-bold text-sm" id="activeOrderTitle">Active Order • #ORD</span>
-            </div>
-            <span class="text-xs bg-white/20 px-2 py-0.5 rounded-full" id="activeOrderBadge">Pickup</span>
-          </div>
-
-          <div class="map-bg h-36 relative">
-            <div class="absolute inset-0 flex items-center justify-center">
-              <div class="text-center">
-                <i data-lucide="map" class="w-10 h-10 text-parrot-600 mx-auto mb-1 opacity-60"></i>
-                <div class="text-xs text-forest-800 font-medium" id="activeOrderRoute">Route: You → Kitchen → Customer</div>
-              </div>
-            </div>
-            <div class="absolute top-4 left-8 w-8 h-8 bg-parrot-500 rounded-full flex items-center justify-center text-white text-xs font-bold shadow-lg border-2 border-white">You</div>
-            <div class="absolute top-12 right-16 w-8 h-8 bg-amber rounded-full flex items-center justify-center text-white text-xs font-bold shadow-lg border-2 border-white">R</div>
-            <div class="absolute bottom-6 left-1/2 -translate-x-1/2 w-8 h-8 bg-crimson rounded-full flex items-center justify-center text-white text-xs font-bold shadow-lg border-2 border-white">C</div>
-          </div>
-
-          <div class="p-4 space-y-3">
-            <div class="flex items-start gap-3">
-              <div class="w-10 h-10 rounded-full bg-amber/20 flex items-center justify-center shrink-0">
-                <i data-lucide="store" class="w-5 h-5 text-amber"></i>
-              </div>
-              <div class="flex-1 min-w-0">
-                <div class="font-bold text-sm" id="orderPickupName">Kitchen</div>
-                <div class="text-xs text-gray-500 truncate" id="orderPickupItems">Items</div>
-                <div class="text-xs text-parrot-600 font-medium mt-0.5">1.2 km • Ready for pickup</div>
-              </div>
-              <button onclick="showToast('Calling restaurant...')" class="w-9 h-9 rounded-full bg-mint flex items-center justify-center">
-                <i data-lucide="phone" class="w-4 h-4 text-forest-800"></i>
-              </button>
-            </div>
-
-            <div class="flex items-start gap-3">
-              <div class="w-10 h-10 rounded-full bg-crimson/10 flex items-center justify-center shrink-0">
-                <i data-lucide="map-pin" class="w-5 h-5 text-crimson"></i>
-              </div>
-              <div class="flex-1 min-w-0">
-                <div class="font-bold text-sm" id="orderDropName">Customer</div>
-                <div class="text-xs text-gray-500 truncate" id="orderDropZone">Zone</div>
-                <div class="text-xs text-parrot-600 font-medium mt-0.5" id="orderDropPay">Payment</div>
-              </div>
-              <button onclick="showToast('Calling customer...')" class="w-9 h-9 rounded-full bg-mint flex items-center justify-center">
-                <i data-lucide="phone" class="w-4 h-4 text-forest-800"></i>
-              </button>
-            </div>
-
-            <div id="orderActions" class="space-y-2 pt-1"></div>
-
-            <button onclick="openHandoverModal()" class="w-full mt-2 border-2 border-dashed border-amber text-amber font-bold py-3 rounded-xl flex items-center justify-center gap-2 hover:bg-amber/5 active:scale-[0.98] transition">
-              <i data-lucide="arrow-left-right" class="w-5 h-5"></i>
-              Handover / Transfer Order
-            </button>
-          </div>
-        </div>
-
-        <!-- Daily Incentive Tracker -->
-        <div class="bg-white rounded-2xl p-4 shadow-card">
-          <div class="flex items-center justify-between mb-3">
-            <div>
-              <div class="font-bold text-forest-800">Daily Incentive</div>
-              <div class="text-xs text-gray-500">Complete trips • Unlock rewards</div>
-            </div>
-            <button onclick="showToast('All offers opened')" class="text-parrot-600 text-xs font-semibold flex items-center gap-1">
-              See all <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
-            </button>
-          </div>
-          <div class="mb-2 flex items-center justify-between text-sm">
-            <span class="font-semibold text-forest-800"><span id="tripCount">12</span> trips done</span>
-            <span class="text-amber font-bold">Next: ₹335 at 22</span>
-          </div>
-          <div class="relative h-3 bg-gray-100 rounded-full mb-4 overflow-hidden">
-            <div id="incentiveProgress" class="absolute left-0 top-0 h-full bg-gradient-to-r from-parrot-400 to-parrot-600 rounded-full transition-all duration-700" style="width: 31%"></div>
-          </div>
-          <div class="flex justify-between text-[10px] text-gray-500 relative">
-            <div class="text-center"><div class="milestone-dot done mx-auto mb-1"></div><div>22</div><div class="font-semibold text-forest-800">₹335</div></div>
-            <div class="text-center"><div class="milestone-dot current mx-auto mb-1"></div><div>29</div><div class="font-semibold text-forest-800">₹475</div></div>
-            <div class="text-center"><div class="milestone-dot mx-auto mb-1 bg-gray-200"></div><div>34</div><div class="font-semibold text-forest-800">₹595</div></div>
-            <div class="text-center"><div class="milestone-dot mx-auto mb-1 bg-gray-200"></div><div>38</div><div class="font-semibold text-forest-800">₹725</div></div>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl p-4 shadow-card">
-          <div class="font-bold text-forest-800 mb-3">Today's Progress</div>
-          <div class="grid grid-cols-3 gap-3">
-            <div class="bg-mint rounded-xl p-3 text-center"><div class="text-lg font-extrabold text-parrot-600" id="todayEarnings">₹840</div><div class="text-[11px] text-gray-500 mt-0.5">Earnings</div></div>
-            <div class="bg-mint rounded-xl p-3 text-center"><div class="text-lg font-extrabold text-forest-800" id="onlineTime">3h 42m</div><div class="text-[11px] text-gray-500 mt-0.5">Online</div></div>
-            <div class="bg-mint rounded-xl p-3 text-center"><div class="text-lg font-extrabold text-forest-800" id="completedTrips">12</div><div class="text-[11px] text-gray-500 mt-0.5">Trips</div></div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <button onclick="showToast('Offers opened')" class="bg-white rounded-2xl p-4 shadow-card flex items-center gap-3 active:scale-[0.98] transition">
-            <div class="w-10 h-10 rounded-xl bg-amber/15 flex items-center justify-center"><i data-lucide="gift" class="w-5 h-5 text-amber"></i></div>
-            <div class="text-left"><div class="font-semibold text-sm">Offers</div><div class="text-[11px] text-gray-500">3 active</div></div>
-          </button>
-          <button onclick="showToast('My Zone opened')" class="bg-white rounded-2xl p-4 shadow-card flex items-center gap-3 active:scale-[0.98] transition">
-            <div class="w-10 h-10 rounded-xl bg-parrot-500/15 flex items-center justify-center"><i data-lucide="map" class="w-5 h-5 text-parrot-600"></i></div>
-            <div class="text-left"><div class="font-semibold text-sm">My Zone</div><div class="text-[11px] text-gray-500">HSR Layout</div></div>
-          </button>
-        </div>
-      </section>
-
-      <!-- TAB 2: EARNINGS -->
-      <section id="page-earnings" class="page px-4 pt-4 space-y-4">
-        <div class="flex items-center justify-between">
-          <h1 class="text-xl font-bold text-forest-800">Earnings</h1>
-          <button onclick="showToast('Date range picker')" class="text-sm font-medium text-parrot-600 flex items-center gap-1 bg-white px-3 py-1.5 rounded-full shadow-sm">07 Dec – 13 Dec <i data-lucide="chevron-down" class="w-4 h-4"></i></button>
-        </div>
-        <div class="bg-gradient-to-br from-forest-800 to-forest-900 rounded-2xl p-6 text-white text-center shadow-soft">
-          <div class="text-sm opacity-80 mb-1">Weekly Earnings</div>
-          <div class="text-4xl font-extrabold tracking-tight" id="weeklyEarnings">₹6,840</div>
-          <div class="text-xs opacity-70 mt-1">+18% vs last week</div>
-        </div>
-        <div class="bg-white rounded-2xl p-4 shadow-card border-l-4 border-amber">
-          <div class="flex items-center justify-between mb-3">
-            <div class="font-bold text-forest-800 flex items-center gap-2"><i data-lucide="banknote" class="w-5 h-5 text-amber"></i> Floating Cash</div>
-            <span class="text-xs bg-amber/15 text-amber px-2 py-0.5 rounded-full font-semibold">Limit ₹2,000</span>
-          </div>
-          <div class="mb-3">
-            <div class="flex justify-between text-sm mb-1"><span class="text-gray-500">Collected COD</span><span class="font-bold text-forest-800">₹1,240 / ₹2,000</span></div>
-            <div class="h-2.5 bg-gray-100 rounded-full overflow-hidden"><div class="h-full bg-amber rounded-full" style="width: 62%"></div></div>
-          </div>
-          <button onclick="showToast('Deposit options: UPI / QR / Store')" class="w-full bg-amber text-white font-bold py-3 rounded-xl">Deposit Floating Cash</button>
-        </div>
-        <div class="bg-white rounded-2xl p-4 shadow-card">
-          <div class="font-bold text-forest-800 mb-3">Delivered Orders</div>
-          <div id="deliveredEarningsList" class="space-y-3 text-sm text-gray-500">Completed deliveries will appear here.</div>
-        </div>
-      </section>
-
-      <!-- TAB 3: SHIFTS -->
-      <section id="page-shifts" class="page px-4 pt-4 space-y-4">
-        <h1 class="text-xl font-bold text-forest-800">My Shifts</h1>
-        <div class="bg-white rounded-2xl p-3 shadow-card"><div class="flex gap-2 overflow-x-auto hide-scrollbar pb-1" id="calendarStrip"></div></div>
-        <div class="space-y-4">
-          <div class="bg-white rounded-2xl p-4 shadow-card">
-            <div class="flex items-center justify-between mb-3"><div class="font-bold text-forest-800">Lunch Slot</div><span class="text-xs text-gray-500">11:00 AM – 3:00 PM</span></div>
-            <label class="flex items-center gap-3 p-3 bg-mint rounded-xl cursor-pointer">
-              <input type="checkbox" class="w-5 h-5 accent-parrot-500 rounded" checked onchange="showToast(this.checked?'Shift booked':'Shift unbooked')">
-              <div class="flex-1"><div class="font-semibold text-sm">12:00 – 3:00 PM</div><div class="text-xs text-parrot-600">High demand • Earn more</div></div>
-            </label>
-          </div>
-          <div class="bg-white rounded-2xl p-4 shadow-card">
-            <div class="flex items-center justify-between mb-3"><div class="font-bold text-forest-800">Evening Slot</div><span class="text-xs text-gray-500">5:00 PM – 10:00 PM</span></div>
-            <label class="flex items-center gap-3 p-3 bg-mint rounded-xl cursor-pointer">
-              <input type="checkbox" class="w-5 h-5 accent-parrot-500 rounded" onchange="showToast(this.checked?'Shift booked':'Shift unbooked')">
-              <div class="flex-1"><div class="font-semibold text-sm">6:00 – 9:00 PM</div><div class="text-xs text-parrot-600">1.5x surge expected</div></div>
-            </label>
-          </div>
-        </div>
-      </section>
-
-      <!-- TAB 4: REFER -->
-      <section id="page-refer" class="page px-4 pt-4 space-y-4">
-        <div class="bg-gradient-to-br from-parrot-500 via-parrot-600 to-parrot-700 rounded-2xl p-6 text-white text-center shadow-soft">
-          <i data-lucide="users" class="w-12 h-12 mx-auto mb-3 opacity-90"></i>
-          <div class="text-2xl font-extrabold mb-1">Earn up to ₹19,000</div>
-          <div class="text-sm opacity-90">for every successful referral</div>
-        </div>
-        <div class="bg-white rounded-2xl p-4 shadow-card space-y-4">
-          <div class="font-bold text-forest-800">Refer a Friend</div>
-          <input type="tel" id="refPhone" placeholder="10-digit number" maxlength="10" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm">
-          <input type="text" id="refName" placeholder="Friend's Name" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm">
-          <button onclick="submitReferral()" class="w-full bg-parrot-500 text-white font-bold py-3.5 rounded-xl shadow-md">Refer Now</button>
-        </div>
-      </section>
-
-      <!-- TAB 5: MORE -->
-      <section id="page-more" class="page px-4 pt-4 space-y-4">
-        <div class="bg-white rounded-2xl p-5 shadow-card">
-          <div class="flex items-center gap-4 mb-4">
-            <div class="w-16 h-16 rounded-full bg-gradient-to-br from-parrot-400 to-parrot-600 flex items-center justify-center text-white text-2xl font-bold shadow-md">RK</div>
-            <div>
-              <div class="font-bold text-lg text-forest-800">Ravi Kumar</div>
-              <div class="text-sm text-gray-500">DE ID: SWG-DE-48291</div>
-              <div class="tier-badge inline-flex items-center gap-1 mt-1"><i data-lucide="star" class="w-3 h-3 fill-current"></i> Gold Partner</div>
-            </div>
-          </div>
-          <div class="flex gap-2">
-            <button onclick="shareApp('whatsapp')" class="flex-1 bg-parrot-500 text-white py-2.5 rounded-xl text-sm font-semibold">Share WhatsApp</button>
-            <button onclick="shareApp('copy')" class="flex-1 bg-mint text-forest-800 py-2.5 rounded-xl text-sm font-semibold">Copy Link</button>
-          </div>
-        </div>
-        <button onclick="showLanguagePicker()" class="w-full bg-white rounded-2xl p-4 shadow-card flex items-center justify-between text-left">
-          <div><div class="font-medium text-sm">Language</div><div class="text-xs text-gray-500">English</div></div>
-          <i data-lucide="chevron-right" class="w-4 h-4 text-gray-400"></i>
-        </button>
-        <button onclick="showToast('Logged out')" class="w-full bg-crimson/10 text-crimson font-bold py-3.5 rounded-2xl">Logout</button>
-      </section>
-    </main>
-
-    <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-gray-100 px-2 pt-2 safe-bottom z-50 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
-      <div class="flex items-center justify-around">
-        <button onclick="switchTab('home')" class="nav-item active flex flex-col items-center gap-0.5 py-1.5 px-3 min-w-[60px]" data-tab="home"><i data-lucide="home" class="nav-icon w-5 h-5"></i><span class="text-[10px] font-semibold">Home</span></button>
-        <button onclick="switchTab('earnings')" class="nav-item flex flex-col items-center gap-0.5 py-1.5 px-3 min-w-[60px] text-gray-400" data-tab="earnings"><i data-lucide="wallet" class="nav-icon w-5 h-5"></i><span class="text-[10px] font-semibold">Earnings</span></button>
-        <button onclick="switchTab('shifts')" class="nav-item flex flex-col items-center gap-0.5 py-1.5 px-3 min-w-[60px] text-gray-400" data-tab="shifts"><i data-lucide="calendar-clock" class="nav-icon w-5 h-5"></i><span class="text-[10px] font-semibold">My Shifts</span></button>
-        <button onclick="switchTab('refer')" class="nav-item flex flex-col items-center gap-0.5 py-1.5 px-3 min-w-[60px] text-gray-400" data-tab="refer"><i data-lucide="users" class="nav-icon w-5 h-5"></i><span class="text-[10px] font-semibold">Refer</span></button>
-        <button onclick="switchTab('more')" class="nav-item flex flex-col items-center gap-0.5 py-1.5 px-3 min-w-[60px] text-gray-400" data-tab="more"><i data-lucide="menu" class="nav-icon w-5 h-5"></i><span class="text-[10px] font-semibold">More</span></button>
-      </div>
-    </nav>
-  </div>
-
-  <!-- HANDOVER MODAL -->
-  <div id="handoverModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 modal-backdrop">
-    <div class="bg-white rounded-3xl w-full max-w-sm p-5 shadow-2xl">
-      <div class="flex items-center justify-between mb-4">
-        <div class="font-bold text-lg text-forest-800">Order Handover</div>
-        <button onclick="closeHandoverModal()" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <div class="bg-mint rounded-2xl p-5 text-center mb-3">
-        <div class="text-xs font-semibold text-gray-500 mb-2">HANDOVER OTP</div>
-        <div id="otpDisplay" class="text-4xl font-extrabold tracking-[0.4em] text-forest-800">4829</div>
-      </div>
-      <button onclick="closeHandoverModal();showToast('Handover OTP ready')" class="w-full bg-parrot-500 text-white font-bold py-3 rounded-xl">Done</button>
     </div>
-  </div>
+    <button onclick="testSound()" class="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-1.5 rounded-lg font-semibold">🔔 Test Alarm</button>
+  </header>
 
-  <!-- LANG MODAL -->
-  <div id="langModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 modal-backdrop">
-    <div class="bg-white rounded-3xl w-full max-w-sm p-5 shadow-2xl">
-      <div class="font-bold text-lg mb-4">Select Language</div>
-      <div class="space-y-2">
-        <button onclick="selectLang('English')" class="w-full text-left px-4 py-3 rounded-xl bg-parrot-500/10 text-parrot-700 font-semibold">English</button>
-        <button onclick="selectLang('हिंदी')" class="w-full text-left px-4 py-3 rounded-xl hover:bg-mint font-medium">हिंदी</button>
-        <button onclick="selectLang('ಕನ್ನಡ')" class="w-full text-left px-4 py-3 rounded-xl hover:bg-mint font-medium">ಕನ್ನಡ</button>
-      </div>
-      <button onclick="closeLangModal()" class="w-full mt-4 py-3 text-gray-500 font-medium">Cancel</button>
+  <main class="p-4 space-y-4">
+    <!-- Duty Banner -->
+    <div id="dutyBanner" class="bg-gradient-to-br from-green-500 to-emerald-700 rounded-2xl p-5 text-white shadow">
+      <div class="text-xs opacity-90">Rider Duty</div>
+      <div class="text-xl font-extrabold mt-0.5">Go Online for Live Orders</div>
+      <div class="text-xs opacity-80 mt-1 mb-4">Online dabane se audio alarm activate ho jayega</div>
+      <button onclick="toggleOnline()" class="w-full bg-white text-emerald-800 font-bold py-3 rounded-xl shadow">⚡ Let's Go Online</button>
     </div>
-  </div>
 
-  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[200] bg-forest-900 text-white px-5 py-3 rounded-xl text-sm font-medium shadow-lg opacity-0 pointer-events-none transition-all duration-300 max-w-[90%] text-center"></div>
+    <!-- Waiting -->
+    <div id="waitingBox" class="hidden bg-white rounded-2xl p-5 text-center border border-emerald-200 shadow-sm">
+      <div class="text-3xl mb-1">📡</div>
+      <div class="font-bold text-sm">Searching for Orders...</div>
+      <div class="text-xs text-slate-500 mt-1" id="waitingHint">Restaurant ke Accept karte hi yahan alarm bajega.</div>
+    </div>
+
+    <!-- INCOMING ORDER REQUEST (ACCEPT / REJECT + ALARM) -->
+    <div id="incomingCard" class="hidden bg-white rounded-2xl border-2 border-amber-500 shadow-xl overflow-hidden ring-anim">
+      <div class="bg-amber-500 text-white px-4 py-2.5 flex justify-between items-center">
+        <span class="font-extrabold text-sm">🔔 NEW DELIVERY REQUEST!</span>
+        <span class="text-xs font-bold bg-white/25 px-2 py-0.5 rounded-full" id="incPay">₹45 Earn</span>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="text-xs font-bold text-slate-500" id="incOrderId">#ORD</div>
+        <div class="bg-emerald-50 rounded-xl p-3 space-y-2 text-sm">
+          <div><span class="text-xs font-bold text-amber-700">PICKUP (From):</span><div class="font-bold" id="incFrom">Restaurant</div></div>
+          <div class="border-t border-emerald-200 pt-2"><span class="text-xs font-bold text-rose-700">DROP (To):</span><div class="font-bold" id="incTo">Customer • Zone</div></div>
+        </div>
+        <div class="text-xs text-slate-600" id="incItems">Items</div>
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <button onclick="rejectOrder()" class="py-3.5 rounded-xl border-2 border-rose-500 text-rose-600 font-extrabold text-sm">✕ Reject</button>
+          <button onclick="acceptOrder()" class="py-3.5 rounded-xl bg-green-600 text-white font-extrabold text-sm shadow">✓ Accept Order</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACCEPTED ACTIVE ORDER + MAP ROUTE + DELIVERY STEPS -->
+    <div id="activeCard" class="hidden bg-white rounded-2xl border-2 border-green-500 shadow-lg overflow-hidden">
+      <div class="bg-green-600 text-white px-4 py-2.5 flex justify-between items-center">
+        <span class="font-bold text-sm" id="actTitle">Active • #ORD</span>
+        <span class="text-xs bg-white/20 px-2 py-0.5 rounded-full" id="actBadge">Accepted</span>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="bg-slate-50 rounded-xl p-3 space-y-2 text-sm">
+          <div class="flex justify-between items-center gap-2">
+            <div><div class="text-[11px] font-bold text-amber-600">RESTAURANT (Pickup)</div><div class="font-bold" id="actFrom">—</div></div>
+            <a id="mapPickup" target="_blank" class="px-2.5 py-1.5 bg-amber-100 text-amber-800 rounded-lg text-xs font-bold">📍 Map</a>
+          </div>
+          <div class="border-t pt-2 flex justify-between items-center gap-2">
+            <div><div class="text-[11px] font-bold text-rose-600">CUSTOMER (Drop)</div><div class="font-bold" id="actTo">—</div><div class="text-xs text-slate-500" id="actPay">—</div></div>
+            <a id="mapDrop" target="_blank" class="px-2.5 py-1.5 bg-rose-100 text-rose-800 rounded-lg text-xs font-bold">📍 Map</a>
+          </div>
+        </div>
+        <div class="text-xs text-slate-600" id="actItems"></div>
+        <button id="stepBtn" onclick="nextStep()" class="w-full py-3.5 rounded-xl bg-green-600 text-white font-extrabold text-sm shadow"></button>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="bg-white rounded-2xl p-4 shadow-sm grid grid-cols-3 gap-2 text-center">
+      <div class="bg-emerald-50 p-3 rounded-xl"><div class="font-extrabold text-lg text-emerald-700" id="earnVal">₹840</div><div class="text-[11px] text-slate-500">Earnings</div></div>
+      <div class="bg-emerald-50 p-3 rounded-xl"><div class="font-extrabold text-lg" id="tripVal">12</div><div class="text-[11px] text-slate-500">Trips</div></div>
+      <div class="bg-emerald-50 p-3 rounded-xl"><div class="font-extrabold text-lg text-amber-600">Gold</div><div class="text-[11px] text-slate-500">Tier</div></div>
+    </div>
+  </main>
+
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg z-50"></div>
 
   <script>
     let isOnline = false;
-    let orderStep = 0;
-    let liveOrdersCache = [];
-    let currentLiveOrder = null;
-    let totalEarnings = 840;
-    let tripsDone = 12;
+    let riderName = "Ravi Kumar";
+    let ordersCache = [];
+    let activeOrder = null;
+    let ringTimer = null;
+    let audioCtx = null;
+    let trips = 12, earn = 840;
 
-    const orderSteps = [
-      { action: 'reachedPickup', label: 'Slide: Reached Pickup' },
-      { action: 'pickedOrder', label: 'Slide: Picked Order' },
-      { action: 'reachedDrop', label: 'Slide: Reached Drop' },
-      { action: 'delivered', label: 'Slide: Delivered' }
-    ];
+    function toast(m) {
+      const t = document.getElementById('toast');
+      t.textContent = m; t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    function unlockAudio() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      } catch (_) {}
+    }
+
+    function playBeep() {
+      try {
+        unlockAudio();
+        if (!audioCtx) return;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'square';
+        o.frequency.setValueAtTime(880, audioCtx.currentTime);
+        o.frequency.setValueAtTime(1100, audioCtx.currentTime + 0.15);
+        g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + 0.35);
+        if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+      } catch (_) {}
+    }
+
+    function testSound() { playBeep(); toast('🔔 Alarm sound tested!'); }
+
+    function startAlarm() {
+      if (ringTimer) return;
+      playBeep();
+      ringTimer = setInterval(playBeep, 2500);
+    }
+
+    function stopAlarm() {
+      if (ringTimer) { clearInterval(ringTimer); ringTimer = null; }
+    }
+
+    function toggleOnline() {
+      unlockAudio();
+      isOnline = !isOnline;
+      const btn = document.getElementById('onlineBtn');
+      const st = document.getElementById('statusText');
+      if (isOnline) {
+        btn.textContent = 'ONLINE';
+        btn.className = 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-green-600 text-white';
+        st.textContent = 'Online • Alarm Active';
+        document.getElementById('dutyBanner').classList.add('hidden');
+        playBeep();
+        toast('Online! Ready for live orders');
+      } else {
+        btn.textContent = 'OFFLINE';
+        btn.className = 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-500 text-white';
+        st.textContent = 'You are Offline';
+        document.getElementById('dutyBanner').classList.remove('hidden');
+        stopAlarm();
+      }
+      renderRiderUI();
+    }
+
+    function switchRider() {
+      riderName = document.getElementById('riderSelect').value;
+      stopAlarm();
+      toast('Switched to ' + riderName);
+      renderRiderUI();
+    }
+
+    function renderRiderUI() {
+      const waiting = document.getElementById('waitingBox');
+      const inc = document.getElementById('incomingCard');
+      const act = document.getElementById('activeCard');
+
+      if (!isOnline) {
+        waiting.classList.add('hidden'); inc.classList.add('hidden'); act.classList.add('hidden');
+        stopAlarm(); return;
+      }
+
+      // 1. Check if this rider already accepted an active order
+      const myAccepted = ordersCache.find(o =>
+        ['preparing', 'ready', 'assigned', 'in_transit'].includes(o.status) &&
+        o.riderName === riderName && o.riderStatus === 'accepted'
+      );
+
+      if (myAccepted) {
+        stopAlarm();
+        activeOrder = myAccepted;
+        waiting.classList.add('hidden'); inc.classList.add('hidden'); act.classList.remove('hidden');
+
+        const from = myAccepted.restName || myAccepted.restaurant || 'Restaurant';
+        const to = `${myAccepted.customer || 'Customer'} (${myAccepted.zone || 'HSR Layout'})`;
+        document.getElementById('actTitle').textContent = `Active • #${myAccepted.id}`;
+        document.getElementById('actBadge').textContent = myAccepted.status.toUpperCase();
+        document.getElementById('actFrom').textContent = from;
+        document.getElementById('actTo').textContent = to;
+        document.getElementById('actPay').textContent = `${myAccepted.payment || 'COD'} • ₹${myAccepted.total || myAccepted.amount || 0}`;
+        document.getElementById('actItems').textContent = myAccepted.itemsText || '';
+        document.getElementById('mapPickup').href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(from + ' Bengaluru')}`;
+        document.getElementById('mapDrop').href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(myAccepted.zone || 'HSR Layout Bengaluru')}`;
+
+        const btn = document.getElementById('stepBtn');
+        if (myAccepted.status === 'preparing' || myAccepted.status === 'ready' || myAccepted.status === 'assigned') {
+          btn.textContent = myAccepted.status === 'preparing' ? '⏳ Kitchen Preparing • Tap when Picked Up' : '🛵 Confirm Picked Up (Out for Delivery)';
+        } else if (myAccepted.status === 'in_transit') {
+          btn.textContent = '✓ Confirm Delivered to Customer';
+        }
+        return;
+      }
+
+      // 2. Check incoming order (Restaurant accepted: preparing/ready OR Admin assigned to this rider)
+      const incoming = ordersCache.find(o => {
+        if (!['preparing', 'ready', 'assigned'].includes(o.status)) return false;
+        if (o.riderStatus === 'accepted' || o.riderStatus === 'rejected') return false;
+        if (o.assignedRider && o.assignedRider !== riderName) return false;
+        if (o.rejectedBy === riderName) return false;
+        return true;
+      });
+
+      if (incoming) {
+        activeOrder = incoming;
+        waiting.classList.add('hidden'); act.classList.add('hidden'); inc.classList.remove('hidden');
+        document.getElementById('incOrderId').textContent = `#${incoming.id} • Status: ${incoming.status.toUpperCase()}`;
+        document.getElementById('incFrom').textContent = incoming.restName || incoming.restaurant || 'Restaurant';
+        document.getElementById('incTo').textContent = `${incoming.customer || 'Customer'} • ${incoming.zone || 'HSR Layout'}`;
+        document.getElementById('incItems').textContent = (incoming.itemsText || 'Order items') + ` • ${incoming.payment || 'COD'} ₹${incoming.total || incoming.amount || 0}`;
+        startAlarm();
+        return;
+      }
+
+      // 3. Otherwise wait
+      stopAlarm();
+      activeOrder = null;
+      inc.classList.add('hidden'); act.classList.add('hidden'); waiting.classList.remove('hidden');
+    }
+
+    async function acceptOrder() {
+      if (!activeOrder) return;
+      stopAlarm();
+      await OrderthoBridge.updateOrder(activeOrder.id, {
+        riderStatus: 'accepted',
+        riderName: riderName,
+        assignedRider: riderName,
+        needsReassign: false,
+        rejectedBy: ''
+      });
+      toast('✅ Order Accepted! Route open');
+    }
+
+    async function rejectOrder() {
+      if (!activeOrder) return;
+      stopAlarm();
+      await OrderthoBridge.updateOrder(activeOrder.id, {
+        riderStatus: 'rejected',
+        rejectedBy: riderName,
+        riderName: '',
+        assignedRider: '',
+        needsReassign: true
+      });
+      toast('❌ Rejected — Sent to Admin for Reassign');
+    }
+
+    async function nextStep() {
+      if (!activeOrder) return;
+      if (activeOrder.status !== 'in_transit') {
+        await OrderthoBridge.updateOrder(activeOrder.id, { status: 'in_transit', riderName });
+        toast('🛵 Out for Delivery!');
+      } else {
+        await OrderthoBridge.updateOrder(activeOrder.id, { status: 'delivered', riderName });
+        trips++; earn += 65;
+        document.getElementById('tripVal').textContent = trips;
+        document.getElementById('earnVal').textContent = '₹' + earn;
+        toast('🎉 Delivered! +₹65');
+      }
+    }
 
     document.addEventListener('DOMContentLoaded', () => {
-      lucide.createIcons();
-      buildCalendar();
-
       if (window.OrderthoBridge) {
-        window.OrderthoBridge.subscribeOrders((liveOrders) => {
-          liveOrdersCache = liveOrders || [];
-          syncActiveDeliveryCard();
-          renderDeliveredEarnings();
+        window.OrderthoBridge.subscribeOrders((live) => {
+          ordersCache = live || [];
+          renderRiderUI();
         });
       }
     });
-
-    function toggleOnline() {
-      isOnline = !isOnline;
-      const pill = document.getElementById('onlineToggle');
-      const label = document.getElementById('toggleLabel');
-      const statusText = document.getElementById('statusText');
-      const statusSub = document.getElementById('statusSub');
-      const dutyBanner = document.getElementById('dutyBanner');
-
-      if (isOnline) {
-        pill.classList.remove('offline'); pill.classList.add('online');
-        label.textContent = 'ON'; label.style.paddingRight = '28px';
-        statusText.textContent = "You're Online";
-        statusSub.textContent = 'Receiving ready orders nearby';
-        dutyBanner.classList.add('hidden');
-        showToast('You are now Online 🟢');
-      } else {
-        pill.classList.remove('online'); pill.classList.add('offline');
-        label.textContent = 'OFF'; label.style.paddingRight = '0';
-        statusText.textContent = "You're Offline";
-        statusSub.textContent = 'Go online to receive orders';
-        dutyBanner.classList.remove('hidden');
-        showToast('You are now Offline');
-      }
-      syncActiveDeliveryCard();
-    }
-
-    function goOnlineFromBanner() {
-      if (!isOnline) toggleOnline();
-    }
-
-    function syncActiveDeliveryCard() {
-      const card = document.getElementById('activeOrderCard');
-      const waiting = document.getElementById('waitingOrderCard');
-
-      if (!isOnline) {
-        card.classList.add('hidden');
-        waiting.classList.add('hidden');
-        return;
-      }
-
-      const active = liveOrdersCache.find(o => ['ready', 'assigned', 'in_transit'].includes(o.status));
-      if (!active) {
-        currentLiveOrder = null;
-        card.classList.add('hidden');
-        waiting.classList.remove('hidden');
-        const prepCount = liveOrdersCache.filter(o => ['new', 'preparing'].includes(o.status)).length;
-        document.getElementById('waitingOrderHint').textContent = prepCount > 0
-          ? `${prepCount} order kitchen mein prepare ho raha hai — Ready hote hi yahan dikhega.`
-          : 'Jaise hi Restaurant order Ready karega, yahan aa jayega.';
-        lucide.createIcons();
-        return;
-      }
-
-      const isNewOrder = !currentLiveOrder || currentLiveOrder.id !== active.id;
-      currentLiveOrder = active;
-      waiting.classList.add('hidden');
-      card.classList.remove('hidden');
-
-      document.getElementById('activeOrderTitle').textContent = `Active Order • #${active.id}`;
-      document.getElementById('activeOrderBadge').textContent = active.status === 'in_transit' ? 'In Transit' : 'Ready Pickup';
-      document.getElementById('orderPickupName').textContent = active.restName || active.restaurant || 'Restaurant';
-      document.getElementById('orderPickupItems').textContent = active.itemsText || 'Order items';
-      document.getElementById('orderDropName').textContent = active.customer || 'Customer';
-      document.getElementById('orderDropZone').textContent = active.zone || 'HSR Layout';
-      document.getElementById('orderDropPay').textContent = `${active.payment || 'COD'} ₹${active.total || active.amount || 0}`;
-      document.getElementById('activeOrderRoute').textContent = `You → ${active.restName || 'Kitchen'} → ${active.customer || 'Customer'}`;
-
-      if (isNewOrder) {
-        if (active.status === 'in_transit') orderStep = 2;
-        else if (active.status === 'assigned') orderStep = 1;
-        else orderStep = 0;
-        renderSlideButton();
-      }
-      lucide.createIcons();
-    }
-
-    function renderSlideButton() {
-      const step = orderSteps[Math.min(orderStep, orderSteps.length - 1)];
-      const container = document.getElementById('orderActions');
-      container.innerHTML = `
-        <div class="slide-btn bg-parrot-500 text-white rounded-xl h-14 flex items-center justify-center relative" id="activeSlideBtn">
-          <div class="progress-fill"></div>
-          <div class="slider"><i data-lucide="chevron-right" class="w-5 h-5 text-parrot-600"></i></div>
-          <span class="font-bold text-sm z-10 ml-6">${step.label}</span>
-        </div>
-        <button onclick="advanceOrderStep()" class="w-full py-2 text-xs font-semibold text-parrot-700 bg-mint rounded-lg">
-          Tap here if unable to slide → Confirm Step
-        </button>
-      `;
-      lucide.createIcons();
-      initSlideButton();
-    }
-
-    function initSlideButton() {
-      const btn = document.getElementById('activeSlideBtn');
-      if (!btn) return;
-      let startX = 0, currentX = 0, isDragging = false, maxSlide = 220;
-      const slider = btn.querySelector('.slider');
-      const fill = btn.querySelector('.progress-fill');
-
-      const onStart = (e) => {
-        isDragging = true;
-        maxSlide = Math.max(140, btn.offsetWidth - 58);
-        startX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
-      };
-      const onMove = (e) => {
-        if (!isDragging) return;
-        const clientX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
-        currentX = Math.max(0, Math.min(clientX - startX, maxSlide));
-        slider.style.left = (4 + currentX) + 'px';
-        fill.style.width = ((currentX / maxSlide) * 100) + '%';
-      };
-      const onEnd = () => {
-        if (!isDragging) return;
-        isDragging = false;
-        if (currentX > maxSlide * 0.7) {
-          slider.style.left = (4 + maxSlide) + 'px';
-          fill.style.width = '100%';
-          setTimeout(() => advanceOrderStep(), 200);
-        } else {
-          slider.style.left = '4px';
-          fill.style.width = '0%';
-        }
-        currentX = 0;
-      };
-
-      btn.addEventListener('mousedown', onStart);
-      btn.addEventListener('touchstart', onStart, { passive: true });
-      window.addEventListener('mousemove', onMove);
-      window.addEventListener('touchmove', onMove, { passive: true });
-      window.addEventListener('mouseup', onEnd);
-      window.addEventListener('touchend', onEnd);
-    }
-
-    async function advanceOrderStep() {
-      if (!currentLiveOrder) return;
-      const oid = currentLiveOrder.id;
-      orderStep++;
-
-      if (orderStep === 1) {
-        if (window.OrderthoBridge) await window.OrderthoBridge.updateOrder(oid, { status: 'assigned', riderName: 'Ravi Kumar' });
-        showToast('Reached Pickup ✓');
-      } else if (orderStep === 2) {
-        if (window.OrderthoBridge) await window.OrderthoBridge.updateOrder(oid, { status: 'in_transit', riderName: 'Ravi Kumar' });
-        showToast('Order Picked • Out for Delivery 🛵');
-      } else if (orderStep === 3) {
-        showToast('Reached Customer Location ✓');
-      } else if (orderStep >= orderSteps.length) {
-        if (window.OrderthoBridge) await window.OrderthoBridge.updateOrder(oid, { status: 'delivered', riderName: 'Ravi Kumar' });
-        tripsDone++;
-        totalEarnings += 65;
-        document.getElementById('completedTrips').textContent = tripsDone;
-        document.getElementById('tripCount').textContent = tripsDone;
-        document.getElementById('todayEarnings').textContent = '₹' + totalEarnings;
-        orderStep = 0;
-        showToast('🎉 Order Delivered! +₹65');
-        syncActiveDeliveryCard();
-        return;
-      }
-      renderSlideButton();
-    }
-
-    function renderDeliveredEarnings() {
-      const done = liveOrdersCache.filter(o => o.status === 'delivered');
-      const el = document.getElementById('deliveredEarningsList');
-      if (!done.length) return;
-      el.innerHTML = done.map(o => `
-        <div class="flex items-center justify-between py-2 border-b border-gray-50">
-          <div><div class="font-semibold text-sm text-forest-800">#${o.id}</div><div class="text-xs text-gray-500">${o.restName || 'Kitchen'} → ${o.customer || 'Customer'}</div></div>
-          <div class="font-bold text-parrot-600">+₹65</div>
-        </div>
-      `).join('');
-    }
-
-    function switchTab(tab) {
-      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-      document.getElementById('page-' + tab).classList.add('active');
-      document.querySelectorAll('.nav-item').forEach(n => { n.classList.remove('active'); n.classList.add('text-gray-400'); });
-      const activeNav = document.querySelector(`.nav-item[data-tab="${tab}"]`);
-      activeNav.classList.add('active'); activeNav.classList.remove('text-gray-400');
-      document.getElementById('topHeader').style.display = tab === 'home' ? 'flex' : 'none';
-      lucide.createIcons();
-    }
-
-    function openHandoverModal() {
-      document.getElementById('otpDisplay').textContent = String(Math.floor(1000 + Math.random() * 9000));
-      document.getElementById('handoverModal').classList.remove('hidden');
-      document.getElementById('handoverModal').classList.add('flex');
-      lucide.createIcons();
-    }
-    function closeHandoverModal() { document.getElementById('handoverModal').classList.add('hidden'); document.getElementById('handoverModal').classList.remove('flex'); }
-
-    function buildCalendar() {
-      const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-      const today = new Date();
-      const strip = document.getElementById('calendarStrip');
-      strip.innerHTML = '';
-      for (let i = 0; i < 7; i++) {
-        const d = new Date(today); d.setDate(today.getDate() + i);
-        const el = document.createElement('button');
-        el.className = `flex flex-col items-center min-w-[52px] py-2.5 px-2 rounded-xl ${i === 0 ? 'bg-parrot-500 text-white' : 'bg-mint'}`;
-        el.innerHTML = `<span class="text-[10px]">${days[d.getDay()]}</span><span class="text-lg font-bold">${d.getDate()}</span>`;
-        strip.appendChild(el);
-      }
-    }
-
-    function submitReferral() { showToast('Referral sent!'); }
-    function shareApp(t) { showToast(t === 'copy' ? 'Link copied!' : 'Opening WhatsApp...'); }
-    function showLanguagePicker() { document.getElementById('langModal').classList.remove('hidden'); document.getElementById('langModal').classList.add('flex'); }
-    function closeLangModal() { document.getElementById('langModal').classList.add('hidden'); document.getElementById('langModal').classList.remove('flex'); }
-    function selectLang(l) { showToast('Language: ' + l); closeLangModal(); }
-    function triggerSOS() { if (confirm('🚨 Share live location with emergency support?')) showToast('🚨 SOS activated!'); }
-    function showToast(msg) {
-      const t = document.getElementById('toast');
-      t.textContent = msg; t.classList.remove('opacity-0', 'pointer-events-none'); t.classList.add('opacity-100');
-      setTimeout(() => { t.classList.add('opacity-0', 'pointer-events-none'); t.classList.remove('opacity-100'); }, 2500);
-    }
   </script>
 </body>
 </html>
