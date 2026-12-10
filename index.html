@@ -1251,6 +1251,14 @@ async function placeOrder(method) {
     time: new Date().toLocaleString("en-IN", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }),
     createdAt: Date.now()
   };
+  window.sendOTP = sendOTP; window.verifyOTP = verifyOTP; window.useRealGPS = useRealGPS;
+  window.saveFullAddress = saveFullAddress; window.logout = logout; window.placeOrder = placeOrder;
+  if (customerProfile && customerProfile.phone) {
+    document.querySelector("#page-profile h3").textContent = customerProfile.name || "Customer";
+    document.querySelector("#page-profile p").textContent = "+91 " + customerProfile.phone;
+    if (customerProfile.address) document.getElementById("header-location").innerHTML = customerProfile.address + ' <i class="fas fa-chevron-down text-[10px]"></i>';
+    showPage(customerProfile.address ? "home" : "location");
+  } else { showPage("login"); }
   if (window.OrderthoBridge) await window.OrderthoBridge.placeOrder(newOrder);
   else orders.unshift(newOrder);
   cart = {}; updateCartBar();
