@@ -284,4 +284,333 @@
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="p-4 border-b flex gap-3">
             <input type="text" id="managers-search" placeholder="Search managers..." class="flex-1 max-w-xs px-3 py-2 text-sm rounded-lg border bg-slate-50" oninput="filterTable('managers')" />
-            <select id="managers-status" onchange="filterTable('managers')" class="text-sm rounded-lg bo
+            <select id="managers-status" onchange="filterTable('managers')" class="text-sm rounded-lg border px-3 py-2 bg-slate-50">
+              <option value="all">All</option><option>Pending</option><option>Active</option><option>Blocked</option>
+            </select>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-600"><tr><th class="px-4 py-3">Name</th><th class="px-4 py-3">Phone</th><th class="px-4 py-3">Zone</th><th class="px-4 py-3">Restaurants</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Actions</th></tr></thead>
+              <tbody id="managers-tbody" class="divide-y"></tbody>
+            </table>
+          </div>
+          <div id="managers-empty" class="hidden p-10 text-center text-slate-500 text-sm">No managers match.</div>
+        </div>
+      </section>
+
+      <!-- PAYOUTS -->
+      <section id="section-payouts" class="section hidden fade-in">
+        <div class="mb-6"><h2 class="text-xl font-bold text-slate-800">Payouts & Settlements</h2></div>
+        <div class="flex gap-2 mb-4">
+          <button id="payout-tab-kitchens" onclick="switchPayoutTab('kitchens')" class="px-4 py-2 text-sm font-medium rounded-lg bg-brand-600 text-white">Kitchens</button>
+          <button id="payout-tab-partners" onclick="switchPayoutTab('partners')" class="px-4 py-2 text-sm font-medium rounded-lg bg-slate-100 text-slate-700">Delivery Partners</button>
+        </div>
+        <div id="payout-panel-kitchens" class="bg-white rounded-xl border shadow-sm overflow-hidden">
+          <div class="p-4 border-b flex gap-3">
+            <input type="text" id="payoutsKitchens-search" placeholder="Search kitchens..." class="flex-1 max-w-xs px-3 py-2 text-sm rounded-lg border bg-slate-50" oninput="filterPayouts('kitchens')" />
+            <select id="payoutsKitchens-status" onchange="filterPayouts('kitchens')" class="text-sm rounded-lg border px-3 py-2 bg-slate-50"><option value="all">All</option><option>Pending</option><option>Settled</option><option>Hold</option></select>
+          </div>
+          <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-slate-50 text-xs uppercase text-slate-600"><tr><th class="px-4 py-3">Kitchen</th><th class="px-4 py-3">Area</th><th class="px-4 py-3">Pending</th><th class="px-4 py-3">Last Settled</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Actions</th></tr></thead><tbody id="payoutsKitchens-tbody" class="divide-y"></tbody></table></div>
+        </div>
+        <div id="payout-panel-partners" class="hidden bg-white rounded-xl border shadow-sm overflow-hidden">
+          <div class="p-4 border-b flex gap-3">
+            <input type="text" id="payoutsPartners-search" placeholder="Search partners..." class="flex-1 max-w-xs px-3 py-2 text-sm rounded-lg border bg-slate-50" oninput="filterPayouts('partners')" />
+            <select id="payoutsPartners-status" onchange="filterPayouts('partners')" class="text-sm rounded-lg border px-3 py-2 bg-slate-50"><option value="all">All</option><option>Pending</option><option>Settled</option><option>Hold</option></select>
+          </div>
+          <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-slate-50 text-xs uppercase text-slate-600"><tr><th class="px-4 py-3">Partner</th><th class="px-4 py-3">Zone</th><th class="px-4 py-3">Pending</th><th class="px-4 py-3">Last Settled</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Actions</th></tr></thead><tbody id="payoutsPartners-tbody" class="divide-y"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- COMMISSION -->
+      <section id="section-commission" class="section hidden fade-in">
+        <div class="mb-6"><h2 class="text-xl font-bold text-slate-800">Commission & Settings</h2></div>
+        <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm max-w-lg space-y-4">
+          <div><label class="block text-sm font-medium text-slate-600 mb-1">Restaurant Commission (%)</label><input type="number" value="18" class="w-full px-3 py-2 text-sm rounded-lg border bg-slate-50" /></div>
+          <div><label class="block text-sm font-medium text-slate-600 mb-1">Delivery Partner Fee (₹)</label><input type="number" value="25" class="w-full px-3 py-2 text-sm rounded-lg border bg-slate-50" /></div>
+          <button onclick="showToast('Settings saved', 'success')" class="px-5 py-2.5 text-sm font-medium rounded-lg bg-brand-600 text-white">Save Changes</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL -->
+  <div id="details-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-black/50" onclick="if(event.target===this) closeModal()">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-6 fade-in max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modal-title" class="text-lg font-semibold text-slate-800">Details</h3>
+        <button onclick="closeModal()" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
+      </div>
+      <div id="modal-body" class="text-sm text-slate-600 space-y-2"></div>
+      <div id="modal-actions" class="mt-4 flex flex-wrap gap-2 hidden"></div>
+      <div class="mt-6 flex justify-end"><button onclick="closeModal()" class="px-4 py-2 text-sm rounded-lg bg-slate-100 text-slate-700">Close</button></div>
+    </div>
+  </div>
+
+  <script>
+    const sampleOrders = [
+      { id: 'ORD-1001', customer: 'Aarav Sharma', restaurant: 'Spice Route', amount: '₹420', status: 'Active' },
+      { id: 'ORD-1002', customer: 'Priya Patel', restaurant: 'Burger Hub', amount: '₹280', status: 'Pending' }
+    ];
+
+    const mockData = {
+      orders: [...sampleOrders],
+      disputes: [
+        { orderId: 'ORD-1002', customer: 'Priya Patel', kitchen: 'Burger Hub', partner: 'Suresh N', reason: 'Wrong items delivered', amount: '₹280', disputeStatus: 'Open', adminNote: '' },
+        { orderId: 'ORD-1004', customer: 'Sneha Iyer', kitchen: 'Tandoori Nights', partner: 'Lakshmi P', reason: 'Order never arrived', amount: '₹610', disputeStatus: 'Open', adminNote: '' }
+      ],
+      restaurants: [
+        { name: 'Yaara Da Dhaba', owner: 'Chef Rahul', area: 'HSR Layout', orders: 312, status: 'Active' },
+        { name: 'Khichadiwala', owner: 'Amit Verma', area: 'HSR Layout', orders: 189, status: 'Active' },
+        { name: 'Green Bowl', owner: 'Neha Kapoor', area: 'Koramangala', orders: 97, status: 'Pending' }
+      ],
+      partners: [
+        { name: 'Ravi Kumar', phone: '+91 98765 43210', vehicle: 'Bike', zone: 'HSR Layout', status: 'Active' },
+        { name: 'Suresh N', phone: '+91 91234 56789', vehicle: 'Scooter', zone: 'East', status: 'Pending' }
+      ],
+      managers: [
+        { name: 'Kiran Rao', phone: '+91 98001 11223', zone: 'South Bangalore', restaurants: 12, status: 'Active' },
+        { name: 'Sanjay Gupta', phone: '+91 98003 33445', zone: 'North Bangalore', restaurants: 5, status: 'Pending' }
+      ],
+      payoutsKitchens: [
+        { name: 'Yaara Da Dhaba', area: 'HSR Layout', pendingAmount: 18450, lastSettled: '2026-12-01', status: 'Pending' },
+        { name: 'Khichadiwala', area: 'HSR Layout', pendingAmount: 9200, lastSettled: '2026-12-05', status: 'Pending' }
+      ],
+      payoutsPartners: [
+        { name: 'Ravi Kumar', zone: 'HSR Layout', pendingAmount: 3200, lastSettled: '2026-12-02', status: 'Pending' },
+        { name: 'Suresh N', zone: 'East', pendingAmount: 0, lastSettled: '2026-12-04', status: 'Settled' }
+      ]
+    };
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = `toast toast-${type}`;
+      el.innerHTML = `<span class="font-bold">${type === 'error' ? '!' : '✓'}</span><span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 3000);
+    }
+
+    function enterDemoMode() {
+      document.getElementById('login-gate').classList.add('hidden');
+      showToast('Live Super Admin Connected', 'info');
+      initDashboard();
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      document.getElementById('login-gate').classList.add('hidden');
+      showToast('Signed in to Super Admin', 'success');
+      initDashboard();
+    }
+
+    function logout() {
+      document.getElementById('login-gate').classList.remove('hidden');
+    }
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full');
+      document.getElementById('sidebar-overlay').classList.toggle('hidden');
+    }
+
+    function showSection(sectionId) {
+      document.querySelectorAll('.section').forEach(el => el.classList.add('hidden'));
+      document.getElementById('section-' + sectionId)?.classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('bg-brand-600', 'text-white');
+        btn.classList.add('text-slate-300');
+      });
+      const activeBtn = document.querySelector(`[data-section="${sectionId}"]`);
+      if (activeBtn) { activeBtn.classList.remove('text-slate-300'); activeBtn.classList.add('bg-brand-600', 'text-white'); }
+      if (window.innerWidth < 1024) {
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+        document.getElementById('sidebar-overlay').classList.add('hidden');
+      }
+    }
+
+    function statusBadge(status) {
+      const map = {
+        new: 'bg-blue-50 text-blue-700 ring-blue-600/20',
+        preparing: 'bg-amber-50 text-amber-800 ring-amber-600/20',
+        ready: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+        assigned: 'bg-purple-50 text-purple-700 ring-purple-600/20',
+        in_transit: 'bg-sky-50 text-sky-700 ring-sky-600/20',
+        delivered: 'bg-green-50 text-green-800 ring-green-600/20',
+        cancelled: 'bg-rose-50 text-rose-700 ring-rose-600/20',
+        Active: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+        Pending: 'bg-amber-50 text-amber-700 ring-amber-600/20',
+        Blocked: 'bg-rose-50 text-rose-700 ring-rose-600/20',
+        Settled: 'bg-sky-50 text-sky-700 ring-sky-600/20',
+        Hold: 'bg-orange-50 text-orange-700 ring-orange-600/20',
+        Open: 'bg-rose-50 text-rose-700 ring-rose-600/20',
+        Refunded: 'bg-violet-50 text-violet-700 ring-violet-600/20',
+        Resolved: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20'
+      };
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ring-1 ring-inset ${map[status] || 'bg-slate-50 text-slate-600'}">${status}</span>`;
+    }
+
+    function switchOrdersTab(tab) {
+      document.getElementById('orders-panel-all').classList.toggle('hidden', tab === 'disputes');
+      document.getElementById('orders-panel-disputes').classList.toggle('hidden', tab !== 'disputes');
+      document.getElementById('orders-tab-all').className = tab !== 'disputes' ? 'px-4 py-2 text-sm font-medium rounded-lg bg-brand-600 text-white' : 'px-4 py-2 text-sm font-medium rounded-lg bg-slate-100 text-slate-700';
+      document.getElementById('orders-tab-disputes').className = tab === 'disputes' ? 'px-4 py-2 text-sm font-medium rounded-lg bg-brand-600 text-white' : 'px-4 py-2 text-sm font-medium rounded-lg bg-slate-100 text-slate-700';
+    }
+
+    function renderTable(type) {
+      const data = mockData[type] || [];
+      const searchVal = (document.getElementById(type + '-search')?.value || '').toLowerCase().trim();
+      const statusVal = document.getElementById(type + '-status')?.value || 'all';
+      const filtered = data.filter(item => {
+        const matchesStatus = statusVal === 'all' || item.status === statusVal;
+        const matchesSearch = !searchVal || Object.values(item).join(' ').toLowerCase().includes(searchVal);
+        return matchesStatus && matchesSearch;
+      });
+
+      const tbody = document.getElementById(type + '-tbody');
+      const empty = document.getElementById(type + '-empty');
+      if (!tbody) return;
+      if (!filtered.length) { tbody.innerHTML = ''; empty?.classList.remove('hidden'); return; }
+      empty?.classList.add('hidden');
+
+      if (type === 'orders') {
+        tbody.innerHTML = filtered.map(row => `
+          <tr class="hover:bg-slate-50/80">
+            <td class="px-4 py-3 font-medium text-slate-800">${row.id}</td>
+            <td class="px-4 py-3">${row.customer}</td>
+            <td class="px-4 py-3">
+              <div>${row.restaurant}</div>
+              ${row.riderName ? `<div class="text-xs text-sky-600">🛵 ${row.riderName}</div>` : ''}
+            </td>
+            <td class="px-4 py-3 font-medium">${row.amount}</td>
+            <td class="px-4 py-3">${statusBadge(row.status)}</td>
+            <td class="px-4 py-3 text-right space-x-1">
+              ${row.status !== 'delivered' && row.status !== 'cancelled' ? `<button onclick='adminAdvanceOrder("${row.id}","delivered")' class="px-2 py-1 text-xs rounded bg-emerald-50 text-emerald-700">Complete</button>` : ''}
+              <button onclick='openModal("orders",${JSON.stringify(row).replace(/'/g,"&#39;")})' class="px-2.5 py-1 text-xs rounded-md bg-slate-100 text-slate-700">View</button>
+            </td>
+          </tr>`).join('');
+      } else if (type === 'restaurants') {
+        tbody.innerHTML = filtered.map(row => `<tr class="hover:bg-slate-50/80"><td class="px-4 py-3 font-medium">${row.name}</td><td class="px-4 py-3">${row.owner}</td><td class="px-4 py-3">${row.area}</td><td class="px-4 py-3">${row.orders}</td><td class="px-4 py-3">${statusBadge(row.status)}</td><td class="px-4 py-3 text-right">${actionButtons(type, row)}</td></tr>`).join('');
+      } else if (type === 'partners') {
+        tbody.innerHTML = filtered.map(row => `<tr class="hover:bg-slate-50/80"><td class="px-4 py-3 font-medium">${row.name}</td><td class="px-4 py-3">${row.phone}</td><td class="px-4 py-3">${row.vehicle}</td><td class="px-4 py-3">${row.zone}</td><td class="px-4 py-3">${statusBadge(row.status)}</td><td class="px-4 py-3 text-right">${actionButtons(type, row)}</td></tr>`).join('');
+      } else if (type === 'managers') {
+        tbody.innerHTML = filtered.map(row => `<tr class="hover:bg-slate-50/80"><td class="px-4 py-3 font-medium">${row.name}</td><td class="px-4 py-3">${row.phone}</td><td class="px-4 py-3">${row.zone}</td><td class="px-4 py-3">${row.restaurants}</td><td class="px-4 py-3">${statusBadge(row.status)}</td><td class="px-4 py-3 text-right">${actionButtons(type, row)}</td></tr>`).join('');
+      }
+    }
+
+    function filterTable(type) { renderTable(type); }
+
+    async function adminAdvanceOrder(orderId, status) {
+      if (window.OrderthoBridge) {
+        await window.OrderthoBridge.updateOrder(orderId, { status });
+        showToast(`${orderId} → ${status}`, 'success');
+      }
+    }
+
+    function actionButtons(type, row) {
+      const safe = JSON.stringify(row).replace(/'/g, "&#39;");
+      let out = '';
+      if (row.status === 'Pending' || row.status === 'Blocked') out += `<button onclick='handleAction("${type}","approve",${safe})' class="px-2 py-1 text-xs rounded bg-emerald-50 text-emerald-700 mr-1">Approve</button>`;
+      if (row.status === 'Active' || row.status === 'Pending') out += `<button onclick='handleAction("${type}","block",${safe})' class="px-2 py-1 text-xs rounded bg-rose-50 text-rose-700 mr-1">Block</button>`;
+      out += `<button onclick='openModal("${type}",${safe})' class="px-2 py-1 text-xs rounded bg-slate-100">View</button>`;
+      return out;
+    }
+
+    function handleAction(type, action, row) {
+      const item = mockData[type].find(i => i.name === row.name);
+      if (item) { item.status = action === 'approve' ? 'Active' : 'Blocked'; renderTable(type); updatePendingCount(); showToast(`${action}: ${row.name}`); }
+    }
+
+    function renderDisputes() {
+      const list = mockData.disputes;
+      document.getElementById('disputes-tbody').innerHTML = list.map(row => `
+        <tr class="hover:bg-slate-50/80">
+          <td class="px-4 py-3 font-medium">${row.orderId}</td><td class="px-4 py-3">${row.customer}</td>
+          <td class="px-4 py-3">${row.kitchen}</td><td class="px-4 py-3">${row.reason}</td>
+          <td class="px-4 py-3">${row.amount}</td><td class="px-4 py-3">${statusBadge(row.disputeStatus)}</td>
+          <td class="px-4 py-3 text-right"><button onclick="resolveDisp('${row.orderId}')" class="px-2 py-1 text-xs rounded bg-emerald-50 text-emerald-700">Resolve</button></td>
+        </tr>`).join('');
+    }
+    function filterDisputes() { renderDisputes(); }
+    function resolveDisp(id) { const d = mockData.disputes.find(x => x.orderId === id); if (d) { d.disputeStatus = 'Resolved'; renderDisputes(); updateDisputeCounts(); showToast(id + ' resolved'); } }
+
+    function switchPayoutTab(tab) {
+      document.getElementById('payout-panel-kitchens').classList.toggle('hidden', tab !== 'kitchens');
+      document.getElementById('payout-panel-partners').classList.toggle('hidden', tab !== 'partners');
+      document.getElementById('payout-tab-kitchens').className = tab === 'kitchens' ? 'px-4 py-2 text-sm font-medium rounded-lg bg-brand-600 text-white' : 'px-4 py-2 text-sm font-medium rounded-lg bg-slate-100 text-slate-700';
+      document.getElementById('payout-tab-partners').className = tab === 'partners' ? 'px-4 py-2 text-sm font-medium rounded-lg bg-brand-600 text-white' : 'px-4 py-2 text-sm font-medium rounded-lg bg-slate-100 text-slate-700';
+    }
+
+    function renderPayouts(kind) {
+      const list = mockData[kind === 'kitchens' ? 'payoutsKitchens' : 'payoutsPartners'];
+      document.getElementById((kind === 'kitchens' ? 'payoutsKitchens' : 'payoutsPartners') + '-tbody').innerHTML = list.map(row => `
+        <tr class="hover:bg-slate-50/80">
+          <td class="px-4 py-3 font-medium">${row.name}</td><td class="px-4 py-3">${row.area || row.zone}</td>
+          <td class="px-4 py-3 font-medium">₹${Number(row.pendingAmount).toLocaleString('en-IN')}</td>
+          <td class="px-4 py-3">${row.lastSettled}</td><td class="px-4 py-3">${statusBadge(row.status)}</td>
+          <td class="px-4 py-3 text-right">${row.pendingAmount > 0 ? `<button onclick="settleRow('${kind}','${row.name}')" class="px-2 py-1 text-xs rounded bg-sky-50 text-sky-700">Mark Settled</button>` : ''}</td>
+        </tr>`).join('');
+    }
+    function filterPayouts(k) { renderPayouts(k); }
+    function settleRow(kind, name) {
+      const list = mockData[kind === 'kitchens' ? 'payoutsKitchens' : 'payoutsPartners'];
+      const r = list.find(x => x.name === name);
+      if (r) { r.status = 'Settled'; r.pendingAmount = 0; r.lastSettled = new Date().toISOString().slice(0, 10); renderPayouts(kind); showToast('Settled: ' + name); }
+    }
+
+    function openModal(type, row) {
+      document.getElementById('modal-title').textContent = 'Details';
+      document.getElementById('modal-body').innerHTML = Object.entries(row).map(([k, v]) => `<div class="flex justify-between gap-4"><span class="text-slate-500 capitalize">${k}</span><span class="font-medium text-right">${v}</span></div>`).join('');
+      document.getElementById('details-modal').classList.remove('hidden');
+      document.getElementById('details-modal').classList.add('flex');
+    }
+    function closeModal() { document.getElementById('details-modal').classList.add('hidden'); document.getElementById('details-modal').classList.remove('flex'); }
+    function handleGlobalSearch(v) { if (v.trim().length > 1) { showSection('orders'); document.getElementById('orders-search').value = v; renderTable('orders'); } }
+    function updatePendingCount() {
+      document.getElementById('stat-pending').textContent = [...mockData.partners, ...mockData.restaurants, ...mockData.managers].filter(x => x.status === 'Pending').length;
+    }
+    function updateDisputeCounts() {
+      const c = mockData.disputes.filter(d => d.disputeStatus === 'Open').length;
+      document.getElementById('stat-disputes').textContent = c;
+      document.getElementById('orders-disputes-count').textContent = c;
+    }
+
+    let seenOrderIds = new Set();
+
+    function initDashboard() {
+      ['orders', 'restaurants', 'partners', 'managers'].forEach(renderTable);
+      renderDisputes();
+      renderPayouts('kitchens');
+      renderPayouts('partners');
+      updatePendingCount();
+      updateDisputeCounts();
+
+      if (window.OrderthoBridge) {
+        window.OrderthoBridge.subscribeOrders((liveOrders) => {
+          if (!liveOrders || !liveOrders.length) return;
+          liveOrders.forEach(o => {
+            if (!seenOrderIds.has(o.id)) {
+              seenOrderIds.add(o.id);
+              if (o.status === 'new') showToast(`New Live Order: ${o.id}`, 'info');
+            }
+          });
+          const mapped = liveOrders.map(o => ({
+            id: o.id,
+            customer: o.customer || 'Customer',
+            restaurant: o.restName || o.restaurant || 'Kitchen',
+            riderName: o.riderName || '',
+            items: o.itemsText || '',
+            amount: '₹' + (o.total || o.amount || 0),
+            rawAmount: Number(o.total || o.amount || 0),
+            status: o.status || 'new'
+          }));
+          mockData.orders = [...mapped, ...sampleOrders];
+          document.getElementById('stat-orders').textContent = (1248 + mapped.length).toLocaleString();
+          document.getElementById('stat-live-orders').textContent = `${mapped.length} live orders`;
+          const liveRev = mapped.reduce((s, o) => s + o.rawAmount, 0);
+          document.getElementById('stat-revenue').textContent = '₹' + ((240000 + liveRev) / 100000).toFixed(2) + 'L';
+          renderTable('orders');
+        });
+      }
+    }
+  </script>
+</body>
+</html>
