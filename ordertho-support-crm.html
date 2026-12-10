@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Ordertho · Support CRM</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: { extend: { colors: { brand: { 500: '#0ea5e9', 600: '#0284c7', 700: '#0369a1' } } } }
+    }
+  </script>
+  <style>
+    html { -webkit-tap-highlight-color: transparent; }
+    .sidebar-transition { transition: transform .25s ease; }
+    .fade-in { animation: fadeIn .2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .bottom-nav { padding-bottom: env(safe-area-inset-bottom, 0); }
+    #toast-box { position: fixed; bottom: 5.5rem; left: 50%; transform: translateX(-50%); z-index: 90; width: min(92vw, 22rem); display: flex; flex-direction: column; gap: .4rem; pointer-events: none; }
+    @media (min-width: 1024px) { #toast-box { bottom: 1.5rem; } }
+    .toast { pointer-events: auto; padding: .7rem 1rem; border-radius: .75rem; font-size: .85rem; font-weight: 500; box-shadow: 0 8px 24px -6px rgb(0 0 0 / .18); animation: fadeIn .2s; }
+    .toast-ok { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .toast-err { background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
+    .toast-info { background: #f0f9ff; color: #0369a1; border: 1px solid #bae6fd; }
+    .ticket-active { background: #f0f9ff; border-left: 3px solid #0ea5e9; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased">
+  <div id="toast-box" aria-live="polite"></div>
+  <div id="overlay" class="fixed inset-0 bg-black/40 z-40 hidden lg:hidden" onclick="closeSidebar()"></div>
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar" class="fixed top-0 left-0 z-50 h-full w-64 bg-slate-900 text-white sidebar-transition -translate-x-full lg:translate-x-0 flex flex-col">
+    <div class="flex items-center gap-3 px-4 py-4 border-b border-slate-700">
+      <div class="w-9 h-9 rounded-lg bg-brand-500 flex items-center justify-center font-bold text-lg">O</div>
+      <div>
+        <div class="font-semibold text-sm">Ordertho</div>
+        <div class="text-[11px] text-slate-400">Support CRM</div>
+      </div>
+      <button onclick="closeSidebar()" class="ml-auto lg:hidden text-slate-400">✕</button>
+    </div>
+    <nav class="flex-1 overflow-y-auto no-scrollbar py-3 px-2 space-y-0.5">
+      <p class="px-3 text-[10px] font-semibold text-slate-500 uppercase mb-1">Workspace</p>
+      <button data-nav="inbox" onclick="go('inbox')" class="nav-item w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium bg-brand-600 text-white">
+        📥 Ticket Inbox <span id="badge-open" class="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500 text-white hidden">0</span>
+      </button>
+      <button data-nav="customers" onclick="go('customers')" class="nav-item w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800">👤 Customers</button>
+      <button data-nav="partners" onclick="go('partners')" class="nav-item w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800">🏪 Partners</button>
+      <button data-nav="kb" onclick="go('kb')" class="nav-item w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800">📚 Knowledge Base</button>
+      <button data-nav="reports" onclick="go('reports')" class="nav-item w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800">📊 Reports</button>
+    </nav>
+    <div class="px-4 py-3 border-t border-slate-700 text-[11px] text-slate-500 space-y-1">
+      <div class="flex justify-between items-center">
+        <span id="fb-status">Firebase…</span>
+        <button onclick="document.documentElement.classList.toggle('dark');toast('Theme','info')">◐</button>
+      </div>
+      <div id="auth-user" class="text-slate-400 truncate">Guest · mock mode</div>
+    </div>
+  </aside>
+
+  <div class="lg:ml-64 min-h-screen flex flex-col pb-16 lg:pb-0">
+    <!-- TOP BAR -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-3 sm:px-5 py-2.5 flex flex-wrap items-center gap-2">
+      <button onclick="openSidebar()" class="lg:hidden p-2 -ml-1 rounded-lg hover:bg-slate-100">☰</button>
+      <h1 class="text-sm font-semibold hidden sm:block">Customer & Partner Support</h1>
+      <div class="flex items-center gap-1.5 text-xs text-slate-500">
+        <span id="live-dot" class="w-2 h-2 rounded-full bg-slate-300"></span>
+        <span id="live-label">Connecting</span>
+      </div>
+      <div class="flex-1"></div>
+      <input id="global-q" type="search" placeholder="Ticket / Order / Phone / Email…"
+        class="w-full sm:w-56 text-sm rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 order-last sm:order-none basis-full sm:basis-auto"
+        oninput="onSearch(this.value)"/>
+      <button onclick="openNewTicket()" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-brand-600 text-white hover:bg-brand-700">+ Ticket</button>
+    </header>
+
+    <main class="flex-1 p-3 sm:p-5 space-y-4">
+      <!-- INBOX -->
+      <section id="view-inbox" class="view fade-in">
+        <div class="grid grid-cols-1 xl:grid-cols-5 gap-4 min-h-[70vh]">
+          <!-- Ticket list -->
+          <div class="xl:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col max-h-[75vh] overflow-hidden">
+            <div class="p-3 border-b flex flex-wrap gap-2">
+              <select id="f-status" onchange="renderInbox()" class="text-xs rounded-lg border bg-slate-50 px-2 py-1.5">
+                <option value="open">Open + Pending</option>
+                <option value="all">All</option>
+                <option value="Open">Open</option>
+                <option value="Pending">Pending</option>
+                <option value="Resolved">Resolved</option>
+              </select>
+              <select id="f-priority" onchange="renderInbox()" class="text-xs rounded-lg border bg-slate-50 px-2 py-1.5">
+                <option value="all">All priority</option>
+                <option>Urgent</option><option>High</option><option>Normal</option>
+              </select>
+              <select id="f-channel" onchange="renderInbox()" class="text-xs rounded-lg border bg-slate-50 px-2 py-1.5">
+                <option value="all">All channels</option>
+                <option>App</option><option>WhatsApp</option><option>Phone</option><option>Email</option>
+              </select>
+            </div>
+            <div id="ticket-list" class="flex-1 overflow-y-auto no-scrollbar divide-y"></div>
+          </div>
+          <!-- Detail -->
+          <div class="xl:col-span-3 bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col max-h-[75vh] overflow-hidden">
+            <div id="detail-empty" class="flex-1 flex items-center justify-center text-sm text-slate-400 p-6">Select a ticket</div>
+            <div id="detail-panel" class="hidden flex-1 flex flex-col min-h-0">
+              <div class="shrink-0 border-b px-4 py-3">
+                <div class="flex flex-wrap justify-between gap-2">
+                  <div>
+                    <div class="font-semibold" id="d-title">—</div>
+                    <div class="text-xs text-slate-500 mt-0.5" id="d-sub">—</div>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5 items-start" id="d-badges"></div>
+                </div>
+              </div>
+              <div id="d-timeline" class="shrink-0 px-4 py-2 border-b flex flex-wrap gap-1.5 text-[11px] bg-slate-50"></div>
+              <div id="d-notes" class="flex-1 overflow-y-auto p-3 space-y-2 no-scrollbar bg-slate-50/50"></div>
+              <div class="shrink-0 border-t p-3 space-y-2">
+                <div class="flex flex-wrap gap-2">
+                  <button onclick="crmAct('refund')" class="px-2.5 py-1.5 text-xs rounded-lg bg-violet-50 text-violet-800">Refund</button>
+                  <button onclick="crmAct('wallet')" class="px-2.5 py-1.5 text-xs rounded-lg bg-sky-50 text-sky-800">Wallet credit</button>
+                  <button onclick="crmAct('escalate')" class="px-2.5 py-1.5 text-xs rounded-lg bg-amber-50 text-amber-800">Escalate</button>
+                  <button onclick="crmAct('resolve')" class="px-2.5 py-1.5 text-xs rounded-lg bg-emerald-600 text-white">Resolve</button>
+                </div>
+                <div class="flex gap-2">
+                  <input id="note-input" type="text" placeholder="Add internal note or reply…"
+                    class="flex-1 text-sm rounded-lg border px-3 py-2 bg-white" onkeydown="if(event.key==='Enter')addNote()"/>
+                  <button onclick="addNote()" class="px-3 py-2 text-sm rounded-lg bg-brand-600 text-white">Add</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CUSTOMERS -->
+      <section id="view-customers" class="view hidden fade-in space-y-4">
+        <div><h2 class="text-lg font-bold">Customers</h2><p class="text-xs text-slate-500">Profiles · order history · tickets</p></div>
+        <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
+          <div class="p-3 border-b">
+            <input id="cust-q" type="search" placeholder="Search name / phone / email…" class="w-full max-w-xs text-sm rounded-lg border bg-slate-50 px-3 py-2" oninput="renderCustomers()"/>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm min-w-[640px]">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr>
+                <th class="px-3 py-2.5 text-left">Name</th><th class="px-3 py-2.5 text-left">Phone</th><th class="px-3 py-2.5 text-left">Email</th>
+                <th class="px-3 py-2.5 text-left">Orders</th><th class="px-3 py-2.5 text-left">Open tickets</th><th class="px-3 py-2.5 text-right">Action</th>
+              </tr></thead>
+              <tbody id="cust-tbody" class="divide-y"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- PARTNERS -->
+      <section id="view-partners" class="view hidden fade-in space-y-4">
+        <div><h2 class="text-lg font-bold">Partners (Restaurants / Riders)</h2><p class="text-xs text-slate-500">Merchant & rider support contacts</p></div>
+        <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
+          <div class="p-3 border-b flex gap-2">
+            <select id="part-type" onchange="renderPartners()" class="text-sm rounded-lg border bg-slate-50 px-3 py-2">
+              <option value="all">All</option><option>Kitchen</option><option>Rider</option>
+            </select>
+            <input id="part-q" type="search" placeholder="Search…" class="flex-1 max-w-xs text-sm rounded-lg border bg-slate-50 px-3 py-2" oninput="renderPartners()"/>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm min-w-[600px]">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr>
+                <th class="px-3 py-2.5 text-left">Name</th><th class="px-3 py-2.5 text-left">Type</th><th class="px-3 py-2.5 text-left">Zone</th>
+                <th class="px-3 py-2.5 text-left">Contact</th><th class="px-3 py-2.5 text-left">Open issues</th><th class="px-3 py-2.5 text-right">Action</th>
+              </tr></thead>
+              <tbody id="part-tbody" class="divide-y"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- KB -->
+      <section id="view-kb" class="view hidden fade-in space-y-4">
+        <div><h2 class="text-lg font-bold">Knowledge Base</h2><p class="text-xs text-slate-500">Macros · policies · scripts</p></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="kb-grid"></div>
+      </section>
+
+      <!-- REPORTS -->
+      <section id="view-reports" class="view hidden fade-in space-y-4">
+        <div><h2 class="text-lg font-bold">Support Reports</h2><p class="text-xs text-slate-500">Volume · SLA · CSAT snapshot</p></div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="report-kpis"></div>
+        <div class="bg-white rounded-xl border p-4 shadow-sm">
+          <h3 class="font-semibold text-sm mb-3">Tickets by type (mock)</h3>
+          <div id="report-bars" class="space-y-2"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t bottom-nav flex justify-around py-1.5">
+    <button onclick="go('inbox')" data-bnav="inbox" class="bnav flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] text-brand-600 font-semibold">📥 Inbox</button>
+    <button onclick="go('customers')" data-bnav="customers" class="bnav flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] text-slate-500">👤 Cust</button>
+    <button onclick="go('partners')" data-bnav="partners" class="bnav flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] text-slate-500">🏪 Part</button>
+    <button onclick="go('kb')" data-bnav="kb" class="bnav flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] text-slate-500">📚 KB</button>
+    <button onclick="go('reports')" data-bnav="reports" class="bnav flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] text-slate-500">📊 Stats</button>
+  </nav>
+
+  <!-- NEW TICKET MODAL -->
+  <div id="modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-black/40 p-4" onclick="if(event.target===this)closeModal()">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-5 fade-in">
+      <h3 class="font-semibold mb-3">New ticket</h3>
+      <div class="space-y-3 text-sm">
+        <input id="nt-order" placeholder="Order ID (optional)" class="w-full rounded-lg border px-3 py-2 bg-slate-50"/>
+        <input id="nt-customer" placeholder="Customer name" class="w-full rounded-lg border px-3 py-2 bg-slate-50"/>
+        <input id="nt-phone" placeholder="Phone" class="w-full rounded-lg border px-3 py-2 bg-slate-50"/>
+        <select id="nt-type" class="w-full rounded-lg border px-3 py-2 bg-slate-50">
+          <option>Late Order</option><option>Missing/Wrong Item</option><option>Rider Issue</option><option>Payment/Refund</option><option>Partner Issue</option>
+        </select>
+        <select id="nt-priority" class="w-full rounded-lg border px-3 py-2 bg-slate-50">
+          <option>Normal</option><option>High</option><option>Urgent</option>
+        </select>
+        <textarea id="nt-desc" rows="2" placeholder="Description…" class="w-full rounded-lg border px-3 py-2 bg-slate-50"></textarea>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button onclick="closeModal()" class="px-3 py-2 text-sm rounded-lg bg-slate-100">Cancel</button>
+        <button onclick="createTicket()" class="px-3 py-2 text-sm rounded-lg bg-brand-600 text-white">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== FIREBASE + APP ========== -->
+  <script type="module">
+    /* =========================================================
+       FIREBASE v10+ modular (CDN) — exact Ordertho config
+       ========================================================= */
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import { getAnalytics, isSupported as analyticsSupported } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js';
+    import { getAuth, onAuthStateChanged, signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+    import {
+      getFirestore, collection, onSnapshot, doc, setDoc, updateDoc,
+      serverTimestamp, query, orderBy, limit
+    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAziygmx13jI64yhDNwCoZ-NH1syFkaU2o",
+      authDomain: "ordertho-b60f5.firebaseapp.com",
+      projectId: "ordertho-b60f5",
+      storageBucket: "ordertho-b60f5.firebasestorage.app",
+      messagingSenderId: "452885175704",
+      appId: "1:452885175704:web:120e02b8804ba286f05fed",
+      measurementId: "G-ZJY6GYM9QE"
+    };
+
+    let app, auth, db, analytics = null;
+    let useLive = false;
+
+    try {
+      app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+      analyticsSupported().then(ok => { if (ok) analytics = getAnalytics(app); }).catch(() => {});
+      document.getElementById('fb-status').textContent = 'Firebase OK';
+      document.getElementById('live-dot').className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+      document.getElementById('live-label').textContent = 'Firebase ready';
+      console.log('[CRM] Firebase initialized', firebaseConfig.projectId);
+
+      onAuthStateChanged(auth, (user) => {
+        const el = document.getElementById('auth-user');
+        if (user) {
+          el.textContent = user.isAnonymous ? 'Anon · ' + user.uid.slice(0, 8) : (user.email || user.uid);
+          useLive = true;
+        } else {
+          el.textContent = 'Guest · mock mode';
+          // Optional silent anon for rules that allow it
+          signInAnonymously(auth).catch(err => {
+            console.warn('[CRM] Anon sign-in skipped:', err.code || err.message);
+            useLive = false;
+          });
+        }
+      });
+
+      // Live tickets listener (falls back to mock if empty / permission denied)
+      try {
+        const q = query(collection(db, 'supportTickets'), orderBy('updatedAt', 'desc'), limit(50));
+        onSnapshot(q, (snap) => {
+          if (snap.empty) {
+            console.log('[CRM] supportTickets empty → mock data');
+            return;
+          }
+          const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          if (rows.length) {
+            window.__crmReplaceTickets(rows);
+            console.log('[CRM] Live tickets:', rows.length);
+          }
+        }, (err) => {
+          console.warn('[CRM] tickets listener:', err.code || err.message, '→ mock');
+        });
+      } catch (e) {
+        console.warn('[CRM] listener setup failed → mock', e);
+      }
+    } catch (err) {
+      console.error('[CRM] Firebase init error:', err);
+      document.getElementById('fb-status').textContent = 'Firebase error';
+      document.getElementById('live-label').textContent = 'Mock only';
+      document.getElementById('live-dot').className = 'w-2 h-2 rounded-full bg-amber-400';
+    }
+
+    // Expose write helpers for UI actions
+    window.__crmFirebase = {
+      async saveTicket(ticket) {
+        if (!db || !useLive) return { ok: false, mode: 'mock' };
+        try {
+          const id = ticket.id || ('T-' + Date.now());
+          await setDoc(doc(db, 'supportTickets', id), {
+            ...ticket,
+            id,
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+          return { ok: true, mode: 'live', id };
+        } catch (err) {
+          console.error('[CRM] saveTicket', err);
+          return { ok: false, error: err.message, mode: 'live' };
+        }
+      },
+      async updateTicket(id, patch) {
+        if (!db || !useLive) return { ok: false, mode: 'mock' };
+        try {
+          await updateDoc(doc(db, 'supportTickets', id), { ...patch, updatedAt: serverTimestamp() });
+          return { ok: true, mode: 'live' };
+        } catch (err) {
+          console.error('[CRM] updateTicket', err);
+          return { ok: false, error: err.message, mode: 'live' };
+        }
+      }
+    };
+  </script>
+
+  <script>
+  /* ========== MOCK DATA (fallback) ========== */
+  let tickets = [
+    { id: 'T-2001', orderId: 'ORD-2041', customer: 'Sneha Iyer', phone: '98xxx 61001', email: 'sneha@mail.com', type: 'Late Order', priority: 'Urgent', status: 'Open', channel: 'App',
+      notes: [{ who: 'System', text: 'SLA warning', t: '14:05' }, { who: 'Agent', text: 'Checking rider location', t: '14:06' }] },
+    { id: 'T-2002', orderId: 'ORD-2038', customer: 'Priya Patel', phone: '98xxx 20380', email: 'priya@mail.com', type: 'Missing/Wrong Item', priority: 'High', status: 'Open', channel: 'WhatsApp',
+      notes: [{ who: 'Customer', text: 'Fries missing', t: '13:40' }] },
+    { id: 'T-2003', orderId: 'ORD-2042', customer: 'Aarav S', phone: '98xxx 20420', email: '', type: 'Rider Issue', priority: 'High', status: 'Pending', channel: 'Phone',
+      notes: [{ who: 'System', text: 'No rider 12m', t: '13:55' }] },
+    { id: 'T-2004', orderId: 'ORD-2049', customer: 'Rahul V', phone: '98xxx 20490', email: 'rahul@mail.com', type: 'Payment/Refund', priority: 'Normal', status: 'Open', channel: 'Email',
+      notes: [{ who: 'Customer', text: 'Refund not received', t: '12:30' }] },
+    { id: 'T-2005', orderId: 'ORD-2035', customer: 'Ananya D', phone: '98xxx 20350', email: '', type: 'Missing/Wrong Item', priority: 'Normal', status: 'Resolved', channel: 'App',
+      notes: [{ who: 'Agent', text: 'Wallet credit ₹100', t: '11:15' }] },
+    { id: 'T-2006', orderId: '', customer: 'Spice Route', phone: '80xxx 111', email: 'kitchen@spice.com', type: 'Partner Issue', priority: 'High', status: 'Open', channel: 'Phone',
+      notes: [{ who: 'Partner', text: 'Payout delayed this week', t: '10:00' }] },
+  ];
+
+  const customers = [
+    { name: 'Sneha Iyer', phone: '98xxx 61001', email: 'sneha@mail.com', orders: 24, openTickets: 1 },
+    { name: 'Priya Patel', phone: '98xxx 20380', email: 'priya@mail.com', orders: 11, openTickets: 1 },
+    { name: 'Aarav S', phone: '98xxx 20420', email: '—', orders: 5, openTickets: 1 },
+    { name: 'Rahul V', phone: '98xxx 20490', email: 'rahul@mail.com', orders: 18, openTickets: 1 },
+    { name: 'Ananya D', phone: '98xxx 20350', email: '—', orders: 32, openTickets: 0 },
+  ];
+
+  const partners = [
+    { name: 'Spice Route', type: 'Kitchen', zone: 'North', contact: '80xxx 111', openIssues: 1 },
+    { name: 'Burger Hub', type: 'Kitchen', zone: 'East', contact: '80xxx 222', openIssues: 0 },
+    { name: 'Ravi Kumar', type: 'Rider', zone: 'South', contact: '98765 43210', openIssues: 0 },
+    { name: 'Suresh N', type: 'Rider', zone: 'East', contact: '91234 56789', openIssues: 1 },
+  ];
+
+  const kb = [
+    { title: 'Late delivery script', body: 'Apologize, share ETA, offer ₹50–100 wallet if >20m past SLA.' },
+    { title: 'Missing item policy', body: 'Refund item value or re-deliver if kitchen confirms stock within 15m.' },
+    { title: 'Rider no-show', body: 'Reassign via Fleet Dispatch; notify customer; log incident.' },
+    { title: 'Refund SLA', body: 'Full refund within 24h for cancelled undelivered orders.' },
+  ];
+
+  let selectedId = null;
+
+  window.__crmReplaceTickets = function(rows) {
+    // Normalize live docs into local shape
+    tickets = rows.map(r => ({
+      id: r.id,
+      orderId: r.orderId || '',
+      customer: r.customer || r.customerName || '—',
+      phone: r.phone || '',
+      email: r.email || '',
+      type: r.type || 'General',
+      priority: r.priority || 'Normal',
+      status: r.status || 'Open',
+      channel: r.channel || 'App',
+      notes: r.notes || []
+    }));
+    renderInbox();
+    if (selectedId) selectTicket(selectedId);
+  };
+
+  function toast(msg, type = 'ok') {
+    const box = document.getElementById('toast-box');
+    const el = document.createElement('div');
+    el.className = 'toast toast-' + (type === 'err' ? 'err' : type === 'info' ? 'info' : 'ok');
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 200); }, 2800);
+  }
+
+  function pill(s) {
+    const m = {
+      Open: 'bg-rose-50 text-rose-700', Pending: 'bg-amber-50 text-amber-700', Resolved: 'bg-emerald-50 text-emerald-700',
+      Urgent: 'bg-rose-50 text-rose-700', High: 'bg-amber-50 text-amber-800', Normal: 'bg-slate-100 text-slate-600'
+    };
+    return `<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium ${m[s] || 'bg-slate-50'}">${s}</span>`;
+  }
+
+  function openSidebar() { document.getElementById('sidebar').classList.remove('-translate-x-full'); document.getElementById('overlay').classList.remove('hidden'); }
+  function closeSidebar() { document.getElementById('sidebar').classList.add('-translate-x-full'); document.getElementById('overlay').classList.add('hidden'); }
+
+  function go(id) {
+    document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+    document.getElementById('view-' + id)?.classList.remove('hidden');
+    document.querySelectorAll('.nav-item').forEach(b => { b.classList.remove('bg-brand-600', 'text-white'); b.classList.add('text-slate-300'); });
+    const n = document.querySelector(`[data-nav="${id}"]`);
+    if (n) { n.classList.add('bg-brand-600', 'text-white'); n.classList.remove('text-slate-300'); }
+    document.querySelectorAll('.bnav').forEach(b => { b.classList.remove('text-brand-600', 'font-semibold'); b.classList.add('text-slate-500'); });
+    const bn = document.querySelector(`[data-bnav="${id}"]`);
+    if (bn) { bn.classList.add('text-brand-600', 'font-semibold'); bn.classList.remove('text-slate-500'); }
+    if (window.innerWidth < 1024) closeSidebar();
+  }
+
+  function renderInbox() {
+    const st = document.getElementById('f-status').value;
+    const pri = document.getElementById('f-priority').value;
+    const ch = document.getElementById('f-channel').value;
+    let list = tickets.filter(t => {
+      if (st === 'open' && t.status === 'Resolved') return false;
+      if (st !== 'open' && st !== 'all' && t.status !== st) return false;
+      if (pri !== 'all' && t.priority !== pri) return false;
+      if (ch !== 'all' && t.channel !== ch) return false;
+      return true;
+    });
+    list.sort((a, b) => ({ Urgent: 0, High: 1, Normal: 2 }[a.priority] - ({ Urgent: 0, High: 1, Normal: 2 }[b.priority]));
+    const openN = tickets.filter(t => t.status !== 'Resolved').length;
+    const badge = document.getElementById('badge-open');
+    if (openN) { badge.textContent = openN; badge.classList.remove('hidden'); } else badge.classList.add('hidden');
+
+    document.getElementById('ticket-list').innerHTML = list.map(t => `
+      <button onclick="selectTicket('${t.id}')" class="w-full text-left px-3 py-3 hover:bg-slate-50 ${selectedId === t.id ? 'ticket-active' : ''}">
+        <div class="flex justify-between gap-2">
+          <span class="font-medium text-sm">${t.id}${t.orderId ? ' · ' + t.orderId : ''}</span>
+          ${pill(t.priority)}
+        </div>
+        <div class="text-xs text-slate-500 mt-0.5">${t.type} · ${t.customer}</div>
+        <div class="flex justify-between mt-1 text-[11px] text-slate-400">
+          <span>${t.channel}</span>${pill(t.status)}
+        </div>
+      </button>`).join('') || '<div class="p-8 text-center text-sm text-slate-400">No tickets</div>';
+  }
+
+  function selectTicket(id) {
+    selectedId = id;
+    renderInbox();
+    const t = tickets.find(x => x.id === id);
+    if (!t) return;
+    document.getElementById('detail-empty').classList.add('hidden');
+    const panel = document.getElementById('detail-panel');
+    panel.classList.remove('hidden');
+    panel.classList.add('flex');
+    document.getElementById('d-title').textContent = t.id + (t.orderId ? ' · ' + t.orderId : '');
+    document.getElementById('d-sub').textContent = `${t.customer} · ${t.phone || '—'} · ${t.email || '—'}`;
+    document.getElementById('d-badges').innerHTML = pill(t.status) + pill(t.priority) + `<span class="text-xs text-slate-500 px-2 py-0.5">${t.channel}</span>`;
+    document.getElementById('d-timeline').innerHTML = `<span class="px-2 py-1 rounded-md bg-slate-200">${t.type}</span>`;
+    document.getElementById('d-notes').innerHTML = (t.notes || []).map(n => `
+      <div class="flex ${n.who === 'Agent' ? 'justify-end' : ''}">
+        <div class="max-w-[90%] rounded-xl px-3 py-2 text-sm ${n.who === 'Agent' ? 'bg-brand-600 text-white' : 'bg-white border'}">
+          <div class="text-[10px] opacity-70 mb-0.5">${n.who} · ${n.t}</div>${n.text}
+        </div>
+      </div>`).join('') || '<p class="text-sm text-slate-400 text-center py-6">No notes yet</p>';
+  }
+
+  function addNote() {
+    const t = tickets.find(x => x.id === selectedId);
+    if (!t) return;
+    const input = document.getElementById('note-input');
+    const text = (input.value || '').trim();
+    if (!text) return;
+    const now = new Date();
+    const note = { who: 'Agent', text, t: now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0') };
+    t.notes = t.notes || [];
+    t.notes.push(note);
+    input.value = '';
+    selectTicket(t.id);
+    toast('Note added');
+    if (window.__crmFirebase) window.__crmFirebase.updateTicket(t.id, { notes: t.notes });
+  }
+
+  async function crmAct(type) {
+    const t = tickets.find(x => x.id === selectedId);
+    if (!t) { toast('Select a ticket', 'err'); return; }
+    const now = new Date();
+    const ts = now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0');
+    if (type === 'refund') { t.notes.push({ who: 'System', text: 'Refund initiated', t: ts }); toast('Refund initiated'); }
+    else if (type === 'wallet') { t.notes.push({ who: 'System', text: 'Wallet credit sent', t: ts }); toast('Wallet credit sent'); }
+    else if (type === 'escalate') { t.priority = 'Urgent'; t.notes.push({ who: 'System', text: 'Escalated to Area Manager', t: ts }); toast('Escalated', 'info'); }
+    else if (type === 'resolve') { t.status = 'Resolved'; t.notes.push({ who: 'System', text: 'Marked resolved', t: ts }); toast(t.id + ' resolved'); }
+    selectTicket(t.id);
+    renderInbox();
+    if (window.__crmFirebase) {
+      const res = await window.__crmFirebase.updateTicket(t.id, { status: t.status, priority: t.priority, notes: t.notes });
+      if (res && res.ok) console.log('[CRM] synced', t.id);
+    }
+  }
+
+  function openNewTicket() { document.getElementById('modal').classList.remove('hidden'); document.getElementById('modal').classList.add('flex'); }
+  function closeModal() { document.getElementById('modal').classList.add('hidden'); document.getElementById('modal').classList.remove('flex'); }
+
+  async function createTicket() {
+    const id = 'T-' + (2000 + tickets.length + 1);
+    const t = {
+      id,
+      orderId: document.getElementById('nt-order').value.trim(),
+      customer: document.getElementById('nt-customer').value.trim() || 'Unknown',
+      phone: document.getElementById('nt-phone').value.trim(),
+      email: '',
+      type: document.getElementById('nt-type').value,
+      priority: document.getElementById('nt-priority').value,
+      status: 'Open',
+      channel: 'App',
+      notes: [{ who: 'Agent', text: document.getElementById('nt-desc').value.trim() || 'Ticket created', t: 'now' }]
+    };
+    tickets.unshift(t);
+    closeModal();
+    renderInbox();
+    selectTicket(id);
+    toast('Ticket ' + id + ' created');
+    if (window.__crmFirebase) {
+      const res = await window.__crmFirebase.saveTicket(t);
+      if (res.ok) toast('Synced to Firestore', 'info');
+      else if (res.error) console.warn('[CRM] save failed, kept local', res.error);
+    }
+  }
+
+  function renderCustomers() {
+    const q = (document.getElementById('cust-q')?.value || '').toLowerCase();
+    let list = customers;
+    if (q) list = list.filter(c => Object.values(c).join(' ').toLowerCase().includes(q));
+    document.getElementById('cust-tbody').innerHTML = list.map(c => `
+      <tr class="hover:bg-slate-50/80">
+        <td class="px-3 py-2.5 font-medium">${c.name}</td>
+        <td class="px-3 py-2.5 tabular">${c.phone}</td>
+        <td class="px-3 py-2.5">${c.email}</td>
+        <td class="px-3 py-2.5 tabular">${c.orders}</td>
+        <td class="px-3 py-2.5 tabular">${c.openTickets}</td>
+        <td class="px-3 py-2.5 text-right"><button onclick="go('inbox');toast('Filter tickets for ${c.name}','info')" class="px-2 py-1 text-xs rounded-md bg-slate-100">Tickets</button></td>
+      </tr>`).join('');
+  }
+
+  function renderPartners() {
+    const typ = document.getElementById('part-type')?.value || 'all';
+    const q = (document.getElementById('part-q')?.value || '').toLowerCase();
+    let list = partners;
+    if (typ !== 'all') list = list.filter(p => p.type === typ);
+    if (q) list = list.filter(p => Object.values(p).join(' ').toLowerCase().includes(q));
+    document.getElementById('part-tbody').innerHTML = list.map(p => `
+      <tr class="hover:bg-slate-50/80">
+        <td class="px-3 py-2.5 font-medium">${p.name}</td>
+        <td class="px-3 py-2.5">${p.type}</td>
+        <td class="px-3 py-2.5">${p.zone}</td>
+        <td class="px-3 py-2.5 tabular">${p.contact}</td>
+        <td class="px-3 py-2.5 tabular">${p.openIssues}</td>
+        <td class="px-3 py-2.5 text-right"><button onclick="toast('Open thread · ${p.name}','info')" class="px-2 py-1 text-xs rounded-md bg-slate-100">Contact</button></td>
+      </tr>`).join('');
+  }
+
+  function renderKb() {
+    document.getElementById('kb-grid').innerHTML = kb.map(k => `
+      <div class="bg-white rounded-xl border p-4 shadow-sm">
+        <h3 class="font-semibold text-sm">${k.title}</h3>
+        <p class="text-sm text-slate-600 mt-2">${k.body}</p>
+        <button onclick="navigator.clipboard.writeText('${k.body.replace(/'/g, "\\'")}');toast('Copied')" class="mt-3 text-xs text-brand-600 font-medium">Copy script</button>
+      </div>`).join('');
+  }
+
+  function renderReports() {
+    const open = tickets.filter(t => t.status !== 'Resolved').length;
+    const urgent = tickets.filter(t => t.priority === 'Urgent').length;
+    document.getElementById('report-kpis').innerHTML = [
+      { l: 'Open tickets', v: open },
+      { l: 'Urgent', v: urgent },
+      { l: 'Resolved (mock)', v: tickets.filter(t => t.status === 'Resolved').length },
+      { l: 'CSAT (mock)', v: '4.6' }
+    ].map(c => `<div class="bg-white rounded-xl border p-3.5 shadow-sm"><p class="text-[10px] font-semibold text-slate-500 uppercase">${c.l}</p><p class="text-xl font-bold tabular mt-0.5">${c.v}</p></div>`).join('');
+
+    const types = {};
+    tickets.forEach(t => { types[t.type] = (types[t.type] || 0) + 1; });
+    const max = Math.max(...Object.values(types), 1);
+    document.getElementById('report-bars').innerHTML = Object.entries(types).map(([k, v]) => `
+      <div>
+        <div class="flex justify-between text-xs mb-0.5"><span>${k}</span><span class="tabular">${v}</span></div>
+        <div class="h-2 bg-slate-100 rounded-full"><div class="h-full rounded-full bg-brand-500" style="width:${(v / max) * 100}%"></div></div>
+      </div>`).join('');
+  }
+
+  function onSearch(q) {
+    q = (q || '').trim().toLowerCase();
+    if (q.length < 2) return;
+    go('inbox');
+    // simple highlight via filter: match in list render is enough if we set a temp filter — for now jump inbox
+    const hit = tickets.find(t => (t.id + t.orderId + t.phone + t.customer).toLowerCase().includes(q));
+    if (hit) selectTicket(hit.id);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    renderInbox();
+    renderCustomers();
+    renderPartners();
+    renderKb();
+    renderReports();
+  });
+  </script>
+</body>
+</html>

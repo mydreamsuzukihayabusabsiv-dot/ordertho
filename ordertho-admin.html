@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Ordertho · Super Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config={darkMode:'class',theme:{extend:{colors:{brand:{500:'#0ea5e9',600:'#0284c7',700:'#0369a1'}}}}}</script>
+  <style>
+    html{-webkit-tap-highlight-color:transparent}
+    .fade-in{animation:fadeIn .2s ease}@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+    .no-scrollbar::-webkit-scrollbar{display:none}.no-scrollbar{-ms-overflow-style:none;scrollbar-width:none}
+    .tabular{font-variant-numeric:tabular-nums}
+    .bottom-nav{padding-bottom:env(safe-area-inset-bottom,0)}
+    #toast-box{position:fixed;bottom:5.5rem;left:50%;transform:translateX(-50%);z-index:90;width:min(92vw,22rem);display:flex;flex-direction:column;gap:.4rem;pointer-events:none}
+    @media(min-width:1024px){#toast-box{bottom:1.5rem}}
+    .toast{pointer-events:auto;padding:.7rem 1rem;border-radius:.75rem;font-size:.85rem;font-weight:500;box-shadow:0 8px 24px -6px rgb(0 0 0/.18);animation:fadeIn .2s}
+    .toast-ok{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+    .toast-err{background:#fff1f2;color:#be123c;border:1px solid #fecdd3}
+    .toast-info{background:#f0f9ff;color:#0369a1;border:1px solid #bae6fd}
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased">
+  <div id="toast-box"></div>
+  <div id="overlay" class="fixed inset-0 bg-black/40 z-40 hidden lg:hidden" onclick="closeSidebar()"></div>
+
+  <aside id="sidebar" class="fixed top-0 left-0 z-50 h-full w-64 bg-slate-900 text-white -translate-x-full lg:translate-x-0 transition-transform flex flex-col">
+    <div class="flex items-center gap-3 px-4 py-4 border-b border-slate-700">
+      <div class="w-9 h-9 rounded-lg bg-brand-500 flex items-center justify-center font-bold">O</div>
+      <div><div class="font-semibold text-sm">Ordertho</div><div class="text-[11px] text-slate-400">Super Admin · Finance</div></div>
+      <button onclick="closeSidebar()" class="ml-auto lg:hidden">✕</button>
+    </div>
+    <nav class="flex-1 overflow-y-auto no-scrollbar py-3 px-2 space-y-0.5">
+      <button data-nav="overview" onclick="go('overview')" class="nav-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium bg-brand-600 text-white">📊 Executive Overview</button>
+      <button data-nav="cities" onclick="go('cities')" class="nav-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800">🏙 Cities & Zones</button>
+      <button data-nav="merchants" onclick="go('merchants')" class="nav-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800">🏪 Merchant Onboarding</button>
+      <button data-nav="finance" onclick="go('finance')" class="nav-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800">💰 Finance & Settlements</button>
+      <button data-nav="settings" onclick="go('settings')" class="nav-item w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800">⚙️ Promo & Settings</button>
+    </nav>
+    <div class="px-4 py-3 border-t border-slate-700 text-[11px] text-slate-500 flex justify-between"><span>v1.0 · Firebase-ready</span><button onclick="document.documentElement.classList.toggle('dark')">◐</button></div>
+  </aside>
+
+  <div class="lg:ml-64 min-h-screen flex flex-col pb-16 lg:pb-0">
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-3 sm:px-5 py-2.5 flex items-center gap-2">
+      <button onclick="openSidebar()" class="lg:hidden p-2">☰</button>
+      <h1 class="text-sm font-semibold hidden sm:block">Platform Control</h1>
+      <div class="flex-1"></div>
+      <input type="search" placeholder="Search…" class="w-40 sm:w-56 text-sm rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5" oninput="toast('Search: '+this.value,'info')"/>
+    </header>
+
+    <main class="flex-1 p-3 sm:p-5 space-y-4">
+      <!-- OVERVIEW -->
+      <section id="view-overview" class="view fade-in space-y-4">
+        <div><h2 class="text-lg font-bold">Executive Overview</h2><p class="text-xs text-slate-500">Platform GMV · revenue · cities</p></div>
+        <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3" id="exec-kpis"></div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <h3 class="font-semibold text-sm mb-3">Revenue vs Payouts (₹ L · last 7 days)</h3>
+          <div id="trend-bars" class="flex items-end gap-2 h-32"></div>
+          <div class="flex gap-4 mt-2 text-xs text-slate-500"><span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-brand-500"></span> Revenue</span><span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-amber-400"></span> Payouts</span></div>
+        </div>
+      </section>
+
+      <!-- CITIES -->
+      <section id="view-cities" class="view hidden fade-in space-y-4">
+        <div class="flex justify-between items-center flex-wrap gap-2">
+          <div><h2 class="text-lg font-bold">Cities & Zones</h2><p class="text-xs text-slate-500">Managers · fees · surge</p></div>
+          <button onclick="toast('Create city modal (wire form)','info')" class="px-3 py-2 text-sm rounded-lg bg-brand-600 text-white">+ Add City</button>
+        </div>
+        <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
+          <div class="overflow-x-auto"><table class="w-full text-sm min-w-[700px]"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr>
+            <th class="px-3 py-2.5 text-left">City / Zone</th><th class="px-3 py-2.5 text-left">Manager</th><th class="px-3 py-2.5 text-left">Base fee</th><th class="px-3 py-2.5 text-left">Surge ×</th><th class="px-3 py-2.5 text-left">Min order</th><th class="px-3 py-2.5 text-left">Status</th><th class="px-3 py-2.5 text-right">Actions</th>
+          </tr></thead><tbody id="cities-tbody" class="divide-y"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- MERCHANTS ONBOARD -->
+      <section id="view-merchants" class="view hidden fade-in space-y-4">
+        <div><h2 class="text-lg font-bold">Merchant & Kitchen Onboarding</h2><p class="text-xs text-slate-500">Approve · commission · FSSAI/GST</p></div>
+        <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
+          <div class="p-3 border-b flex gap-2"><select id="merch-filter" onchange="renderMerchants()" class="text-sm rounded-lg border bg-slate-50 px-3 py-2"><option value="all">All</option><option>Pending</option><option>Active</option><option>Suspended</option></select></div>
+          <div class="overflow-x-auto"><table class="w-full text-sm min-w-[700px]"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr>
+            <th class="px-3 py-2.5 text-left">Name</th><th class="px-3 py-2.5 text-left">City</th><th class="px-3 py-2.5 text-left">Commission %</th><th class="px-3 py-2.5 text-left">FSSAI</th><th class="px-3 py-2.5 text-left">GST</th><th class="px-3 py-2.5 text-left">Status</th><th class="px-3 py-2.5 text-right">Actions</th>
+          </tr></thead><tbody id="merch-tbody" class="divide-y"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- FINANCE -->
+      <section id="view-finance" class="view hidden fade-in space-y-4">
+        <div><h2 class="text-lg font-bold">Finance, Settlements & Payouts</h2><p class="text-xs text-slate-500">Merchant ledger · rider batches</p></div>
+        <div class="flex gap-2">
+          <button id="fin-tab-m" onclick="finTab('m')" class="px-4 py-2 text-sm rounded-lg bg-brand-600 text-white">Merchant settlements</button>
+          <button id="fin-tab-r" onclick="finTab('r')" class="px-4 py-2 text-sm rounded-lg bg-slate-100">Rider payouts</button>
+        </div>
+        <div id="fin-m" class="bg-white rounded-xl border shadow-sm overflow-hidden">
+          <div class="overflow-x-auto"><table class="w-full text-sm min-w-[720px]"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr>
+            <th class="px-3 py-2.5 text-left">Merchant</th><th class="px-3 py-2.5 text-left">Gross</th><th class="px-3 py-2.5 text-left">Commission</th><th class="px-3 py-2.5 text-left">Tax</th><th class="px-3 py-2.5 text-left">Net payable</th><th class="px-3 py-2.5 text-left">Status</th><th class="px-3 py-2.5 text-right">Action</th>
+          </tr></thead><tbody id="settle-tbody" class="divide-y"></tbody></table></div>
+        </div>
+        <div id="fin-r" class="hidden bg-white rounded-xl border shadow-sm overflow-hidden">
+          <div class="overflow-x-auto"><table class="w-full text-sm min-w-[640px]"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr>
+            <th class="px-3 py-2.5 text-left">Rider</th><th class="px-3 py-2.5 text-left">Base</th><th class="px-3 py-2.5 text-left">Surge</th><th class="px-3 py-2.5 text-left">Tips</th><th class="px-3 py-2.5 text-left">Total</th><th class="px-3 py-2.5 text-left">Batch</th><th class="px-3 py-2.5 text-right">Action</th>
+          </tr></thead><tbody id="payout-tbody" class="divide-y"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="view-settings" class="view hidden fade-in space-y-4">
+        <div><h2 class="text-lg font-bold">Promo Codes, Surge & Settings</h2><p class="text-xs text-slate-500">Coupons · SLA · banners</p></div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white rounded-xl border p-4 shadow-sm">
+            <h3 class="font-semibold text-sm mb-3">Create promo</h3>
+            <div class="space-y-3">
+              <input id="promo-code" placeholder="Code e.g. SAVE50" class="w-full text-sm rounded-lg border px-3 py-2 bg-slate-50"/>
+              <input id="promo-val" type="number" placeholder="Discount % or ₹" class="w-full text-sm rounded-lg border px-3 py-2 bg-slate-50"/>
+              <button onclick="addPromo()" class="px-4 py-2 text-sm rounded-lg bg-brand-600 text-white">Add coupon</button>
+            </div>
+            <ul id="promo-list" class="mt-4 space-y-2 text-sm"></ul>
+          </div>
+          <div class="bg-white rounded-xl border p-4 shadow-sm space-y-4">
+            <h3 class="font-semibold text-sm">Platform settings</h3>
+            <label class="flex justify-between text-sm"><span>SLA threshold (mins)</span><input type="number" value="45" class="w-20 text-sm rounded border px-2 py-1 bg-slate-50"/></label>
+            <label class="flex justify-between text-sm"><span>Free delivery above ₹</span><input type="number" value="299" class="w-24 text-sm rounded border px-2 py-1 bg-slate-50"/></label>
+            <label class="flex justify-between text-sm items-center"><span>Maintenance mode</span><input type="checkbox" class="rounded text-brand-600"/></label>
+            <label class="block text-sm">Announcement banner<textarea class="w-full mt-1 text-sm rounded border px-3 py-2 bg-slate-50" rows="2" placeholder="Optional banner text…"></textarea></label>
+            <button onclick="toast('Settings saved (mock)')" class="px-4 py-2 text-sm rounded-lg bg-slate-900 text-white">Save</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t bottom-nav flex justify-around py-1.5">
+    <button onclick="go('overview')" class="bnav text-[10px] text-brand-600 font-semibold flex flex-col items-center px-2 py-1">📊 Home</button>
+    <button onclick="go('cities')" class="bnav text-[10px] text-slate-500 flex flex-col items-center px-2 py-1">🏙 Cities</button>
+    <button onclick="go('merchants')" class="bnav text-[10px] text-slate-500 flex flex-col items-center px-2 py-1">🏪 Merch</button>
+    <button onclick="go('finance')" class="bnav text-[10px] text-slate-500 flex flex-col items-center px-2 py-1">💰 Finance</button>
+    <button onclick="go('settings')" class="bnav text-[10px] text-slate-500 flex flex-col items-center px-2 py-1">⚙️ Set</button>
+  </nav>
+
+  <script type="module">
+  const firebaseConfig = {
+    apiKey: "AIzaSyAziygmx13jI64yhDNwCoZ-NH1syFkaU2o",
+    authDomain: "ordertho-b60f5.firebaseapp.com",
+    projectId: "ordertho-b60f5",
+    storageBucket: "ordertho-b60f5.firebasestorage.app",
+    messagingSenderId: "452885175704",
+    appId: "1:452885175704:web:120e02b8804ba286f05fed",
+    measurementId: "G-ZJY6GYM9QE"
+  };
+  window.firebaseConfig = firebaseConfig;
+  console.log('[Admin] Firebase config loaded · mock data until Firestore wired');
+  </script>
+  <script>
+  const data = {
+    kpis: { gmv: 28.4, netRevenue: 4.12, cities: 3, zones: 14, orders: 18420, refundRate: 2.1 },
+    trend: [
+      { d:'Mon', rev: 3.2, pay: 1.1 }, { d:'Tue', rev: 3.8, pay: 1.3 }, { d:'Wed', rev: 4.1, pay: 1.4 },
+      { d:'Thu', rev: 3.9, pay: 1.2 }, { d:'Fri', rev: 5.2, pay: 1.8 }, { d:'Sat', rev: 5.8, pay: 2.0 }, { d:'Sun', rev: 4.6, pay: 1.6 }
+    ],
+    cities: [
+      { name: 'Bangalore · South', manager: 'Kiran Rao', baseFee: 25, surge: 1.4, minOrder: 99, status: 'Active' },
+      { name: 'Bangalore · North', manager: 'Meera Joshi', baseFee: 30, surge: 1.2, minOrder: 99, status: 'Active' },
+      { name: 'Bangalore · East', manager: 'Sanjay G', baseFee: 28, surge: 1.6, minOrder: 129, status: 'Active' },
+      { name: 'Mysore · Central', manager: '—', baseFee: 20, surge: 1.0, minOrder: 79, status: 'Draft' },
+    ],
+    merchants: [
+      { name: 'Spice Route', city: 'BLR South', commission: 18, fssai: 'Verified', gst: 'Verified', status: 'Active' },
+      { name: 'Burger Hub', city: 'BLR East', commission: 20, fssai: 'Verified', gst: 'Pending', status: 'Pending' },
+      { name: 'Green Bowl', city: 'BLR West', commission: 15, fssai: 'Verified', gst: 'Verified', status: 'Active' },
+      { name: 'Cloud Kitchen X', city: 'BLR South', commission: 22, fssai: 'Pending', gst: 'Pending', status: 'Pending' },
+      { name: 'Tandoori Nights', city: 'BLR South', commission: 18, fssai: 'Expired', gst: 'Verified', status: 'Suspended' },
+    ],
+    settlements: [
+      { name: 'Spice Route', gross: 184500, commission: 33210, tax: 5520, net: 145770, status: 'Pending' },
+      { name: 'Burger Hub', gross: 92000, commission: 18400, tax: 2760, net: 70840, status: 'Pending' },
+      { name: 'Green Bowl', gross: 54000, commission: 8100, tax: 1620, net: 44280, status: 'Settled' },
+      { name: 'Cafe Mocha', gross: 43000, commission: 7740, tax: 1290, net: 33970, status: 'Pending' },
+    ],
+    payouts: [
+      { name: 'Ravi Kumar', base: 2400, surge: 450, tips: 320, total: 3170, batch: 'Weekly', status: 'Pending' },
+      { name: 'Suresh N', base: 1800, surge: 200, tips: 150, total: 2150, batch: 'Daily', status: 'Paid' },
+      { name: 'Mohammed Ali', base: 2600, surge: 600, tips: 410, total: 3610, batch: 'Weekly', status: 'Pending' },
+      { name: 'Deepak S', base: 2200, surge: 380, tips: 280, total: 2860, batch: 'Weekly', status: 'Pending' },
+    ],
+    promos: [ { code: 'WELCOME50', val: '₹50 off' }, { code: 'FREEDEL', val: 'Free delivery >₹299' } ]
+  };
+
+  function toast(m,t='ok'){const b=document.getElementById('toast-box');const e=document.createElement('div');e.className='toast toast-'+(t==='err'?'err':t==='info'?'info':'ok');e.textContent=m;b.appendChild(e);setTimeout(()=>{e.style.opacity=0;setTimeout(()=>e.remove(),200);},2800);}
+  function pill(s){const m={Active:'bg-emerald-50 text-emerald-700',Pending:'bg-amber-50 text-amber-700',Suspended:'bg-rose-50 text-rose-700',Draft:'bg-slate-100 text-slate-600',Settled:'bg-sky-50 text-sky-700',Paid:'bg-emerald-50 text-emerald-700'};return `<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium ${m[s]||'bg-slate-50'}">${s}</span>`;}
+  function openSidebar(){document.getElementById('sidebar').classList.remove('-translate-x-full');document.getElementById('overlay').classList.remove('hidden');}
+  function closeSidebar(){document.getElementById('sidebar').classList.add('-translate-x-full');document.getElementById('overlay').classList.add('hidden');}
+  function go(id){
+    document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden'));
+    document.getElementById('view-'+id)?.classList.remove('hidden');
+    document.querySelectorAll('.nav-item').forEach(b=>{b.classList.remove('bg-brand-600','text-white');b.classList.add('text-slate-300');});
+    const n=document.querySelector(`[data-nav="${id}"]`); if(n){n.classList.add('bg-brand-600','text-white');n.classList.remove('text-slate-300');}
+    if(window.innerWidth<1024)closeSidebar();
+  }
+  function inr(n){return '₹'+Number(n).toLocaleString('en-IN');}
+
+  function renderOverview(){
+    const k=data.kpis;
+    document.getElementById('exec-kpis').innerHTML=[
+      {l:'Platform GMV',v:'₹'+k.gmv+'L'},{l:'Net Revenue',v:'₹'+k.netRevenue+'L'},{l:'Cities / Zones',v:k.cities+' / '+k.zones},
+      {l:'Total Orders',v:k.orders.toLocaleString()},{l:'Refund Rate',v:k.refundRate+'%'},{l:'Active cities',v:k.cities}
+    ].map(c=>`<div class="bg-white rounded-xl border p-3.5 shadow-sm"><p class="text-[10px] font-semibold text-slate-500 uppercase">${c.l}</p><p class="text-xl font-bold tabular mt-0.5">${c.v}</p></div>`).join('');
+    const max=Math.max(...data.trend.map(t=>Math.max(t.rev,t.pay)));
+    document.getElementById('trend-bars').innerHTML=data.trend.map(t=>`<div class="flex-1 flex flex-col items-center gap-1 h-full justify-end">
+      <div class="w-full flex gap-0.5 items-end h-24">
+        <div class="flex-1 bg-brand-500 rounded-t" style="height:${(t.rev/max)*100}%"></div>
+        <div class="flex-1 bg-amber-400 rounded-t" style="height:${(t.pay/max)*100}%"></div>
+      </div>
+      <span class="text-[10px] text-slate-500">${t.d}</span>
+    </div>`).join('');
+  }
+  function renderCities(){
+    document.getElementById('cities-tbody').innerHTML=data.cities.map((c,i)=>`<tr class="hover:bg-slate-50/80">
+      <td class="px-3 py-2.5 font-medium">${c.name}</td><td class="px-3 py-2.5">${c.manager}</td>
+      <td class="px-3 py-2.5 tabular">₹${c.baseFee}</td><td class="px-3 py-2.5 tabular">${c.surge}×</td>
+      <td class="px-3 py-2.5 tabular">₹${c.minOrder}</td><td class="px-3 py-2.5">${pill(c.status)}</td>
+      <td class="px-3 py-2.5 text-right"><button onclick="toast('Edit ${c.name}','info')" class="px-2 py-1 text-xs rounded-md bg-slate-100">Edit</button></td>
+    </tr>`).join('');
+  }
+  function renderMerchants(){
+    const f=document.getElementById('merch-filter')?.value||'all';
+    let list=data.merchants; if(f!=='all') list=list.filter(m=>m.status===f);
+    document.getElementById('merch-tbody').innerHTML=list.map(m=>`<tr class="hover:bg-slate-50/80">
+      <td class="px-3 py-2.5 font-medium">${m.name}</td><td class="px-3 py-2.5">${m.city}</td>
+      <td class="px-3 py-2.5 tabular">${m.commission}%</td><td class="px-3 py-2.5">${m.fssai}</td><td class="px-3 py-2.5">${m.gst}</td>
+      <td class="px-3 py-2.5">${pill(m.status)}</td>
+      <td class="px-3 py-2.5 text-right space-x-1">
+        ${m.status==='Pending'?`<button onclick="m.status='Active';toast('Approved ${m.name}');renderMerchants()" class="px-2 py-1 text-xs rounded-md bg-emerald-50 text-emerald-700">Approve</button>`:''}
+        ${m.status==='Active'?`<button onclick="m.status='Suspended';toast('Suspended ${m.name}');renderMerchants()" class="px-2 py-1 text-xs rounded-md bg-rose-50 text-rose-700">Suspend</button>`:''}
+      </td></tr>`).join('');
+  }
+  function finTab(t){
+    document.getElementById('fin-m').classList.toggle('hidden',t!=='m');
+    document.getElementById('fin-r').classList.toggle('hidden',t!=='r');
+    document.getElementById('fin-tab-m').className='px-4 py-2 text-sm rounded-lg '+(t==='m'?'bg-brand-600 text-white':'bg-slate-100');
+    document.getElementById('fin-tab-r').className='px-4 py-2 text-sm rounded-lg '+(t==='r'?'bg-brand-600 text-white':'bg-slate-100');
+  }
+  function renderFinance(){
+    document.getElementById('settle-tbody').innerHTML=data.settlements.map(s=>`<tr class="hover:bg-slate-50/80">
+      <td class="px-3 py-2.5 font-medium">${s.name}</td><td class="px-3 py-2.5 tabular">${inr(s.gross)}</td>
+      <td class="px-3 py-2.5 tabular">${inr(s.commission)}</td><td class="px-3 py-2.5 tabular">${inr(s.tax)}</td>
+      <td class="px-3 py-2.5 tabular font-semibold">${inr(s.net)}</td><td class="px-3 py-2.5">${pill(s.status)}</td>
+      <td class="px-3 py-2.5 text-right">${s.status==='Pending'?`<button onclick="s.status='Settled';toast('Settled ${s.name}');renderFinance()" class="px-2 py-1 text-xs rounded-md bg-sky-50 text-sky-700">Mark Settled</button>`:''}</td>
+    </tr>`).join('');
+    document.getElementById('payout-tbody').innerHTML=data.payouts.map(p=>`<tr class="hover:bg-slate-50/80">
+      <td class="px-3 py-2.5 font-medium">${p.name}</td><td class="px-3 py-2.5 tabular">${inr(p.base)}</td>
+      <td class="px-3 py-2.5 tabular">${inr(p.surge)}</td><td class="px-3 py-2.5 tabular">${inr(p.tips)}</td>
+      <td class="px-3 py-2.5 tabular font-semibold">${inr(p.total)}</td><td class="px-3 py-2.5">${p.batch}</td>
+      <td class="px-3 py-2.5 text-right">${p.status==='Pending'?`<button onclick="p.status='Paid';toast('Paid ${p.name}');renderFinance()" class="px-2 py-1 text-xs rounded-md bg-emerald-50 text-emerald-700">Pay</button>`:pill('Paid')}</td>
+    </tr>`).join('');
+  }
+  function renderPromos(){
+    document.getElementById('promo-list').innerHTML=data.promos.map((p,i)=>`<li class="flex justify-between items-center bg-slate-50 rounded-lg px-3 py-2"><span class="font-mono font-medium">${p.code}</span><span class="text-slate-500">${p.val}</span><button onclick="data.promos.splice(${i},1);renderPromos();toast('Removed')" class="text-rose-600 text-xs">Remove</button></li>`).join('');
+  }
+  function addPromo(){
+    const c=document.getElementById('promo-code').value.trim(); const v=document.getElementById('promo-val').value.trim();
+    if(!c){toast('Enter code','err');return;} data.promos.push({code:c,val:v||'Custom'}); renderPromos(); toast('Promo added'); document.getElementById('promo-code').value='';
+  }
+
+  document.addEventListener('DOMContentLoaded',()=>{renderOverview();renderCities();renderMerchants();renderFinance();renderPromos();});
+  </script>
+</body>
+</html>

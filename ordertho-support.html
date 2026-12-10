@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Ordertho · Live Support Desk</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config={theme:{extend:{colors:{brand:{500:'#0ea5e9',600:'#0284c7',700:'#0369a1'}}}}}</script>
+  <style>
+    html{-webkit-tap-highlight-color:transparent}
+    .fade-in{animation:fadeIn .15s ease}@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    .no-scrollbar::-webkit-scrollbar{display:none}.no-scrollbar{-ms-overflow-style:none;scrollbar-width:none}
+    .tabular{font-variant-numeric:tabular-nums}
+    #toast-box{position:fixed;bottom:1.25rem;left:50%;transform:translateX(-50%);z-index:90;width:min(92vw,22rem);display:flex;flex-direction:column;gap:.4rem;pointer-events:none}
+    .toast{pointer-events:auto;padding:.7rem 1rem;border-radius:.75rem;font-size:.85rem;font-weight:500;box-shadow:0 8px 24px -6px rgb(0 0 0/.18);animation:fadeIn .2s}
+    .toast-ok{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+    .toast-err{background:#fff1f2;color:#be123c;border:1px solid #fecdd3}
+    .toast-info{background:#f0f9ff;color:#0369a1;border:1px solid #bae6fd}
+    .ticket-active{background:#f0f9ff;border-left:3px solid #0ea5e9}
+    .sla-danger{color:#e11d48;font-weight:700}
+    .sla-warn{color:#d97706;font-weight:600}
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased h-screen flex flex-col overflow-hidden">
+  <div id="toast-box"></div>
+
+  <!-- Top bar -->
+  <header class="shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex flex-wrap items-center gap-2">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-lg bg-brand-500 text-white flex items-center justify-center font-bold text-sm">O</div>
+      <div>
+        <div class="font-semibold text-sm leading-tight">Support Desk</div>
+        <div class="text-[10px] text-slate-400">Live · Disputes</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5 text-xs text-slate-500"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Live</div>
+    <div class="flex-1"></div>
+    <input id="search" type="search" placeholder="Order ID / Phone…" class="w-36 sm:w-48 text-sm rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5" oninput="filterTickets()"/>
+    <select id="filter-priority" onchange="filterTickets()" class="text-xs rounded-lg border bg-slate-50 px-2 py-1.5">
+      <option value="all">All priority</option><option>Urgent</option><option>High</option><option>Normal</option>
+    </select>
+    <select id="filter-type" onchange="filterTickets()" class="text-xs rounded-lg border bg-slate-50 px-2 py-1.5 hidden sm:block">
+      <option value="all">All types</option><option>Late Order</option><option>Missing/Wrong Item</option><option>Rider Issue</option><option>Payment/Refund</option>
+    </select>
+    <select id="filter-status" onchange="filterTickets()" class="text-xs rounded-lg border bg-slate-50 px-2 py-1.5">
+      <option value="all">Open + Pending</option><option>Open</option><option>Pending</option><option>Resolved</option>
+    </select>
+  </header>
+
+  <!-- 3-column / stacked -->
+  <div class="flex-1 flex flex-col lg:flex-row min-h-0">
+
+    <!-- LEFT: ticket list -->
+    <aside class="lg:w-80 shrink-0 border-b lg:border-b-0 lg:border-r border-slate-200 bg-white flex flex-col max-h-[40vh] lg:max-h-none">
+      <div class="px-3 py-2 border-b text-xs font-semibold text-slate-500 uppercase tracking-wide flex justify-between">
+        <span>Queue</span><span id="queue-count" class="tabular">0</span>
+      </div>
+      <div id="ticket-list" class="flex-1 overflow-y-auto no-scrollbar divide-y divide-slate-100"></div>
+    </aside>
+
+    <!-- CENTER: timeline + chat -->
+    <section class="flex-1 flex flex-col min-h-0 bg-slate-50">
+      <div id="center-empty" class="flex-1 flex items-center justify-center text-sm text-slate-400 p-6 text-center">Select a ticket from the queue</div>
+      <div id="center-panel" class="hidden flex-1 flex flex-col min-h-0">
+        <div class="shrink-0 bg-white border-b px-4 py-3">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div class="font-semibold" id="c-title">—</div>
+              <div class="text-xs text-slate-500 mt-0.5" id="c-sub">—</div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">SLA</div>
+              <div id="c-sla" class="text-lg font-bold tabular">—</div>
+            </div>
+          </div>
+          <!-- Timeline -->
+          <div id="c-timeline" class="mt-3 flex flex-wrap gap-1.5 text-[11px]"></div>
+        </div>
+        <div id="c-chat" class="flex-1 overflow-y-auto p-3 space-y-2 no-scrollbar"></div>
+        <div class="shrink-0 bg-white border-t p-2 flex gap-2">
+          <select id="quick-reply" class="text-xs rounded-lg border bg-slate-50 px-2 py-2 max-w-[40%]">
+            <option value="">Quick reply…</option>
+            <option>We're looking into this right away.</option>
+            <option>A refund has been initiated.</option>
+            <option>Rider has been reassigned.</option>
+            <option>Sorry for the delay — ETA updated.</option>
+          </select>
+          <input id="chat-input" type="text" placeholder="Type reply…" class="flex-1 text-sm rounded-lg border px-3 py-2 bg-slate-50" onkeydown="if(event.key==='Enter')sendReply()"/>
+          <button onclick="sendReply()" class="px-3 py-2 text-sm rounded-lg bg-brand-600 text-white">Send</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: actions -->
+    <aside class="lg:w-72 shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200 bg-white flex flex-col max-h-[35vh] lg:max-h-none overflow-y-auto">
+      <div class="px-3 py-2 border-b text-xs font-semibold text-slate-500 uppercase tracking-wide">Actions</div>
+      <div id="actions-empty" class="p-4 text-sm text-slate-400">Select a ticket</div>
+      <div id="actions-panel" class="hidden p-3 space-y-2">
+        <p class="text-xs text-slate-500 mb-1">Refunds & credits</p>
+        <button onclick="act('full-refund')" class="w-full py-2 text-sm rounded-lg bg-violet-50 text-violet-800 font-medium hover:bg-violet-100">Full refund</button>
+        <button onclick="act('partial-refund')" class="w-full py-2 text-sm rounded-lg bg-violet-50 text-violet-700 hover:bg-violet-100">Partial refund…</button>
+        <button onclick="act('wallet')" class="w-full py-2 text-sm rounded-lg bg-sky-50 text-sky-800 hover:bg-sky-100">Send wallet credit</button>
+        <p class="text-xs text-slate-500 mt-3 mb-1">Ops</p>
+        <button onclick="act('retrigger')" class="w-full py-2 text-sm rounded-lg bg-slate-100 hover:bg-slate-200">Re-trigger delivery</button>
+        <button onclick="act('call-rider')" class="w-full py-2 text-sm rounded-lg bg-slate-100 hover:bg-slate-200">Call rider</button>
+        <button onclick="act('call-merchant')" class="w-full py-2 text-sm rounded-lg bg-slate-100 hover:bg-slate-200">Call merchant</button>
+        <button onclick="act('escalate')" class="w-full py-2 text-sm rounded-lg bg-amber-50 text-amber-800 hover:bg-amber-100">Escalate to Area Manager</button>
+        <button onclick="act('resolve')" class="w-full py-2.5 text-sm rounded-lg bg-emerald-600 text-white font-medium hover:bg-emerald-700 mt-2">Mark resolved</button>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module">
+  const firebaseConfig = {
+    apiKey: "AIzaSyAziygmx13jI64yhDNwCoZ-NH1syFkaU2o",
+    authDomain: "ordertho-b60f5.firebaseapp.com",
+    projectId: "ordertho-b60f5",
+    storageBucket: "ordertho-b60f5.firebasestorage.app",
+    messagingSenderId: "452885175704",
+    appId: "1:452885175704:web:120e02b8804ba286f05fed",
+    measurementId: "G-ZJY6GYM9QE"
+  };
+  window.firebaseConfig = firebaseConfig;
+  // dataService placeholder — wire onSnapshot(collection(db,'tickets'), ...) later
+  console.log('[Support] Firebase config ready · mock tickets active');
+  </script>
+  <script>
+  const tickets = [
+    { id: 'T-1001', orderId: 'ORD-2041', priority: 'Urgent', type: 'Late Order', status: 'Open', customer: 'Sneha Iyer', phone: '98xxx 61001', rider: 'Lakshmi P', merchant: 'Tandoori Nights', slaSec: 180, amount: 610,
+      stages: ['Placed','Accepted','Picked Up','Delayed'], stageIdx: 3,
+      chat: [
+        { who: 'Customer', text: 'Order is 40 mins late, still not here.', t: '14:02' },
+        { who: 'System', text: 'SLA warning triggered.', t: '14:05' },
+        { who: 'Agent', text: 'Checking with rider now.', t: '14:06' },
+      ]},
+    { id: 'T-1002', orderId: 'ORD-2038', priority: 'High', type: 'Missing/Wrong Item', status: 'Open', customer: 'Priya Patel', phone: '98xxx 20380', rider: 'Suresh N', merchant: 'Burger Hub', slaSec: 420, amount: 280,
+      stages: ['Placed','Accepted','Picked Up','Delivered','Issue'], stageIdx: 4,
+      chat: [
+        { who: 'Customer', text: 'Fries were missing from the bag.', t: '13:40' },
+        { who: 'Agent', text: 'Sorry about that — we can refund the item.', t: '13:42' },
+      ]},
+    { id: 'T-1003', orderId: 'ORD-2042', priority: 'High', type: 'Rider Issue', status: 'Pending', customer: 'Aarav S', phone: '98xxx 20420', rider: '—', merchant: 'Burger Hub', slaSec: 600, amount: 280,
+      stages: ['Placed','Accepted','Unassigned'], stageIdx: 2,
+      chat: [
+        { who: 'System', text: 'No rider assigned for 12 mins.', t: '13:55' },
+        { who: 'Customer', text: 'Anyone picking this up?', t: '14:00' },
+      ]},
+    { id: 'T-1004', orderId: 'ORD-2049', priority: 'Normal', type: 'Payment/Refund', status: 'Open', customer: 'Rahul V', phone: '98xxx 20490', rider: '—', merchant: 'Cafe Mocha', slaSec: 900, amount: 180,
+      stages: ['Placed','Cancelled'], stageIdx: 1,
+      chat: [
+        { who: 'Customer', text: 'Cancelled but money not refunded.', t: '12:30' },
+      ]},
+    { id: 'T-1005', orderId: 'ORD-2035', priority: 'Normal', type: 'Missing/Wrong Item', status: 'Resolved', customer: 'Ananya D', phone: '98xxx 20350', rider: 'Ravi K', merchant: 'Spice Route', slaSec: 0, amount: 390,
+      stages: ['Placed','Accepted','Picked Up','Delivered','Resolved'], stageIdx: 4,
+      chat: [
+        { who: 'Customer', text: 'Got cold food.', t: '11:00' },
+        { who: 'Agent', text: 'Issued ₹100 wallet credit.', t: '11:15' },
+      ]},
+    { id: 'T-1006', orderId: 'ORD-2050', priority: 'Urgent', type: 'Late Order', status: 'Open', customer: 'Karan M', phone: '98xxx 20500', rider: 'Deepak S', merchant: 'Green Bowl', slaSec: 90, amount: 290,
+      stages: ['Placed','Accepted','Picked Up','Delayed'], stageIdx: 3,
+      chat: [
+        { who: 'Customer', text: 'Rider stopped moving on map.', t: '14:10' },
+      ]},
+  ];
+
+  let selectedId = null;
+  let slaTimers = {};
+
+  function toast(m,t='ok'){const b=document.getElementById('toast-box');const e=document.createElement('div');e.className='toast toast-'+(t==='err'?'err':t==='info'?'info':'ok');e.textContent=m;b.appendChild(e);setTimeout(()=>{e.style.opacity=0;setTimeout(()=>e.remove(),200);},2800);}
+
+  function priColor(p){return p==='Urgent'?'text-rose-600 bg-rose-50':p==='High'?'text-amber-700 bg-amber-50':'text-slate-600 bg-slate-100';}
+
+  function formatSla(sec){
+    if(sec<=0) return '0:00';
+    const m=Math.floor(sec/60), s=sec%60;
+    return m+':'+String(s).padStart(2,'0');
+  }
+
+  function filterTickets(){
+    const q=(document.getElementById('search').value||'').toLowerCase();
+    const pri=document.getElementById('filter-priority').value;
+    const typ=document.getElementById('filter-type').value;
+    const st=document.getElementById('filter-status').value;
+    let list=tickets.filter(t=>{
+      if(pri!=='all'&&t.priority!==pri) return false;
+      if(typ!=='all'&&t.type!==typ) return false;
+      if(st==='all'&&t.status==='Resolved') return false;
+      if(st!=='all'&&t.status!==st) return false;
+      if(q&&!(t.orderId+t.phone+t.customer+t.id).toLowerCase().includes(q)) return false;
+      return true;
+    });
+    // sort urgent first
+    list.sort((a,b)=>({Urgent:0,High:1,Normal:2}[a.priority]-({Urgent:0,High:1,Normal:2}[b.priority])||a.slaSec-b.slaSec);
+    document.getElementById('queue-count').textContent=list.length;
+    document.getElementById('ticket-list').innerHTML=list.map(t=>`
+      <button onclick="selectTicket('${t.id}')" class="w-full text-left px-3 py-3 hover:bg-slate-50 ${selectedId===t.id?'ticket-active':''}">
+        <div class="flex justify-between gap-2">
+          <span class="font-medium text-sm tabular">${t.orderId}</span>
+          <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${priColor(t.priority)}">${t.priority}</span>
+        </div>
+        <div class="text-xs text-slate-500 mt-0.5">${t.type} · ${t.customer}</div>
+        <div class="flex justify-between mt-1 text-xs">
+          <span class="text-slate-400">${t.status}</span>
+          <span class="tabular ${t.slaSec<120?'sla-danger':t.slaSec<300?'sla-warn':'text-slate-600'}" data-sla="${t.id}">${formatSla(t.slaSec)}</span>
+        </div>
+      </button>`).join('')||'<div class="p-6 text-center text-sm text-slate-400">No tickets</div>';
+  }
+
+  function selectTicket(id){
+    selectedId=id;
+    filterTickets();
+    const t=tickets.find(x=>x.id===id);
+    if(!t) return;
+    document.getElementById('center-empty').classList.add('hidden');
+    document.getElementById('center-panel').classList.remove('hidden');
+    document.getElementById('center-panel').classList.add('flex');
+    document.getElementById('actions-empty').classList.add('hidden');
+    document.getElementById('actions-panel').classList.remove('hidden');
+
+    document.getElementById('c-title').textContent=t.orderId+' · '+t.type;
+    document.getElementById('c-sub').textContent=`${t.customer} · ${t.phone} · ${t.merchant} · Rider: ${t.rider}`;
+    document.getElementById('c-sla').textContent=formatSla(t.slaSec);
+    document.getElementById('c-sla').className='text-lg font-bold tabular '+(t.slaSec<120?'sla-danger':t.slaSec<300?'sla-warn':'');
+
+    document.getElementById('c-timeline').innerHTML=t.stages.map((s,i)=>`
+      <span class="px-2 py-1 rounded-md ${i<=t.stageIdx?(i===t.stageIdx?'bg-brand-600 text-white':'bg-emerald-50 text-emerald-700'):'bg-slate-100 text-slate-400'}">${s}</span>
+      ${i<t.stages.length-1?'<span class="text-slate-300 self-center">→</span>':''}`).join('');
+
+    renderChat(t);
+  }
+
+  function renderChat(t){
+    document.getElementById('c-chat').innerHTML=t.chat.map(c=>`
+      <div class="flex ${c.who==='Agent'?'justify-end':''}">
+        <div class="max-w-[85%] rounded-xl px-3 py-2 text-sm ${c.who==='Agent'?'bg-brand-600 text-white':c.who==='System'?'bg-slate-200 text-slate-600':'bg-white border border-slate-200'}">
+          <div class="text-[10px] opacity-70 mb-0.5">${c.who} · ${c.t}</div>
+          ${c.text}
+        </div>
+      </div>`).join('');
+    const box=document.getElementById('c-chat'); box.scrollTop=box.scrollHeight;
+  }
+
+  function sendReply(){
+    const t=tickets.find(x=>x.id===selectedId); if(!t) return;
+    const qr=document.getElementById('quick-reply');
+    const input=document.getElementById('chat-input');
+    const text=(qr.value||input.value||'').trim();
+    if(!text) return;
+    const now=new Date();
+    t.chat.push({ who:'Agent', text, t: now.getHours()+':'+String(now.getMinutes()).padStart(2,'0') });
+    qr.value=''; input.value='';
+    renderChat(t);
+    toast('Reply sent');
+  }
+
+  function act(type){
+    const t=tickets.find(x=>x.id===selectedId); if(!t){toast('Select a ticket','err');return;}
+    if(type==='full-refund'){ toast('Full refund ₹'+t.amount+' initiated'); t.chat.push({who:'System',text:'Full refund issued.',t:'now'}); }
+    else if(type==='partial-refund'){ const a=prompt('Partial refund amount (₹):', Math.round(t.amount/2)); if(a){toast('Partial refund ₹'+a); t.chat.push({who:'System',text:'Partial refund ₹'+a,t:'now'});} }
+    else if(type==='wallet'){ toast('Wallet credit sent to '+t.customer); t.chat.push({who:'System',text:'Wallet credit sent.',t:'now'}); }
+    else if(type==='retrigger'){ toast('Delivery re-triggered for '+t.orderId,'info'); }
+    else if(type==='call-rider'){ toast('Calling rider '+t.rider+'…','info'); }
+    else if(type==='call-merchant'){ toast('Calling '+t.merchant+'…','info'); }
+    else if(type==='escalate'){ toast('Escalated to Area Manager','info'); t.priority='Urgent'; }
+    else if(type==='resolve'){ t.status='Resolved'; t.slaSec=0; toast(t.id+' resolved'); filterTickets(); selectTicket(t.id); }
+    if(type!=='resolve') renderChat(t);
+  }
+
+  // SLA countdown
+  setInterval(()=>{
+    tickets.forEach(t=>{
+      if(t.status==='Resolved') return;
+      if(t.slaSec>0) t.slaSec--;
+    });
+    document.querySelectorAll('[data-sla]').forEach(el=>{
+      const t=tickets.find(x=>x.id===el.getAttribute('data-sla'));
+      if(t){ el.textContent=formatSla(t.slaSec); el.className='tabular '+(t.slaSec<120?'sla-danger':t.slaSec<300?'sla-warn':'text-slate-600'); }
+    });
+    if(selectedId){
+      const t=tickets.find(x=>x.id===selectedId);
+      if(t){ document.getElementById('c-sla').textContent=formatSla(t.slaSec); document.getElementById('c-sla').className='text-lg font-bold tabular '+(t.slaSec<120?'sla-danger':t.slaSec<300?'sla-warn':''); }
+    }
+  },1000);
+
+  document.getElementById('quick-reply').addEventListener('change', function(){ if(this.value){ document.getElementById('chat-input').value=this.value; }});
+  document.addEventListener('DOMContentLoaded',()=>{ filterTickets(); });
+  </script>
+</body>
+</html>

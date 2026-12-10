@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="theme-color" content="#0f172a"/>
+<title>Ordertho Partner Suite</title>
+<style>
+:root {
+  --bg:#0b1220; --surface:#111827; --surface2:#1f2937; --border:#374151;
+  --primary:#22c55e; --primary-dim:#16a34a; --danger:#ef4444; --warning:#f59e0b;
+  --info:#3b82f6; --purple:#a855f7; --text:#f1f5f9; --muted:#94a3b8;
+  --radius:12px; --sidebar-w:240px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
+.hidden{display:none!important}
+button,input,select,textarea{font:inherit}
+
+/* ===== LOGIN ===== */
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at top,#1e293b,#0b1220);padding:20px}
+.login-box{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:40px 32px;width:100%;max-width:400px;text-align:center}
+.logo{width:64px;height:64px;background:linear-gradient(135deg,#22c55e,#16a34a);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;margin:0 auto 16px}
+.login-box h1{font-size:22px;margin-bottom:4px}
+.login-box .sub{color:var(--muted);margin-bottom:28px;font-size:13px}
+.fg{text-align:left;margin-bottom:14px}
+.fg label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+.fg input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text)}
+.btn{padding:12px 18px;border-radius:10px;border:none;font-weight:600;cursor:pointer;transition:.15s}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--primary);color:#052e16}
+.btn-block{width:100%}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-sm{padding:7px 12px;font-size:12px}
+.hint{font-size:11px;color:var(--muted);margin-top:14px}
+
+/* ===== APP SHELL ===== */
+#app{display:flex;flex-direction:column;min-height:100vh}
+.topbar{height:56px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:12px;position:sticky;top:0;z-index:100}
+.topbar .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
+.topbar .brand .logo-sm{width:32px;height:32px;background:linear-gradient(135deg,#22c55e,#16a34a);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
+.switcher{position:relative}
+.switcher-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:8px 14px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.switcher-menu{position:absolute;top:110%;left:0;background:var(--surface);border:1px solid var(--border);border-radius:12px;min-width:220px;box-shadow:0 12px 40px rgba(0,0,0,.5);z-index:200;overflow:hidden}
+.switcher-menu button{display:block;width:100%;text-align:left;padding:12px 16px;background:transparent;border:none;color:var(--text);cursor:pointer;font-size:13px}
+.switcher-menu button:hover,.switcher-menu button.active{background:var(--surface2);color:var(--primary)}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.status-pill{padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600;background:rgba(34,197,94,.15);color:var(--primary)}
+.status-pill.closed{background:rgba(239,68,68,.15);color:var(--danger)}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-weight:700;cursor:pointer}
+
+/* Layout */
+.shell{display:flex;flex:1;min-height:calc(100vh - 56px)}
+.sidebar{width:var(--sidebar-w);background:var(--surface);border-right:1px solid var(--border);padding:16px 10px;flex-shrink:0;overflow-y:auto}
+.sidebar .nav-item{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:10px;color:var(--muted);cursor:pointer;margin-bottom:4px;font-size:13px;font-weight:500;border:none;background:transparent;width:100%;text-align:left}
+.sidebar .nav-item:hover,.sidebar .nav-item.active{background:var(--surface2);color:var(--text)}
+.sidebar .nav-item.active{color:var(--primary)}
+.sidebar .section{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);padding:12px 14px 6px;font-weight:600}
+.main{flex:1;overflow-y:auto;padding:20px;background:var(--bg)}
+
+/* Cards & Tables */
+.grid{display:grid;gap:16px}
+.grid-4{grid-template-columns:repeat(4,1fr)}
+.grid-3{grid-template-columns:repeat(3,1fr)}
+.grid-2{grid-template-columns:repeat(2,1fr)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+.stat-card .label{font-size:12px;color:var(--muted);margin-bottom:6px}
+.stat-card .value{font-size:26px;font-weight:800}
+.stat-card .sub{font-size:11px;color:var(--muted);margin-top:4px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--border);font-size:13px}
+th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+.badge{display:inline-block;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:600}
+.badge-green{background:rgba(34,197,94,.15);color:var(--primary)}
+.badge-yellow{background:rgba(245,158,11,.15);color:var(--warning)}
+.badge-blue{background:rgba(59,130,246,.15);color:#60a5fa}
+.badge-red{background:rgba(239,68,68,.15);color:var(--danger)}
+.badge-purple{background:rgba(168,85,247,.15);color:#c084fc}
+.badge-gray{background:rgba(148,163,184,.15);color:var(--muted)}
+
+.toggle{position:relative;width:44px;height:24px;display:inline-block}
+.toggle input{opacity:0;width:0;height:0}
+.toggle .slider{position:absolute;inset:0;background:var(--surface2);border-radius:24px;cursor:pointer;transition:.2s}
+.toggle .slider:before{content:"";position:absolute;height:18px;width:18px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s}
+.toggle input:checked+.slider{background:var(--primary)}
+.toggle input:checked+.slider:before{transform:translateX(20px)}
+
+.page-title{font-size:20px;font-weight:700;margin-bottom:4px}
+.page-sub{color:var(--muted);font-size:13px;margin-bottom:20px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+.search{padding:9px 14px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);min-width:200px}
+.tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.tab{padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:13px;font-weight:500}
+.tab.active{background:var(--primary);color:#052e16;border-color:var(--primary)}
+
+/* Forms */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.form-row.full{grid-template-columns:1fr}
+.form-group label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text)}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:300;padding:16px}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto}
+.modal h2{font-size:18px;margin-bottom:16px}
+.modal-actions{display:flex;gap:10px;margin-top:20px;justify-content:flex-end}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--surface2);color:var(--text);padding:12px 22px;border-radius:999px;font-weight:600;font-size:13px;z-index:400;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+
+/* Mobile bottom nav (for dining & small screens) */
+.bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);padding:8px 0;z-index:90}
+.bottom-nav button{flex:1;background:transparent;border:none;color:var(--muted);font-size:10px;padding:6px;cursor:pointer}
+.bottom-nav button.active{color:var(--primary)}
+
+/* Table status grid (Dining) */
+.floor-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px}
+.table-card{background:var(--surface);border:2px solid var(--border);border-radius:12px;padding:16px 10px;text-align:center;cursor:pointer;transition:.15s}
+.table-card.available{border-color:#22c55e}
+.table-card.reserved{border-color:#f59e0b}
+.table-card.occupied{border-color:#ef4444}
+.table-card .t-num{font-size:20px;font-weight:800}
+.table-card .t-status{font-size:11px;margin-top:4px;color:var(--muted)}
+.table-card .t-guests{font-size:12px;margin-top:2px}
+
+/* Catalog cards (Supply) */
+.product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+.product-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.product-card .img{height:100px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:36px}
+.product-card .body{padding:12px}
+.product-card .name{font-weight:600;font-size:13px;margin-bottom:4px}
+.product-card .price{color:var(--primary);font-weight:700}
+.product-card .tier{font-size:11px;color:var(--muted)}
+
+/* Responsive */
+@media(max-width:900px){
+  .sidebar{display:none}
+  .grid-4{grid-template-columns:repeat(2,1fr)}
+  .grid-3{grid-template-columns:1fr 1fr}
+  .bottom-nav{display:flex}
+  .main{padding-bottom:70px}
+  .form-row{grid-template-columns:1fr}
+}
+@media(max-width:500px){
+  .grid-4,.grid-3,.grid-2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+  <div class="login-box">
+    <div class="logo">O</div>
+    <h1>Ordertho Partner Suite</h1>
+    <p class="sub">Delivery · Dining · Supply — One Login</p>
+    <div class="fg"><label>Email / Outlet ID</label><input id="email" value="partner@ordertho.com"/></div>
+    <div class="fg"><label>Password</label><input id="pass" type="password" value="demo1234"/></div>
+    <button class="btn btn-primary btn-block" onclick="doLogin()">Sign In Securely</button>
+    <p class="hint">Demo: partner@ordertho.com / demo1234</p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand"><div class="logo-sm">O</div><span>Ordertho</span></div>
+    <div class="switcher">
+      <button class="switcher-btn" onclick="toggleSwitcher()">
+        <span id="current-app-label">🚚 Delivery Dashboard</span> ▾
+      </button>
+      <div id="switcher-menu" class="switcher-menu hidden">
+        <button onclick="switchApp('delivery')" class="active">🚚 Delivery Dashboard</button>
+        <button onclick="switchApp('dining')">🍽️ Dining Partner</button>
+        <button onclick="switchApp('supply')">📦 Ordertho Supply</button>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="status-pill" id="store-status" onclick="toggleStore()">● Open</span>
+      <div class="avatar" title="Spice Kitchen">SK</div>
+    </div>
+  </header>
+
+  <div class="shell">
+    <!-- SIDEBAR (context aware) -->
+    <aside class="sidebar" id="sidebar"></aside>
+    <!-- MAIN CONTENT -->
+    <main class="main" id="main"></main>
+  </div>
+
+  <!-- Mobile bottom nav -->
+  <nav class="bottom-nav" id="bottom-nav"></nav>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast hidden"></div>
+
+<!-- Generic Modal -->
+<div id="modal" class="modal-overlay hidden" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal-body"></div>
+</div>
+
+<script>
+/* ============================================================
+   ORDERTHO PARTNER SUITE — Single File App
+   Firebase config included
+============================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyAziygmx13jI64yhDNwCoZ-NH1syFkaU2o",
+  authDomain: "ordertho-b60f5.firebaseapp.com",
+  projectId: "ordertho-b60f5",
+  storageBucket: "ordertho-b60f5.firebasestorage.app",
+  messagingSenderId: "452885175704",
+  appId: "1:452885175704:web:120e02b8804ba286f05fed",
+  measurementId: "G-ZJY6GYM9QE"
+};
+console.log("Firebase config loaded for project:", firebaseConfig.projectId);
+
+/* ---------- STATE ---------- */
+const S = {
+  app: "delivery",       // delivery | dining | supply
+  page: "overview",
+  storeOpen: true,
+  orders: [
+    {id:"ORD-5102", items:"2× Butter Chicken, 3× Naan", status:"new", amount:780, time:"2 min ago", payment:"UPI"},
+    {id:"ORD-5101", items:"1× Biryani, 1× Raita", status:"preparing", amount:420, time:"12 min ago", payment:"Card", prep:18},
+    {id:"ORD-5098", items:"Veg Thali ×2", status:"ready", amount:440, time:"22 min ago", payment:"UPI"},
+    {id:"ORD-5095", items:"Paneer Tikka, Lassi", status:"dispatched", amount:360, time:"45 min ago", payment:"COD"},
+    {id:"ORD-5090", items:"Family Combo", status:"completed", amount:1250, time:"1 hr ago", payment:"UPI"},
+  ],
+  menu: [
+    {id:1, name:"Butter Chicken", cat:"Main Course", price:320, veg:false, stock:true, gst:5},
+    {id:2, name:"Paneer Tikka", cat:"Starters", price:280, veg:true, stock:true, gst:5},
+    {id:3, name:"Chicken Biryani", cat:"Rice", price:350, veg:false, stock:true, gst:5},
+    {id:4, name:"Garlic Naan", cat:"Breads", price:60, veg:true, stock:true, gst:5},
+    {id:5, name:"Dal Makhani", cat:"Main Course", price:240, veg:true, stock:false, gst:5},
+    {id:6, name:"Mango Lassi", cat:"Beverages", price:90, veg:true, stock:true, gst:12},
+  ],
+  coupons: [
+    {code:"FLAT100", type:"Flat ₹", value:100, min:499, used:42, status:"Active"},
+    {code:"SAVE20", type:"%", value:20, min:299, used:128, status:"Active"},
+    {code:"BOGO-NAAN", type:"BOGO", value:"Free Naan", min:399, used:67, status:"Paused"},
+  ],
+  payouts: [
+    {date:"08 Dec", orders:38, gross:28450, commission:3414, net:25036, status:"Settled"},
+    {date:"07 Dec", orders:41, gross:31200, commission:3744, net:27456, status:"Settled"},
+    {date:"06 Dec", orders:29, gross:19800, commission:2376, net:17424, status:"Settled"},
+    {date:"05 Dec", orders:35, gross:25600, commission:3072, net:22528, status:"Pending"},
+  ],
+  tables: [
+    {id:1, seats:2, status:"available"}, {id:2, seats:4, status:"occupied", guests:3},
+    {id:3, seats:4, status:"reserved", guests:4, time:"7:30 PM"},
+    {id:4, seats:6, status:"available"}, {id:5, seats:2, status:"occupied", guests:2},
+    {id:6, seats:8, status:"available"}, {id:7, seats:4, status:"reserved", guests:2, time:"8:00 PM"},
+    {id:8, seats:2, status:"available"},
+  ],
+  bookings: [
+    {id:"BK-102", name:"Rahul M.", guests:4, time:"7:30 PM", status:"pending"},
+    {id:"BK-101", name:"Priya S.", guests:2, time:"8:00 PM", status:"confirmed"},
+    {id:"BK-100", name:"Amit K.", guests:6, time:"8:30 PM", status:"pending"},
+  ],
+  payFeed: [
+    {table:2, amount:1240, discount:186, net:1054, time:"2 min ago", method:"UPI"},
+    {table:5, amount:680, discount:0, net:680, time:"8 min ago", method:"Card"},
+    {table:3, amount:2100, discount:315, net:1785, time:"15 min ago", method:"UPI"},
+  ],
+  products: [
+    {id:1, name:"Fresh Tomatoes", cat:"Fresh Produce", unit:"kg", price:28, tier:"₹24/kg above 10kg", emoji:"🍅"},
+    {id:2, name:"Onions", cat:"Fresh Produce", unit:"kg", price:22, tier:"₹18/kg above 20kg", emoji:"🧅"},
+    {id:3, name:"Basmati Rice", cat:"Groceries", unit:"kg", price:95, tier:"₹88/kg above 25kg", emoji:"🍚"},
+    {id:4, name:"Chicken (Curry Cut)", cat:"Meat", unit:"kg", price:210, tier:"₹195/kg above 15kg", emoji:"🍗"},
+    {id:5, name:"Paneer", cat:"Dairy", unit:"kg", price:320, tier:"₹300/kg above 5kg", emoji:"🧀"},
+    {id:6, name:"Takeaway Boxes (M)", cat:"Packaging", unit:"pack of 50", price:180, tier:"₹160 above 5 packs", emoji:"📦"},
+    {id:7, name:"Mustard Oil", cat:"Oils", unit:"5L", price:650, tier:"₹620 above 3 cans", emoji:"🫙"},
+    {id:8, name:"Garam Masala", cat:"Masalas", unit:"1kg", price:480, tier:"₹450 above 3kg", emoji:"🌶️"},
+  ],
+  cart: [],
+};
+
+/* ---------- AUTH ---------- */
+function doLogin(){
+  document.getElementById("login").classList.add("hidden");
+  document.getElementById("app").classList.remove("hidden");
+  switchApp("delivery");
+  toast("Welcome to Ordertho Partner Suite");
+}
+function toast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg; t.classList.remove("hidden");
+  setTimeout(()=>t.classList.add("hidden"),2600);
+}
+function toggleStore(){
+  S.storeOpen=!S.storeOpen;
+  const el=document.getElementById("store-status");
+  el.textContent=S.storeOpen?"● Open":"● Closed";
+  el.className="status-pill"+(S.storeOpen?"":" closed");
+  toast(S.storeOpen?"Outlet is now OPEN":"Outlet is now CLOSED");
+}
+function toggleSwitcher(){
+  document.getElementById("switcher-menu").classList.toggle("hidden");
+}
+document.addEventListener("click",e=>{
+  if(!e.target.closest(".switcher")) document.getElementById("switcher-menu")?.classList.add("hidden");
+});
+
+/* ---------- APP SWITCHER ---------- */
+function switchApp(app){
+  S.app=app;
+  document.getElementById("switcher-menu").classList.add("hidden");
+  document.querySelectorAll("#switcher-menu button").forEach(b=>b.classList.remove("active"));
+  const labels={delivery:"🚚 Delivery Dashboard",dining:"🍽️ Dining Partner",supply:"📦 Ordertho Supply"};
+  document.getElementById("current-app-label").textContent=labels[app];
+  document.querySelector(`#switcher-menu button[onclick="switchApp('${app}')"]`)?.classList.add("active");
+  if(app==="delivery"){S.page="overview"; renderDelivery()}
+  if(app==="dining"){S.page="floor"; renderDining()}
+  if(app==="supply"){S.page="catalog"; renderSupply()}
+}
+
+/* ---------- RENDER HELPERS ---------- */
+function setSidebar(items, active){
+  document.getElementById("sidebar").innerHTML=items.map(i=>{
+    if(i.type==="section") return `<div class="section">${i.label}</div>`;
+    return `<button class="nav-item ${i.id===active?"active":""}" onclick="${i.fn}">${i.icon} ${i.label}</button>`;
+  }).join("");
+}
+function setBottom(items, active){
+  document.getElementById("bottom-nav").innerHTML=items.map(i=>
+    `<button class="${i.id===active?"active":""}" onclick="${i.fn}"><div style="font-size:18px">${i.icon}</div>${i.label}</button>`
+  ).join("");
+}
+
+/* ============================================================
+   1. DELIVERY DASHBOARD
+============================================================ */
+function renderDelivery(){
+  const pages={
+    overview: pageDeliveryOverview,
+    orders: pageDeliveryOrders,
+    menu: pageDeliveryMenu,
+    promos: pageDeliveryPromos,
+    payouts: pageDeliveryPayouts,
+    settings: pageDeliverySettings
+  };
+  setSidebar([
+    {type:"section",label:"Main"},
+    {id:"overview",icon:"📊",label:"Dashboard",fn:"S.page='overview';renderDelivery()"},
+    {id:"orders",icon:"📋",label:"Live Orders",fn:"S.page='orders';renderDelivery()"},
+    {id:"menu",icon:"🍽️",label:"Menu & Inventory",fn:"S.page='menu';renderDelivery()"},
+    {type:"section",label:"Growth"},
+    {id:"promos",icon:"🏷️",label:"Promotions & Ads",fn:"S.page='promos';renderDelivery()"},
+    {id:"payouts",icon:"💰",label:"Payouts & Tax",fn:"S.page='payouts';renderDelivery()"},
+    {type:"section",label:"Config"},
+    {id:"settings",icon:"⚙️",label:"Outlet Settings",fn:"S.page='settings';renderDelivery()"},
+  ], S.page);
+  setBottom([
+    {id:"overview",icon:"📊",label:"Home",fn:"S.page='overview';renderDelivery()"},
+    {id:"orders",icon:"📋",label:"Orders",fn:"S.page='orders';renderDelivery()"},
+    {id:"menu",icon:"🍽️",label:"Menu",fn:"S.page='menu';renderDelivery()"},
+    {id:"payouts",icon:"💰",label:"Payouts",fn:"S.page='payouts';renderDelivery()"},
+  ], S.page);
+  (pages[S.page]||pageDeliveryOverview)();
+}
+
+function pageDeliveryOverview(){
+  const newC=S.orders.filter(o=>o.status==="new").length;
+  const prep=S.orders.filter(o=>o.status==="preparing").length;
+  const ready=S.orders.filter(o=>o.status==="ready").length;
+  const disp=S.orders.filter(o=>o.status==="dispatched").length;
+  document.getElementById("main").innerHTML=`
+    <div class="page-title">Dashboard Overview</div>
+    <div class="page-sub">Spice Kitchen · Live snapshot · ${new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"short"})}</div>
+    <div class="grid grid-4" style="margin-bottom:20px">
+      <div class="card stat-card"><div class="label">New Orders</div><div class="value" style="color:#60a5fa">${newC}</div><div class="sub">Awaiting accept</div></div>
+      <div class="card stat-card"><div class="label">Preparing</div><div class="value" style="color:var(--warning)">${prep}</div><div class="sub">In kitchen</div></div>
+      <div class="card stat-card"><div class="label">Ready</div><div class="value" style="color:var(--primary)">${ready}</div><div class="sub">Awaiting rider</div></div>
+      <div class="card stat-card"><div class="label">Dispatched</div><div class="value">${disp}</div><div class="sub">On the way</div></div>
+    </div>
+    <div class="grid grid-2">
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:12px">Today's Revenue</div>
+        <div style="font-size:32px;font-weight:800;color:var(--primary)">₹28,450</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:6px">47 orders · Avg ticket ₹605 · Accept rate 91%</div>
+        <div style="margin-top:16px;height:8px;background:var(--bg);border-radius:4px;overflow:hidden"><div style="width:78%;height:100%;background:linear-gradient(90deg,var(--primary),var(--warning))"></div></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">78% of daily target</div>
+      </div>
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:12px">Quick Actions</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button class="btn btn-primary" onclick="S.page='orders';renderDelivery()">View Live Orders</button>
+          <button class="btn btn-ghost" onclick="S.page='menu';renderDelivery()">Toggle Menu Stock</button>
+          <button class="btn btn-ghost" onclick="S.page='promos';renderDelivery()">Create Coupon</button>
+          <button class="btn btn-ghost" onclick="toast('Report downloading...')">Download Today's Report</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function pageDeliveryOrders(){
+  document.getElementById("main").innerHTML=`
+    <div class="page-title">Live Orders</div>
+    <div class="page-sub">Real-time queue · Accept / Reject / Track</div>
+    <div class="tabs">
+      <button class="tab active" onclick="filterOrders(this,'all')">All</button>
+      <button class="tab" onclick="filterOrders(this,'new')">New</button>
+      <button class="tab" onclick="filterOrders(this,'preparing')">Preparing</button>
+      <button class="tab" onclick="filterOrders(this,'ready')">Ready</button>
+      <button class="tab" onclick="filterOrders(this,'dispatched')">Dispatched</button>
+    </div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>Order</th><th>Items</th><th>Amount</th><th>Payment</th><th>Status</th><th>Time</th><th>Action</th></tr></thead>
+        <tbody id="orders-tbody">
+          ${S.orders.map(o=>orderRow(o)).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+function orderRow(o){
+  const badges={new:"badge-blue",preparing:"badge-yellow",ready:"badge-green",dispatched:"badge-purple",completed:"badge-gray"};
+  let action="";
+  if(o.status==="new") action=`<button class="btn btn-sm btn-primary" onclick="acceptOrder('${o.id}')">Accept</button> <button class="btn btn-sm btn-ghost" onclick="rejectOrder('${o.id}')">Reject</button>`;
+  else if(o.status==="preparing") action=`<button class="btn btn-sm btn-primary" onclick="markReady('${o.id}')">Mark Ready</button>`;
+  else if(o.status==="ready") action=`<button class="btn btn-sm btn-primary" onclick="dispatchOrder('${o.id}')">Handover</button>`;
+  else action="—";
+  return `<tr data-status="${o.status}"><td><strong>${o.id}</strong></td><td>${o.items}</td><td>₹${o.amount}</td><td>${o.payment}</td><td><span class="badge ${badges[o.status]}">${o.status}</span></td><td>${o.time}</td><td>${action}</td></tr>`;
+}
+function filterOrders(btn,status){
+  document.querySelectorAll(".tabs .tab").forEach(t=>t.classList.remove("active"));
+  btn.classList.add("active");
+  document.querySelectorAll("#orders-tbody tr").forEach(tr=>{
+    tr.style.display=(status==="all"||tr.dataset.status===status)?"":"none";
+  });
+}
+function acceptOrder(id){const o=S.orders.find(x=>x.id===id);if(o){o.status="preparing";toast(id+" accepted");renderDelivery()}}
+function rejectOrder(id){S.orders=S.orders.filter(x=>x.id!==id);toast(id+" rejected");renderDelivery()}
+function markReady(id){const o=S.orders.find(x=>x.id===id);if(o){o.status="ready";toast(id+" ready for pickup");renderDelivery()}}
+function dispatchOrder(id){const o=S.orders.find(x=>x.id===id);if(o){o.status="dispatched";toast(id+" handed to rider");renderDelivery()}}
+
+function pageDeliveryMenu(){
+  document.getElementById("main").innerHTML=`
+    <div class="page-title">Menu & Inventory</div>
+    <div class="page-sub">Manage items, pricing, stock & GST</div>
+    <div class="toolbar">
+      <input class="search" placeholder="Search items..." oninput="filterMenu(this.value)"/>
+      <button class="btn btn-primary" onclick="openAddItem()">+ Add Item</button>
+      <button class="btn btn-ghost" onclick="toast('Bulk price editor opened')">Bulk Price Edit</button>
+    </div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>Item</th><th>Category</th><th>Type</th><th>Price</th><th>GST</th><th>Stock</th><th></th></tr></thead>
+        <tbody id="menu-tbody">
+          ${S.menu.map(m=>`
+            <tr>
+              <td><strong>${m.name}</strong></td>
+              <td>${m.cat}</td>
+              <td><span class="badge ${m.veg?"badge-green":"badge-red"}">${m.veg?"Veg":"Non-Veg"}</span></td>
+              <td>₹${m.price}</td>
+              <td>${m.gst}%</td>
+              <td>
+                <label class="toggle"><input type="checkbox" ${m.stock?"checked":""} onchange="toggleStock(${m.id})"/><span class="slider"></span></label>
+              </td>
+              <td><button class="btn btn-sm btn-ghost" onclick="editItem(${m.id})">Edit</button></td>
+            </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+function toggleStock(id){const m=S.menu.find(x=>x.id===id);if(m){m.stock=!m.stock;toast(m.name+" → "+(m.stock?"In Stock":"Out of Stock"))}}
+function openAddItem(){
+  document.getElementById("modal-body").innerHTML=`
+    <h2>Add Menu Item</h2>
+    <div class="form-row"><div class="form-group"><label>Name</label><input id="ni-name"/></div><div class="form-group"><label>Category</label><select id="ni-cat"><option>Main Course</option><option>Starters</option><option>Rice</option><option>Breads</option><option>Beverages</option></select></div></div>
+    <div class="form-row"><div class="form-group"><label>Price (₹)</label><input type="number" id="ni-price"/></div><div class="form-group"><label>GST %</label><select id="ni-gst"><option>5</option><option>12</option><option>18</option></select></div></div>
+    <div class="form-row"><div class="form-group"><label>Type</label><select id="ni-veg"><option value="true">Veg</option><option value="false">Non-Veg</option></select></div></div>
+    <div class="modal-actions"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveItem()">Save Item</button></div>
+  `;
+  document.getElementById("modal").classList.remove("hidden");
+}
+function saveItem(){
+  S.menu.push({id:Date.now(),name:document.getElementById("ni-name").value||"New Item",cat:document.getElementById("ni-cat").value,price:+document.getElementById("ni-price").value||0,veg:document.getElementById("ni-veg").value==="true",stock:true,gst:+document.getElementById("ni-gst").value});
+  closeModal();toast("Item added");S.page="menu";renderDelivery();
+}
+function editItem(id){toast("Edit item #"+id+" (demo)")}
+function filterMenu(q){document.querySelectorAll("#menu-tbody tr").forEach(tr=>{tr.style.display=tr.textContent.toLowerCase().includes(q.toLowerCase())?"":"none"})}
+
+function pageDeliveryPromos(){
+  document.getElementById("main").innerHTML=`
+    <div class="page-title">Promotions & Ads Manager</div>
+    <div class="page-sub">Coupons, discounts & sponsored campaigns</div>
+    <div class="toolbar">
+      <button class="btn btn-primary" onclick="openCoupon()">+ Create Coupon</button>
+      <button class="btn btn-ghost" onclick="toast('Ad campaign builder opened')">Run Sponsored Ad</button>
+    </div>
+    <div class="grid grid-3" style="margin-bottom:20px">
+      <div class="card stat-card"><div class="label">Active Coupons</div><div class="value">2</div></div>
+      <div class="card stat-card"><div class="label">Redemptions Today</div><div class="value">34</div></div>
+      <div class="card stat-card"><div class="label">Ad Spend (MTD)</div><div class="value">₹4,200</div><div class="sub">ROI 3.8×</div></div>
+    </div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>Code</th><th>Type</th><th>Value</th><th>Min Order</th><th>Used</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          ${S.coupons.map(c=>`<tr><td><strong>${c.code}</strong></td><td>${c.type}</td><td>${c.value}</td><td>₹${c.min}</td><td>${c.used}</td><td><span class="badge ${c.status==="Active"?"badge-green":"badge-yellow"}">${c.status}</span></td><td><button class="btn btn-sm btn-ghost">Edit</button></td></tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+function openCoupon(){
+  document.getElementById("modal-body").innerHTML=`
+    <h2>Create Coupon</h2>
+    <div class="form-row"><div class="form-group"><label>Code</label><input id="c-code" placeholder="FLAT50"/></div><div class="form-group"><label>Type</label><select id="c-type"><option>Flat ₹</option><option>%</option><option>BOGO</option></select></div></div>
+    <div class="form-row"><div class="form-group"><label>Value</label><input id="c-val" type="number"/></div><div class="form-group"><label>Min Order (₹)</label><input id="c-min" type="number" value="299"/></div></div>
+    <div class="modal-actions"><button class="btn btn-ghost" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveCoupon()">Create</button></div>
+  `;
+  document.getElementById("modal").classList.remove("hidden");
+}
+function saveCoupon(){
+  S.coupons.push({code:document.getElementById("c-code").value||"NEW",type:document.getElementById("c-type").value,value:document.getElementById("c-val").value,min:document.getElementById("c-min").value,used:0,status:"Active"});
+  closeModal();toast("Coupon created");renderDelivery();
+}
+
+function pageDeliveryPayouts(){
+  document.getElementById("main").innerHTML=`
+    <div class="page-title">Payouts & Tax Reports</div>
+    <div class="page-sub">Earnings, commission, settlements & GST invoices</div>
+    <div class="grid grid-3" style="margin-bottom:20px">
+      <div class="card stat-card"><div class="label">This Week Net</div><div class="value" style="color:var(--primary)">₹92,444</div></div>
+      <div class="card stat-card"><div class="label">Pending Settlement</div><div class="value" style="color:var(--warning)">₹22,528</div></div>
+      <div class="card stat-card"><div class="label">Platform Commission</div><div class="value">12%</div><div class="sub">Standard plan</div></div>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-primary" onclick="toast('GST Invoice PDF downloading...')">Download GST Invoice</button>
+      <button class="btn btn-ghost" onclick="toast('CSV report downloading...')">Export CSV</button>
+      <button class="btn btn-ghost" onclick="toast('Full PDF report downloading...')">Financial Report PDF</button>
+    </div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Orders</th><th>Gross</th><th>Commission</th><th>Net Payout</th><th>Status</th></tr></thead>
+        <tbody>
+          ${S.payouts.map(p=>`<tr><td>${p.date}</td><td>${p.orders}</td><td>₹${p.gross.toLocaleString()}</td><td>₹${p.commission.toLocaleString()}</td><td><strong>₹${p.net.toLocaleString()}</strong></td><td><span class="badge ${p.status==="Settled"?"badge-green":"badge-yellow"}">${p.status}</span></td></tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function pageDeliverySettings(){
+  document.getElementById("main").innerHTML=`
+    <div class="page-title">Outlet Settings & Timings</div>
+    <div class="page-sub">Kitchen prep, hours, packaging & staff access</div>
+    <div class="grid grid-2">
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:14px">Operational Hours</div>
+        <div class="form-row"><div class="form-group"><label>Opens</label><input type="time" value="10:00"/></div><div class="form-group"><label>Closes</label><input type="time" value="23:00"/></div></div>
+        <div class="form-group" style="margin-top:10px"><label>Default Prep Time (min)</label><input type="number" value="20"/></div>
+        <div class="form-group" style="margin-top:10px"><label>Packaging Charge (₹)</label><input type="number" value="15"/></div>
+        <button class="btn btn-primary" style="margin-top:14px" onclick="toast('Settings saved')">Save Changes</button>
+      </div>
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:14px">Staff Role Access</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span>Manager (Full Access)</span><span class="badge badge-green">Active</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center"><span>Kitchen Staff</span><span class="badge badge-blue">Orders + Menu</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center"><span>Cashier</span><span class="badge badge-purple">Billing only</span></div>
+        </div>
+        <button class="btn btn-ghost btn-block" style="margin-top:16px" onclick="toast('Invite staff link copied')">+ Invite Staff</button>
+      </div>
+    </div>
+  `;
+}
+
+/* ============================================================
+   2. DINING PARTNER
+============================================================ */
+function renderDining(){
+  const pages={floor:pageDiningFloor,bookings:pageDiningBookings,pay:pageDiningPay,offers:pageDiningOffers,insights:pageDiningInsights};
+  setSidebar([
+    {type:"section",label:"Floor"},
+    {id:"floor",icon:"🪑",label:"Live Tables",fn:"S.page='floor';renderDining()"},
+    {id:"bookings",icon:"📅",label:"Reservations",fn:"S.page='bookings';renderDining()"},
+    {type:"section",label:"Payments"},
+    {id:"pay",icon:"💳",label:"Ordertho Pay",fn:"S.page='pay';renderDining()"},
+    {id:"offers",icon:"🏷️",label:"Dine-In Offers",fn:"S.page='offers';renderDining()"},
+    {type:"section",label:"Guests"},
+    {id:"insights",icon:"⭐",label:"Guest Insights",fn:"S.page='insights';renderDining()"},
+  ], S.page);
+  setBottom([
+    {id:"floor",icon:"🪑",label:"Tables",fn:"S.page='floor';renderDining()"},
+    {id:"bookings",icon:"📅",label:"Bookings",fn:"S.page='bookings';renderDining()"},
+    {id:"pay",icon:"💳",label:"Pay",fn:"S.page='pay';renderDining()"},
+    {id:"insights",icon:"⭐",label:"Guests",fn:"S.page='insights';renderDining()"},
+  ], S.page);
+  (pages[S.page]||pageDiningFloor)();
+}
+
+function pageDiningFloor(){
+  document.getElementById("main").innerHTML=`
+    <div class="page-title">Live Table Manager</div>
+    <div class="page-sub">Tap a table to update status · Floor view</div>
+    <div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;font-size:12px">
+      <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#22c55e;margin-right:4px"></span>Available</span>
+      <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#f59e0b;margin-right:4px"></span>Reserved</span>
+      <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#ef4444;margin-right:4px"></span>Occupied</span>
+    </div>
+    <div class="floor-grid">
+      ${S.tables.map(t=>`
+        <div class="table-card ${t.status}" onclick="cycleTable(${t.id})">
+          <div class="t-num">T${t.id}</div>
+          <div class="t-status">${t.status}</div>
+          <div class="t-guests">${t.seats} seats${t.guests?` · ${t.guests} guests`:""}${t.time?` · ${t.time}`:""}</div>
+        </div>`).join("")}
+    </div>
+  `;
+}
+function cycleTable(id){
+  const t=S.tables.find(x=>x.id===id);
+  if(!t)return;
+  const cycle=["available","reserved","occupied"];
+  t.status=cycle[(cycle.indexOf(t.status)+1)%3];
+  if(t.status==="available"){delete t.guests;delete t.time}
+  toast(`Table ${id} → ${t.status}`);
+  renderDining();
+}
+
+function pageDiningBookings(){
+  document.getElementById("main").innerHTML=`
+    <div class="page-title">Reservations & Waitlist</div>
+    <div class="page-sub">Accept / reject incoming table requests</div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Guest</th><th>Guests</th><th>Slot</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          ${S.bookings.map(b=>`
+            <tr>
+              <td>${b.id}</td><td><strong>${b.name}</strong></td><td>${b.guests}</td><td>${b.time}</td>
+              <td><span class="badge ${b.status==="confirmed"?"badge-green":"badge-yellow"}">${b.status}</span></td>
+              <td>${b.status==="pending"?`<button class="btn btn-sm btn-primary" onclick="confirmBooking('${b.id}')">Accept</button> <button class="btn btn-sm btn-ghost" onclick="rejectBooking('${b.id}')">Reject</button>`:"—"}</td>
+            </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+function confirmBooking(id){const b=S.bookings.find(x=>x.id===id);if(b){b.status="confirmed";toast(id+" confirmed");renderDining()}}
+function rejectBooking(id){S.bookings=S.bookings.filter(x=>x.id!==id);toast(id+" rejected");renderDining()}
+
+function pageDiningPay(){
+  document.getElementById("main").innerHTML=`
+    <div class="page-title">Ordertho Pay — Live Settlements</div>
+    <div class="page-sub">Real-time dining bill payments</div>
+    <div class="grid grid-3" style="margin-bottom:20px">
+      <div class="card stat-card"><div class="label">Today's Collection</div><div class="value" style="color:var(--primary)">₹18,420</div></div>
+      <div class="card stat-card"><div class="label">Bills Settled</div><div class="value">24</div></div>
+      <div class="card stat-card"><div class="label">Avg Discount Given</div><div class="value">12%</div></div>
+    </div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>Table</th><th>Bill</th><th>Discount</th><th>Net Paid</th><th>Method</th><th>Time</th></tr></thead>
+        <tbody>
+          ${S.payFeed.map(p=>`<tr><td>T${p.table}</td><td>₹${p.amount}</td><td>${p.discount?`₹${p.discount}`:"—"}</td><td><strong>₹${p.net}</strong></td><td>${p.method}</td><td>${p.time}</td></tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+    <button class="btn btn-primary" style="margin-top:16px" onclick="toast('QR code generated for table scanning')">Generate Table QR</button>
+  `;
+}
+
+function pageDiningOffers(){
+  document.getElementById("main").innerHTML=`
+    <div class="page-title">Dine-In Offers & Deals</div>
+    <div class="page-sub">Walk-in / Pre-book discounts & happy hours</div>
+    <div class="grid grid-2">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <strong>Flat 15% off total bill</strong>
+          <label class="toggle"><input type="checkbox" checked/><span class="slider"></span></label>
+        </div>
+        <div style="font-size:12px;color:var(--muted)">Walk-in + Pre-booked · Min bill ₹799</div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <strong>Happy Hours (4–7 PM)</strong>
+          <label class="toggle"><input type="checkbox" checked/><span class="slider"></span></label>
+        </div>
+        <div style="font-size:12px;color:var(--muted)">Buy 1 Get 1 on beverages</div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <strong>Cover Charge (₹50/person)</strong>
+          <label class="toggle"><input type="checkbox"/><span class="slider"></span></label>
+        </div>
+        <div style="font-size:12px;color:var(--muted)">Weekend peak only</div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <strong>Blackout Peak Slots</strong>
+          <label class="toggle"><input type="checkbox" checked/><span class="slider"></span></label>
+        </div>
+        <div style="font-size:12px;color:var(--muted)">No discounts 8–10 PM Fri–Sun</div>
+      </div>
+    </div>
+  `;
+}
+
+function pageDiningInsights(){
+  document.getElementById("main").innerHTML=`
+    <div class="page-title">Guest Insights & Reviews</div>
+    <div class="page-sub">Repeat diners, ratings & feedback</div>
+    <div class="grid grid-3" style="margin-bottom:20px">
+      <div class="card stat-card"><div class="label">Repeat Guests</div><div class="value">38%</div></div>
+      <div class="card stat-card"><div class="label">Avg Rating</div><div class="value">4.6 ⭐</div></div>
+      <div class="card stat-card"><div class="label">Reviews This Month</div><div class="value">56</div></div>
+    </div>
+    <div class="card">
+      <div style="font-weight:700;margin-bottom:12px">Recent Feedback</div>
+      <div style="border-bottom:1px solid var(--border);padding:10px 0"><strong>Rahul M.</strong> · 5⭐ · "Amazing service and food!" <button class="btn btn-sm btn-ghost" style="float:right" onclick="toast('Reply sent')">Reply</button></div>
+      <div style="border-bottom:1px solid var(--border);padding:10px 0"><strong>Sneha P.</strong> · 4⭐ · "Loved the ambience, bit slow on desserts" <button class="btn btn-sm btn-ghost" style="float:right" onclick="toast('Reply sent')">Reply</button></div>
+      <div style="padding:10px 0"><strong>Amit K.</strong> · 5⭐ · "Best biryani in the area" <button class="btn btn-sm btn-ghost" style="float:right" onclick="toast('Reply sent')">Reply</button></div>
+    </div>
+  `;
+}
+
+/* ============================================================
+   3. ORDERTHO SUPPLY (B2B)
+============================================================ */
+function renderSupply(){
+  const pages={catalog:pageSupplyCatalog,reorder:pageSupplyReorder,cart:pageSupplyCart,orders:pageSupplyOrders};
+  setSidebar([
+    {type:"section",label:"Shop"},
+    {id:"catalog",icon:"🛒",label:"B2B Catalog",fn:"S.page='catalog';renderSupply()"},
+    {id:"reorder",icon:"🔄",label:"Smart Reorder",fn:"S.page='reorder';renderSupply()"},
+    {id:"cart",icon:"🛍️",label:"Cart & Checkout",fn:"S.page='cart';renderSupply()"},
+    {type:"section",label:"Orders"},
+    {id:"orders",icon:"📦",label:"Tracking & Invoices",fn:"S.page='orders';renderSupply()"},
+  ], S.page);
+  setBottom([
+    {id:"catalog",icon:"🛒",label:"Catalog",fn:"S.page='catalog';renderSupply()"},
+    {id:"reorder",icon:"🔄",label:"Reorder",fn:"S.page='reorder';renderSupply()"},
+    {id:"cart",icon:"🛍️",label:"Cart",fn:"S.page='cart';renderSupply()"},
+    {id:"orders",icon:"📦",label:"Orders",fn:"S.page='orders';renderSupply()"},
+  ], S.page);
+  (pages[S.page]||pageSupplyCatalog)();
+}
+
+function pageSupplyCatalog(){
+  document.getElementById("main").innerHTML=`
+    <div class="page-title">B2B Catalog & Bulk Pricing</div>
+    <div class="page-sub">Wholesale rates · GST ITC eligible · Fresh daily</div>
+    <div class="tabs">
+      <button class="tab active" onclick="filterCat(this,'all')">All</button>
+      <button class="tab" onclick="filterCat(this,'Fresh Produce')">Fresh Produce</button>
+      <button class="tab" onclick="filterCat(this,'Groceries')">Groceries</button>
+      <button class="tab" onclick="filterCat(this,'Meat')">Meat</button>
+      <button class="tab" onclick="filterCat(this,'Dairy')">Dairy</button>
+      <button class="tab" onclick="filterCat(this,'Packaging')">Packaging</button>
+      <button class="tab" onclick="filterCat(this,'Oils')">Oils</button>
+      <button class="tab" onclick="filterCat(this,'Masalas')">Masalas</button>
+    </div>
+    <div class="product-grid" id="product-grid">
+      ${S.products.map(p=>productCard(p)).join("")}
+    </div>
+  `;
+}
+function productCard(p){
+  return `<div class="product-card" data-cat="${p.cat}">
+    <div class="img">${p.emoji}</div>
+    <div class="body">
+      <div class="name">${p.name}</div>
+      <div class="price">₹${p.price}/${p.unit}</div>
+      <div class="tier">${p.tier}</div>
+      <div style="font-size:10px;color:var(--primary);margin:4px 0">GST ITC Eligible</div>
+      <button class="btn btn-sm btn-primary btn-block" style="margin-top:8px" onclick="addToCart(${p.id})">Add to Cart</button>
+    </div>
+  </div>`;
+}
+function filterCat(btn,cat){
+  document.querySelectorAll(".tabs .tab").forEach(t=>t.classList.remove("active"));
+  btn.classList.add("active");
+  document.querySelectorAll(".product-card").forEach(c=>{
+    c.style.display=(cat==="all"||c.dataset.cat===cat)?"":"none";
+  });
+}
+function addToCart(id){
+  const p=S.products.find(x=>x.id===id);
+  if(!p)return;
+  const existing=S.cart.find(c=>c.id===id);
+  if(existing) existing.qty++;
+  else S.cart.push({...p,qty:1});
+  toast(p.name+" added to cart");
+}
+
+function pageSupplyReorder(){
+  document.getElementById("main").innerHTML=`
+    <div class="page-title">Smart Reorder & Kitchen Lists</div>
+    <div class="page-sub">Quick reorder from past invoices + low-stock suggestions</div>
+    <div class="card" style="margin-bottom:16px">
+      <div style="font-weight:700;margin-bottom:10px">Low-Stock Auto Suggestions</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <button class="btn btn-sm btn-ghost" onclick="addToCart(1)">🍅 Tomatoes (low)</button>
+        <button class="btn btn-sm btn-ghost" onclick="addToCart(2)">🧅 Onions (low)</button>
+        <button class="btn btn-sm btn-ghost" onclick="addToCart(5)">🧀 Paneer (critical)</button>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-weight:700;margin-bottom:10px">Saved Kitchen Checklists</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <button class="btn btn-ghost" style="text-align:left" onclick="toast('Daily veg checklist added to cart')">📋 Daily Veg Checklist (12 items)</button>
+        <button class="btn btn-ghost" style="text-align:left" onclick="toast('Weekly non-veg list added')">📋 Weekly Non-Veg List (8 items)</button>
+        <button class="btn btn-ghost" style="text-align:left" onclick="toast('Packaging restock added')">📋 Packaging Restock</button>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="margin-top:16px" onclick="toast('Last invoice items added to cart')">🔄 Quick Reorder — Last Invoice</button>
+  `;
+}
+
+function pageSupplyCart(){
+  const total=S.cart.reduce((s,c)=>s+c.price*c.qty,0);
+  document.getElementById("main").innerHTML=`
+    <div class="page-title">Cart & Checkout</div>
+    <div class="page-sub">Slot-based morning delivery · Min order ₹2,000</div>
+    ${S.cart.length===0?`<div class="card" style="text-align:center;padding:40px;color:var(--muted)">Cart is empty. Browse catalog to add items.</div>`:`
+    <div class="card table-wrap" style="margin-bottom:16px">
+      <table>
+        <thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th><th></th></tr></thead>
+        <tbody>
+          ${S.cart.map(c=>`<tr><td>${c.emoji} ${c.name}</td><td>${c.qty}</td><td>₹${c.price}</td><td>₹${c.price*c.qty}</td><td><button class="btn btn-sm btn-ghost" onclick="removeCart(${c.id})">✕</button></td></tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:700;margin-bottom:14px"><span>Total</span><span>₹${total.toLocaleString()}</span></div>
+      <div class="form-group" style="margin-bottom:12px"><label>Delivery Slot (Next Morning)</label>
+        <select><option>6:00 AM – 7:00 AM</option><option>7:00 AM – 8:00 AM</option><option selected>8:00 AM – 9:00 AM</option></select>
+      </div>
+      <div class="form-group" style="margin-bottom:12px"><label>Payment</label>
+        <select><option>UPI</option><option>Net Banking</option><option>B2B Credit / Pay Later</option></select>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px">${total>=2000?"✅ Min order met":"⚠️ Add ₹"+(2000-total)+" more for min order"}</div>
+      <button class="btn btn-primary btn-block" onclick="placeSupplyOrder()">Place Order</button>
+    </div>`}
+  `;
+}
+function removeCart(id){S.cart=S.cart.filter(c=>c.id!==id);renderSupply()}
+function placeSupplyOrder(){S.cart=[];toast("Order placed! Delivery slot confirmed");S.page="orders";renderSupply()}
+
+function pageSupplyOrders(){
+  document.getElementById("main").innerHTML=`
+    <div class="page-title">Order Tracking & GST Invoices</div>
+    <div class="page-sub">Live tracking · Quality claims · Download invoices</div>
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-weight:700">SUP-8841 · In Transit</div>
+          <div style="font-size:12px;color:var(--muted)">Expected 7:30 AM · Rider: Ramesh · Truck MH-04-XX-2199</div>
+        </div>
+        <span class="badge badge-blue">On the way</span>
+      </div>
+      <div style="margin-top:12px;height:6px;background:var(--bg);border-radius:3px;overflow:hidden"><div style="width:65%;height:100%;background:var(--info)"></div></div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn btn-sm btn-ghost" onclick="toast('Live map opened')">Track Live</button>
+        <button class="btn btn-sm btn-ghost" onclick="toast('Quality claim form opened')">Report Issue</button>
+        <button class="btn btn-sm btn-primary" onclick="toast('GST Invoice PDF downloading...')">Download Invoice</button>
+      </div>
+    </div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>Order</th><th>Date</th><th>Amount</th><th>Status</th><th>Invoice</th></tr></thead>
+        <tbody>
+          <tr><td>SUP-8841</td><td>09 Dec</td><td>₹8,420</td><td><span class="badge badge-blue">In Transit</span></td><td><button class="btn btn-sm btn-ghost" onclick="toast('Downloading...')">PDF</button></td></tr>
+          <tr><td>SUP-8790</td><td>07 Dec</td><td>₹12,150</td><td><span class="badge badge-green">Delivered</span></td><td><button class="btn btn-sm btn-ghost" onclick="toast('Downloading...')">PDF</button></td></tr>
+          <tr><td>SUP-8712</td><td>05 Dec</td><td>₹6,890</td><td><span class="badge badge-green">Delivered</span></td><td><button class="btn btn-sm btn-ghost" onclick="toast('Downloading...')">PDF</button></td></tr>
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+/* ---------- MODAL ---------- */
+function closeModal(){document.getElementById("modal").classList.add("hidden")}
+
+/* Boot */
+</script>
+</body>
+</html>

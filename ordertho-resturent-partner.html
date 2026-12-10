@@ -1,0 +1,1967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Ordertho Partner</title>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+  <style>
+/* Ordertho Partner – Mobile-first Kitchen UI */
+:root {
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --surface-2: #334155;
+  --primary: #22c55e;
+  --primary-dim: #16a34a;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --info: #3b82f6;
+  --text: #f8fafc;
+  --text-muted: #94a3b8;
+  --border: #475569;
+  --radius: 16px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+  font-size: 16px;
+}
+
+.hidden { display: none !important; }
+
+/* Splash */
+.splash {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  transition: opacity 0.4s;
+}
+.splash-logo {
+  text-align: center;
+  margin-bottom: 40px;
+}
+.logo-circle {
+  width: 72px;
+  height: 72px;
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  font-weight: 800;
+  margin: 0 auto 16px;
+  box-shadow: 0 8px 32px rgba(34, 197, 94, 0.35);
+}
+.logo-circle.large {
+  width: 88px;
+  height: 88px;
+  font-size: 42px;
+  margin-bottom: 20px;
+}
+.splash h1 {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+.splash p {
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+.splash-loader {
+  width: 40px;
+  height: 4px;
+  background: var(--surface-2);
+  border-radius: 2px;
+  overflow: hidden;
+  position: relative;
+}
+.splash-loader::after {
+  content: "";
+  position: absolute;
+  left: -40%;
+  width: 40%;
+  height: 100%;
+  background: var(--primary);
+  animation: load 1.2s infinite ease-in-out;
+}
+@keyframes load {
+  0% { left: -40%; }
+  100% { left: 100%; }
+}
+
+/* Login */
+#login-screen {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(ellipse at top, #1e293b 0%, #0f172a 70%);
+}
+.login-card {
+  width: 100%;
+  max-width: 380px;
+  background: var(--surface);
+  border-radius: 24px;
+  padding: 32px 24px;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+}
+.login-card h1 {
+  font-size: 24px;
+  margin-bottom: 4px;
+}
+.subtitle {
+  color: var(--text-muted);
+  margin-bottom: 28px;
+  font-size: 14px;
+}
+.form-group {
+  text-align: left;
+  margin-bottom: 16px;
+}
+.form-group label {
+  display: block;
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+.form-group input {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+}
+.form-group input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+.login-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 16px;
+}
+.security-badges {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 20px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* Buttons */
+.btn {
+  padding: 14px 20px;
+  border-radius: 12px;
+  border: none;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.1s, opacity 0.2s;
+}
+.btn:active { transform: scale(0.97); }
+.btn-block { width: 100%; }
+.btn-primary {
+  background: var(--primary);
+  color: #052e16;
+}
+.btn-primary:hover { background: var(--primary-dim); }
+.btn-secondary {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.btn-danger {
+  background: var(--danger);
+  color: white;
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* App Shell */
+.app {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  margin: 0 auto;
+  position: relative;
+  background: var(--bg);
+}
+
+/* Top Bar */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  padding-top: max(12px, env(safe-area-inset-top));
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.outlet-name {
+  font-weight: 700;
+  font-size: 17px;
+}
+.outlet-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.status-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(34, 197, 94, 0.15);
+  color: var(--primary);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+.status-btn.busy {
+  background: rgba(245, 158, 11, 0.15);
+  color: var(--warning);
+}
+.status-btn.offline {
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--danger);
+}
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.3);
+  animation: pulse 2s infinite;
+}
+.status-btn.busy .status-dot { box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.3); }
+.status-btn.offline .status-dot { animation: none; box-shadow: none; }
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* Prep Buffer */
+.prep-buffer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  background: var(--surface-2);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.buffer-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.buffer-controls button {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#buffer-mins {
+  font-weight: 700;
+  color: var(--text);
+  min-width: 20px;
+  text-align: center;
+}
+
+/* Tabs */
+.order-tabs {
+  display: flex;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.tab {
+  flex: 1;
+  min-width: 70px;
+  padding: 12px 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  position: relative;
+  white-space: nowrap;
+}
+.tab.active {
+  color: var(--primary);
+}
+.tab.active::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 20%;
+  right: 20%;
+  height: 3px;
+  background: var(--primary);
+  border-radius: 3px 3px 0 0;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--danger);
+  color: white;
+  font-size: 11px;
+  margin-left: 4px;
+}
+.badge:empty, .badge[data-count="0"] {
+  display: none;
+}
+
+/* Order List */
+.order-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 12px 100px;
+  -webkit-overflow-scrolling: touch;
+}
+.order-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  animation: slideIn 0.3s ease;
+}
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.order-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+.order-id {
+  font-weight: 700;
+  font-size: 16px;
+}
+.order-time {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.status-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 6px;
+  text-transform: uppercase;
+}
+.status-badge.new { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+.status-badge.preparing { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+.status-badge.ready { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+.status-badge.completed { background: rgba(148, 163, 184, 0.2); color: #94a3b8; }
+
+.order-items {
+  font-size: 14px;
+  line-height: 1.5;
+  margin-bottom: 8px;
+}
+.order-notes {
+  font-size: 13px;
+  color: var(--warning);
+  background: rgba(245, 158, 11, 0.1);
+  padding: 6px 10px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+}
+.order-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+.order-meta span {
+  background: var(--bg);
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.order-actions {
+  display: flex;
+  gap: 10px;
+}
+.order-actions .btn {
+  flex: 1;
+  padding: 12px;
+  font-size: 15px;
+}
+.btn-accept {
+  background: var(--primary);
+  color: #052e16;
+}
+.btn-reject {
+  background: transparent;
+  border: 1.5px solid var(--danger);
+  color: var(--danger);
+}
+.btn-ready {
+  background: var(--info);
+  color: white;
+}
+.btn-handover {
+  background: var(--primary);
+  color: #052e16;
+}
+
+.countdown {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.countdown-timer {
+  background: var(--bg);
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+  color: var(--warning);
+}
+.countdown.urgent .countdown-timer {
+  color: var(--danger);
+  animation: blink 1s infinite;
+}
+@keyframes blink {
+  50% { opacity: 0.6; }
+}
+
+/* Bottom Nav */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding-bottom: var(--safe-bottom);
+  z-index: 50;
+}
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 4px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+.nav-item.active {
+  color: var(--primary);
+}
+.nav-icon {
+  font-size: 22px;
+}
+
+/* Views */
+.view {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 60px;
+  overflow-y: auto;
+  padding: 16px;
+  padding-bottom: 80px;
+  background: var(--bg);
+  z-index: 20;
+}
+.view-header {
+  margin-bottom: 20px;
+}
+.view-header h2 {
+  font-size: 22px;
+  margin-bottom: 4px;
+}
+.view-header p {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+/* Menu */
+.menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface);
+  padding: 14px 16px;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border);
+}
+.menu-item-info {
+  flex: 1;
+}
+.menu-item-name {
+  font-weight: 600;
+  font-size: 15px;
+}
+.menu-item-price {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.stock-toggle {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: none;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.stock-toggle.in {
+  background: rgba(34, 197, 94, 0.15);
+  color: var(--primary);
+}
+.stock-toggle.out {
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--danger);
+}
+
+/* Summary */
+.summary-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.summary-card {
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 20px 16px;
+  text-align: center;
+  border: 1px solid var(--border);
+}
+.card-value {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--primary);
+  margin-bottom: 4px;
+}
+.card-label {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.summary-extra {
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 20px;
+  border: 1px solid var(--border);
+}
+.summary-extra h3 {
+  font-size: 15px;
+  margin-bottom: 12px;
+}
+.peak-bar {
+  height: 8px;
+  background: var(--bg);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.peak-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary), var(--warning));
+  border-radius: 4px;
+}
+.peak-text {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* Settings */
+.settings-group {
+  margin-bottom: 24px;
+}
+.settings-group h3 {
+  font-size: 13px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 10px;
+  padding-left: 4px;
+}
+.settings-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 8px;
+  color: var(--text);
+  font-size: 15px;
+  cursor: pointer;
+  text-align: left;
+}
+.settings-item.danger {
+  color: var(--danger);
+}
+.chevron {
+  color: var(--text-muted);
+  font-size: 20px;
+}
+.muted {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.toggle-row {
+  cursor: default;
+}
+
+/* Switch */
+.switch {
+  position: relative;
+  width: 48px;
+  height: 28px;
+  display: inline-block;
+}
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background: var(--surface-2);
+  border-radius: 28px;
+  transition: 0.25s;
+}
+.slider::before {
+  content: "";
+  position: absolute;
+  height: 22px;
+  width: 22px;
+  left: 3px;
+  bottom: 3px;
+  background: white;
+  border-radius: 50%;
+  transition: 0.25s;
+}
+input:checked + .slider {
+  background: var(--primary);
+}
+input:checked + .slider::before {
+  transform: translateX(20px);
+}
+
+/* Alert Banner */
+.alert-banner {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 12px;
+  right: 12px;
+  max-width: 456px;
+  margin: 0 auto;
+  background: linear-gradient(135deg, #1e3a5f, #0f172a);
+  border: 1px solid var(--info);
+  border-radius: 16px;
+  padding: 14px 16px;
+  z-index: 100;
+  display: flex;
+  gap: 12px;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+  animation: slideDown 0.35s ease;
+}
+@keyframes slideDown {
+  from { transform: translateY(-100%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.alert-content { flex: 1; }
+.alert-title {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.alert-items {
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+.alert-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.alert-close {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 24px;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+/* Modals */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 200;
+  padding: 16px;
+  padding-bottom: max(16px, var(--safe-bottom));
+}
+.modal-content {
+  background: var(--surface);
+  border-radius: 24px 24px 20px 20px;
+  padding: 24px;
+  width: 100%;
+  max-width: 400px;
+  max-height: 85vh;
+  overflow-y: auto;
+  animation: modalUp 0.3s ease;
+}
+@keyframes modalUp {
+  from { transform: translateY(40px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.modal-content h2 {
+  font-size: 20px;
+  margin-bottom: 4px;
+}
+.modal-order-id {
+  color: var(--text-muted);
+  font-size: 14px;
+  margin-bottom: 16px;
+}
+.prep-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 16px 0;
+}
+.prep-btn {
+  padding: 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+}
+.prep-btn.active {
+  border-color: var(--primary);
+  background: rgba(34, 197, 94, 0.15);
+  color: var(--primary);
+}
+.custom-prep {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.custom-prep button {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: none;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 18px;
+  cursor: pointer;
+}
+.modal-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+.modal-actions .btn {
+  flex: 1;
+}
+
+.reject-reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0;
+}
+.reason-btn {
+  padding: 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+.reason-btn.selected {
+  border-color: var(--danger);
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--danger);
+}
+
+.rider-card {
+  display: flex;
+  gap: 14px;
+  background: var(--bg);
+  padding: 16px;
+  border-radius: 14px;
+  margin: 16px 0;
+  align-items: center;
+}
+.rider-avatar {
+  width: 52px;
+  height: 52px;
+  background: var(--surface-2);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+}
+.rider-name { font-weight: 700; }
+.rider-meta { font-size: 13px; color: var(--text-muted); }
+.rider-status { font-size: 13px; color: var(--primary); margin-top: 2px; }
+.otp-section {
+  margin-bottom: 16px;
+}
+.otp-section label {
+  display: block;
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+.otp-section input {
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 20px;
+  letter-spacing: 8px;
+  text-align: center;
+}
+
+.privacy-content {
+  max-height: 80vh;
+}
+.privacy-text {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-muted);
+  margin: 16px 0 20px;
+}
+.privacy-text p {
+  margin-bottom: 12px;
+}
+.privacy-text strong {
+  color: var(--text);
+}
+
+.share-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 16px 0;
+}
+.share-btn {
+  padding: 16px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  cursor: pointer;
+}
+.invite-link input {
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-muted);
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+.security-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 15px;
+}
+.select-input {
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--surface-2);
+  color: var(--text);
+  padding: 12px 20px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  z-index: 300;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  animation: toastIn 0.3s ease;
+  white-space: nowrap;
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(12px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--text-muted);
+}
+.empty-state .icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+}
+
+/* Light mode override */
+body.light {
+  --bg: #f1f5f9;
+  --surface: #ffffff;
+  --surface-2: #e2e8f0;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --border: #cbd5e1;
+}
+body.light .status-btn {
+  background: rgba(34, 197, 94, 0.12);
+}
+body.light .order-card,
+body.light .summary-card,
+body.light .menu-item,
+body.light .settings-item {
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+
+</style>
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-analytics-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+  <!-- Splash / Loading -->
+  <div id="splash" class="splash">
+    <div class="splash-logo">
+      <div class="logo-circle">O</div>
+      <h1>Ordertho</h1>
+      <p>Restaurant Partner</p>
+    </div>
+    <div class="splash-loader"></div>
+  </div>
+
+  <!-- Login Screen -->
+  <div id="login-screen" class="screen hidden">
+    <div class="login-card">
+      <div class="logo-circle large">O</div>
+      <h1>Ordertho Partner</h1>
+      <p class="subtitle">Sign in to manage your outlet</p>
+      <div class="form-group">
+        <label>Outlet ID / Email</label>
+        <input type="text" id="login-email" placeholder="outlet@restaurant.com" value="partner@ordertho.com" />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="login-password" placeholder="••••••••" value="demo1234" />
+      </div>
+      <button class="btn btn-primary btn-block" onclick="handleLogin()">Sign In Securely</button>
+      <p class="login-hint">Demo: partner@ordertho.com / demo1234</p>
+      <div class="security-badges">
+        <span>🔒 End-to-end encrypted</span>
+        <span>🛡️ Firebase Auth</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="app" class="app hidden">
+    <!-- Top Status Bar -->
+    <header class="top-bar">
+      <div class="outlet-info">
+        <div class="outlet-name" id="outlet-name">Spice Kitchen</div>
+        <div class="outlet-meta">Cloud Kitchen • Sector 18</div>
+      </div>
+      <div class="status-toggle-wrap">
+        <button class="status-btn" id="status-btn" onclick="cycleStatus()">
+          <span class="status-dot" id="status-dot"></span>
+          <span id="status-text">Online</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Prep Buffer -->
+    <div class="prep-buffer" id="prep-buffer">
+      <span>Rush Buffer</span>
+      <div class="buffer-controls">
+        <button onclick="adjustBuffer(-5)">−</button>
+        <span id="buffer-mins">0</span> min
+        <button onclick="adjustBuffer(5)">+</button>
+      </div>
+    </div>
+
+    <!-- Order Tabs -->
+    <nav class="order-tabs">
+      <button class="tab active" data-tab="new" onclick="switchTab('new')">
+        New <span class="badge" id="badge-new">0</span>
+      </button>
+      <button class="tab" data-tab="preparing" onclick="switchTab('preparing')">
+        Preparing <span class="badge" id="badge-preparing">0</span>
+      </button>
+      <button class="tab" data-tab="ready" onclick="switchTab('ready')">
+        Ready <span class="badge" id="badge-ready">0</span>
+      </button>
+      <button class="tab" data-tab="completed" onclick="switchTab('completed')">
+        Done
+      </button>
+    </nav>
+
+    <!-- Order List -->
+    <main class="order-list" id="order-list">
+      <!-- Orders rendered by JS -->
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-view="orders" onclick="showView('orders')">
+        <span class="nav-icon">📋</span>
+        <span>Orders</span>
+      </button>
+      <button class="nav-item" data-view="menu" onclick="showView('menu')">
+        <span class="nav-icon">🍽️</span>
+        <span>Menu</span>
+      </button>
+      <button class="nav-item" data-view="summary" onclick="showView('summary')">
+        <span class="nav-icon">📊</span>
+        <span>Summary</span>
+      </button>
+      <button class="nav-item" data-view="settings" onclick="showView('settings')">
+        <span class="nav-icon">⚙️</span>
+        <span>Settings</span>
+      </button>
+    </nav>
+
+    <!-- Menu View -->
+    <section id="view-menu" class="view hidden">
+      <div class="view-header">
+        <h2>Quick Menu Toggle</h2>
+        <p>Mark items out of stock instantly</p>
+      </div>
+      <div class="menu-list" id="menu-list"></div>
+    </section>
+
+    <!-- Summary View -->
+    <section id="view-summary" class="view hidden">
+      <div class="view-header">
+        <h2>Today's Performance</h2>
+        <p id="summary-date"></p>
+      </div>
+      <div class="summary-cards">
+        <div class="summary-card">
+          <div class="card-value" id="sum-orders">0</div>
+          <div class="card-label">Orders</div>
+        </div>
+        <div class="summary-card">
+          <div class="card-value" id="sum-accept">0%</div>
+          <div class="card-label">Accept Rate</div>
+        </div>
+        <div class="summary-card">
+          <div class="card-value" id="sum-prep">0m</div>
+          <div class="card-label">Avg Prep</div>
+        </div>
+        <div class="summary-card">
+          <div class="card-value" id="sum-revenue">₹0</div>
+          <div class="card-label">Revenue</div>
+        </div>
+      </div>
+      <div class="summary-extra">
+        <h3>Peak Hours</h3>
+        <div class="peak-bar">
+          <div class="peak-fill" style="width:75%"></div>
+        </div>
+        <p class="peak-text">12–2 PM & 7–9 PM busiest</p>
+      </div>
+    </section>
+
+    <!-- Settings View -->
+    <section id="view-settings" class="view hidden">
+      <div class="view-header">
+        <h2>Settings & Security</h2>
+      </div>
+      <div class="settings-group">
+        <h3>Account & Security</h3>
+        <button class="settings-item" onclick="showModal('security-modal')">
+          <span>🔐 Security & 2FA</span>
+          <span class="chevron">›</span>
+        </button>
+        <button class="settings-item" onclick="showModal('privacy-modal')">
+          <span>📜 Privacy Policy</span>
+          <span class="chevron">›</span>
+        </button>
+        <button class="settings-item" onclick="showModal('share-modal')">
+          <span>📤 Share & Invite Staff</span>
+          <span class="chevron">›</span>
+        </button>
+      </div>
+      <div class="settings-group">
+        <h3>Preferences</h3>
+        <div class="settings-item toggle-row">
+          <span>🔔 Order Sound Alerts</span>
+          <label class="switch">
+            <input type="checkbox" id="sound-toggle" checked onchange="toggleSound()" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="settings-item toggle-row">
+          <span>🌙 Dark Mode (Kitchen)</span>
+          <label class="switch">
+            <input type="checkbox" id="dark-toggle" checked onchange="toggleDark()" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="settings-item toggle-row">
+          <span>📍 Location Sharing for Riders</span>
+          <label class="switch">
+            <input type="checkbox" id="location-toggle" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+      <div class="settings-group">
+        <h3>About</h3>
+        <div class="settings-item">
+          <span>App Version</span>
+          <span class="muted">1.2.0 • Firebase</span>
+        </div>
+        <button class="settings-item danger" onclick="handleLogout()">
+          <span>🚪 Sign Out</span>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Incoming Order Alert Banner -->
+  <div id="alert-banner" class="alert-banner hidden">
+    <div class="alert-content">
+      <div class="alert-title">🆕 New Order <span id="alert-id">#ORD-1042</span></div>
+      <div class="alert-items" id="alert-items">2x Butter Chicken, 1x Naan</div>
+      <div class="alert-meta">
+        <span id="alert-payment">Paid • UPI</span>
+        <span id="alert-rider">Rider: Assigning...</span>
+      </div>
+    </div>
+    <button class="alert-close" onclick="dismissAlert()">×</button>
+  </div>
+
+  <!-- Accept / Prep Time Modal -->
+  <div id="accept-modal" class="modal hidden">
+    <div class="modal-content">
+      <h2>Accept Order</h2>
+      <p class="modal-order-id" id="modal-order-id">#ORD-1042</p>
+      <p>Set preparation time</p>
+      <div class="prep-options">
+        <button class="prep-btn" onclick="setPrepTime(10)">10 min</button>
+        <button class="prep-btn" onclick="setPrepTime(15)">15 min</button>
+        <button class="prep-btn active" onclick="setPrepTime(20)">20 min</button>
+        <button class="prep-btn" onclick="setPrepTime(30)">30 min</button>
+      </div>
+      <div class="custom-prep">
+        <button onclick="adjustPrep(-5)">−5</button>
+        <span id="custom-prep-val">20</span> min
+        <button onclick="adjustPrep(5)">+5</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeModal('accept-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="confirmAccept()">Confirm Accept</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reject Modal -->
+  <div id="reject-modal" class="modal hidden">
+    <div class="modal-content">
+      <h2>Reject Order</h2>
+      <p class="modal-order-id" id="reject-order-id">#ORD-1042</p>
+      <p>Select reason</p>
+      <div class="reject-reasons">
+        <button class="reason-btn" onclick="selectReason(this)">Item Out of Stock</button>
+        <button class="reason-btn" onclick="selectReason(this)">Kitchen Rush</button>
+        <button class="reason-btn" onclick="selectReason(this)">Closing Soon</button>
+        <button class="reason-btn" onclick="selectReason(this)">Staff Shortage</button>
+        <button class="reason-btn" onclick="selectReason(this)">Other</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeModal('reject-modal')">Cancel</button>
+        <button class="btn btn-danger" id="confirm-reject-btn" disabled onclick="confirmReject()">Confirm Reject</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rider Handover Modal -->
+  <div id="handover-modal" class="modal hidden">
+    <div class="modal-content">
+      <h2>Confirm Rider Handover</h2>
+      <div class="rider-card" id="rider-details">
+        <div class="rider-avatar">🏍️</div>
+        <div>
+          <div class="rider-name" id="rider-name">Rahul Singh</div>
+          <div class="rider-meta" id="rider-meta">Bike • MH-12-AB-1234</div>
+          <div class="rider-status" id="rider-status">Arriving in 2 min</div>
+        </div>
+      </div>
+      <div class="otp-section">
+        <label>Pickup OTP (optional)</label>
+        <input type="text" id="handover-otp" maxlength="4" placeholder="••••" inputmode="numeric" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeModal('handover-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="confirmHandover()">Confirm Handover</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Security Modal -->
+  <div id="security-modal" class="modal hidden">
+    <div class="modal-content">
+      <h2>Security Settings</h2>
+      <div class="security-item">
+        <span>Two-Factor Authentication</span>
+        <label class="switch">
+          <input type="checkbox" id="tfa-toggle" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="security-item">
+        <span>Biometric Login</span>
+        <label class="switch">
+          <input type="checkbox" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="security-item">
+        <span>Session Timeout</span>
+        <select class="select-input">
+          <option>15 minutes</option>
+          <option selected>30 minutes</option>
+          <option>1 hour</option>
+        </select>
+      </div>
+      <button class="btn btn-secondary btn-block" onclick="alert('Password change flow would open here (Firebase Auth)')">Change Password</button>
+      <button class="btn btn-primary btn-block" onclick="closeModal('security-modal')">Done</button>
+    </div>
+  </div>
+
+  <!-- Privacy Modal -->
+  <div id="privacy-modal" class="modal hidden">
+    <div class="modal-content privacy-content">
+      <h2>Privacy Policy</h2>
+      <div class="privacy-text">
+        <p><strong>Ordertho Restaurant Partner</strong> respects your privacy.</p>
+        <p><strong>Data We Collect:</strong> Outlet details, order history, staff login activity, device info for security, and approximate location for rider coordination.</p>
+        <p><strong>How We Use It:</strong> To process orders, improve delivery experience, generate performance insights, and secure your account.</p>
+        <p><strong>Security:</strong> All data is encrypted in transit (TLS) and at rest. Firebase Authentication + Firestore security rules protect access. We never sell your data.</p>
+        <p><strong>Sharing:</strong> Only with assigned delivery partners for active orders and as required by law.</p>
+        <p><strong>Your Rights:</strong> You can request data export, deletion, or restriction anytime via Settings or support@ordertho.com.</p>
+        <p><strong>Last updated:</strong> December 2026</p>
+      </div>
+      <button class="btn btn-primary btn-block" onclick="closeModal('privacy-modal')">I Understand</button>
+    </div>
+  </div>
+
+  <!-- Share Modal -->
+  <div id="share-modal" class="modal hidden">
+    <div class="modal-content">
+      <h2>Share & Invite</h2>
+      <p>Invite kitchen staff or share the partner app</p>
+      <div class="share-options">
+        <button class="share-btn" onclick="shareApp('whatsapp')">📱 WhatsApp</button>
+        <button class="share-btn" onclick="shareApp('copy')">🔗 Copy Invite Link</button>
+        <button class="share-btn" onclick="shareApp('email')">✉️ Email Invite</button>
+        <button class="share-btn" onclick="shareApp('qr')">📷 Show QR Code</button>
+      </div>
+      <div class="invite-link">
+        <input type="text" readonly value="https://partner.ordertho.app/join/SPICE18" id="invite-link" />
+      </div>
+      <button class="btn btn-secondary btn-block" onclick="closeModal('share-modal')">Close</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+/* Ordertho Restaurant Partner App – Core Logic + Firebase */
+
+// ========== Firebase Config (from provided key) ==========
+const firebaseConfig = {
+  apiKey: "AIzaSyAziygmx13jI64yhDNwCoZ-NH1syFkaU2o",
+  authDomain: "ordertho-b60f5.firebaseapp.com",
+  projectId: "ordertho-b60f5",
+  storageBucket: "ordertho-b60f5.firebasestorage.app",
+  messagingSenderId: "452885175704",
+  appId: "1:452885175704:web:120e02b8804ba286f05fed",
+  measurementId: "G-ZJY6GYM9QE"
+};
+
+let app, analytics, auth, db;
+try {
+  app = firebase.initializeApp(firebaseConfig);
+  db = firebase.firestore();
+  console.log("Firebase initialized successfully");
+} catch (e) {
+  console.warn("Firebase init note:", e.message);
+}
+
+// ========== App State ==========
+const state = {
+  status: "online", // online | busy | offline
+  bufferMins: 0,
+  currentTab: "new",
+  currentView: "orders",
+  selectedPrep: 20,
+  selectedReason: null,
+  activeOrderId: null,
+  soundEnabled: true,
+  orders: [],
+  menu: [
+    { id: "m1", name: "Butter Chicken", price: 320, inStock: true },
+    { id: "m2", name: "Paneer Tikka", price: 280, inStock: true },
+    { id: "m3", name: "Garlic Naan", price: 60, inStock: true },
+    { id: "m4", name: "Dal Makhani", price: 240, inStock: true },
+    { id: "m5", name: "Chicken Biryani", price: 350, inStock: false },
+    { id: "m6", name: "Veg Thali", price: 220, inStock: true },
+    { id: "m7", name: "Mango Lassi", price: 90, inStock: true },
+    { id: "m8", name: "Gulab Jamun", price: 80, inStock: true }
+  ],
+  stats: {
+    totalOrders: 47,
+    accepted: 42,
+    rejected: 5,
+    avgPrep: 18,
+    revenue: 28450
+  }
+};
+
+const riders = [
+  { name: "Rahul Singh", vehicle: "Bike • MH-12-AB-1234", eta: "Arriving in 2 min" },
+  { name: "Amit Kumar", vehicle: "Scooter • DL-8C-4567", eta: "At outlet" },
+  { name: "Priya Sharma", vehicle: "Bike • HR-26-XY-9988", eta: "3 min away" }
+];
+
+// ========== Sample Orders Generator ==========
+function generateSampleOrders() {
+  const samples = [
+    {
+      id: "ORD-2041",
+      items: "2× Butter Chicken, 1× Garlic Naan, 1× Lassi",
+      notes: "Less spicy, extra gravy",
+      payment: "Paid • UPI",
+      amount: 750,
+      status: "new",
+      createdAt: Date.now() - 45000,
+      rider: null,
+      prepMins: null,
+      acceptedAt: null
+    },
+    {
+      id: "ORD-2040",
+      items: "1× Paneer Tikka, 2× Naan, 1× Dal Makhani",
+      notes: "",
+      payment: "Paid • Card",
+      amount: 640,
+      status: "new",
+      createdAt: Date.now() - 120000,
+      rider: null,
+      prepMins: null,
+      acceptedAt: null
+    },
+    {
+      id: "ORD-2038",
+      items: "1× Chicken Biryani, 1× Raita",
+      notes: "Extra raita",
+      payment: "COD",
+      amount: 380,
+      status: "preparing",
+      createdAt: Date.now() - 600000,
+      rider: riders[0],
+      prepMins: 20,
+      acceptedAt: Date.now() - 480000
+    },
+    {
+      id: "ORD-2035",
+      items: "1× Veg Thali, 2× Gulab Jamun",
+      notes: "",
+      payment: "Paid • UPI",
+      amount: 380,
+      status: "ready",
+      createdAt: Date.now() - 900000,
+      rider: riders[1],
+      prepMins: 15,
+      acceptedAt: Date.now() - 780000
+    },
+    {
+      id: "ORD-2030",
+      items: "3× Butter Chicken, 4× Naan",
+      notes: "Party order",
+      payment: "Paid • Card",
+      amount: 1200,
+      status: "completed",
+      createdAt: Date.now() - 3600000,
+      rider: riders[2],
+      prepMins: 25,
+      acceptedAt: Date.now() - 3480000,
+      completedAt: Date.now() - 3000000
+    }
+  ];
+  state.orders = samples;
+}
+
+// ========== Init ==========
+document.addEventListener("DOMContentLoaded", () => {
+  setTimeout(() => {
+    document.getElementById("splash").classList.add("hidden");
+    // Check if already "logged in" via session
+    if (sessionStorage.getItem("ordertho_logged_in") === "true") {
+      showApp();
+    } else {
+      document.getElementById("login-screen").classList.remove("hidden");
+    }
+  }, 1400);
+
+  generateSampleOrders();
+  renderAll();
+  startTimers();
+
+  // Simulate new order every ~45s for demo
+  setInterval(simulateNewOrder, 45000);
+});
+
+function handleLogin() {
+  const email = document.getElementById("login-email").value.trim();
+  const pass = document.getElementById("login-password").value;
+  if (!email || !pass) {
+    showToast("Please enter credentials");
+    return;
+  }
+  // Demo login (Firebase Auth can be wired for production)
+  sessionStorage.setItem("ordertho_logged_in", "true");
+  document.getElementById("login-screen").classList.add("hidden");
+  showApp();
+  showToast("Welcome back! Secure session started");
+  if (analytics) {
+    try { analytics.logEvent("login", { method: "email" }); } catch (_) {}
+  }
+}
+
+function handleLogout() {
+  sessionStorage.removeItem("ordertho_logged_in");
+  document.getElementById("app").classList.add("hidden");
+  document.getElementById("login-screen").classList.remove("hidden");
+  showToast("Signed out securely");
+}
+
+function showApp() {
+  document.getElementById("app").classList.remove("hidden");
+  updateStatusUI();
+  renderOrders();
+  renderMenu();
+  renderSummary();
+  document.getElementById("summary-date").textContent =
+    new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" });
+}
+
+// ========== Status ==========
+function cycleStatus() {
+  const cycle = ["online", "busy", "offline"];
+  const idx = cycle.indexOf(state.status);
+  state.status = cycle[(idx + 1) % cycle.length];
+  updateStatusUI();
+  showToast(`Outlet is now ${state.status.toUpperCase()}`);
+}
+
+function updateStatusUI() {
+  const btn = document.getElementById("status-btn");
+  const text = document.getElementById("status-text");
+  btn.className = "status-btn " + (state.status === "online" ? "" : state.status);
+  text.textContent = state.status.charAt(0).toUpperCase() + state.status.slice(1);
+}
+
+function adjustBuffer(delta) {
+  state.bufferMins = Math.max(0, Math.min(30, state.bufferMins + delta));
+  document.getElementById("buffer-mins").textContent = state.bufferMins;
+}
+
+// ========== Tabs & Views ==========
+function switchTab(tab) {
+  state.currentTab = tab;
+  document.querySelectorAll(".order-tabs .tab").forEach(t => {
+    t.classList.toggle("active", t.dataset.tab === tab);
+  });
+  renderOrders();
+}
+
+function showView(view) {
+  state.currentView = view;
+  document.querySelectorAll(".nav-item").forEach(n => {
+    n.classList.toggle("active", n.dataset.view === view);
+  });
+  document.getElementById("order-list").classList.toggle("hidden", view !== "orders");
+  document.getElementById("view-menu").classList.toggle("hidden", view !== "menu");
+  document.getElementById("view-summary").classList.toggle("hidden", view !== "summary");
+  document.getElementById("view-settings").classList.toggle("hidden", view !== "settings");
+
+  // Hide top elements on non-order views for cleaner look
+  const topEls = document.querySelectorAll(".top-bar, .prep-buffer, .order-tabs");
+  topEls.forEach(el => el.style.display = view === "orders" ? "" : "none");
+}
+
+// ========== Render Orders ==========
+function renderOrders() {
+  const list = document.getElementById("order-list");
+  const filtered = state.orders.filter(o => {
+    if (state.currentTab === "new") return o.status === "new";
+    if (state.currentTab === "preparing") return o.status === "preparing";
+    if (state.currentTab === "ready") return o.status === "ready";
+    if (state.currentTab === "completed") return o.status === "completed";
+    return false;
+  });
+
+  // Update badges
+  document.getElementById("badge-new").textContent = state.orders.filter(o => o.status === "new").length || "";
+  document.getElementById("badge-preparing").textContent = state.orders.filter(o => o.status === "preparing").length || "";
+  document.getElementById("badge-ready").textContent = state.orders.filter(o => o.status === "ready").length || "";
+
+  if (filtered.length === 0) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <div class="icon">📭</div>
+        <p>No orders in this tab</p>
+      </div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(order => {
+    const elapsed = Math.floor((Date.now() - order.createdAt) / 60000);
+    let actions = "";
+    let countdown = "";
+
+    if (order.status === "new") {
+      actions = `
+        <div class="order-actions">
+          <button class="btn btn-reject" onclick="openReject('${order.id}')">Reject</button>
+          <button class="btn btn-accept" onclick="openAccept('${order.id}')">Accept</button>
+        </div>`;
+    } else if (order.status === "preparing") {
+      const remaining = getRemainingMins(order);
+      const urgent = remaining <= 3;
+      countdown = `
+        <div class="countdown ${urgent ? "urgent" : ""}">
+          <span>⏱ Prep timer</span>
+          <span class="countdown-timer">${remaining} min left</span>
+        </div>`;
+      actions = `
+        <div class="order-actions">
+          <button class="btn btn-ready" onclick="markReady('${order.id}')">Mark Food Ready</button>
+        </div>`;
+    } else if (order.status === "ready") {
+      actions = `
+        <div class="order-actions">
+          <button class="btn btn-handover" onclick="openHandover('${order.id}')">Confirm Rider Handover</button>
+        </div>`;
+    }
+
+    return `
+      <div class="order-card" data-id="${order.id}">
+        <div class="order-header">
+          <div>
+            <div class="order-id">${order.id}</div>
+            <div class="order-time">${elapsed} min ago</div>
+          </div>
+          <span class="status-badge ${order.status}">${order.status}</span>
+        </div>
+        <div class="order-items">${order.items}</div>
+        ${order.notes ? `<div class="order-notes">📝 ${order.notes}</div>` : ""}
+        <div class="order-meta">
+          <span>${order.payment}</span>
+          <span>₹${order.amount}</span>
+          ${order.rider ? `<span>🏍️ ${order.rider.name}</span>` : "<span>Rider: Pending</span>"}
+        </div>
+        ${countdown}
+        ${actions}
+      </div>`;
+  }).join("");
+}
+
+function getRemainingMins(order) {
+  if (!order.acceptedAt || !order.prepMins) return 0;
+  const elapsed = (Date.now() - order.acceptedAt) / 60000;
+  return Math.max(0, Math.ceil(order.prepMins + state.bufferMins - elapsed));
+}
+
+// ========== Accept / Reject Flow ==========
+function openAccept(id) {
+  state.activeOrderId = id;
+  state.selectedPrep = 20;
+  document.getElementById("modal-order-id").textContent = id;
+  document.getElementById("custom-prep-val").textContent = 20;
+  document.querySelectorAll(".prep-btn").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".prep-btn")[2].classList.add("active");
+  document.getElementById("accept-modal").classList.remove("hidden");
+}
+
+function setPrepTime(mins) {
+  state.selectedPrep = mins;
+  document.getElementById("custom-prep-val").textContent = mins;
+  document.querySelectorAll(".prep-btn").forEach(b => {
+    b.classList.toggle("active", b.textContent.startsWith(String(mins)));
+  });
+}
+
+function adjustPrep(delta) {
+  state.selectedPrep = Math.max(5, Math.min(60, state.selectedPrep + delta));
+  document.getElementById("custom-prep-val").textContent = state.selectedPrep;
+  document.querySelectorAll(".prep-btn").forEach(b => b.classList.remove("active"));
+}
+
+function confirmAccept() {
+  const order = state.orders.find(o => o.id === state.activeOrderId);
+  if (!order) return;
+  order.status = "preparing";
+  order.prepMins = state.selectedPrep;
+  order.acceptedAt = Date.now();
+  order.rider = riders[Math.floor(Math.random() * riders.length)];
+  closeModal("accept-modal");
+  showToast(`Order ${order.id} accepted • ${state.selectedPrep} min prep`);
+  playAlert();
+  renderOrders();
+  switchTab("preparing");
+}
+
+function openReject(id) {
+  state.activeOrderId = id;
+  state.selectedReason = null;
+  document.getElementById("reject-order-id").textContent = id;
+  document.querySelectorAll(".reason-btn").forEach(b => b.classList.remove("selected"));
+  document.getElementById("confirm-reject-btn").disabled = true;
+  document.getElementById("reject-modal").classList.remove("hidden");
+}
+
+function selectReason(btn) {
+  document.querySelectorAll(".reason-btn").forEach(b => b.classList.remove("selected"));
+  btn.classList.add("selected");
+  state.selectedReason = btn.textContent;
+  document.getElementById("confirm-reject-btn").disabled = false;
+}
+
+function confirmReject() {
+  const order = state.orders.find(o => o.id === state.activeOrderId);
+  if (!order) return;
+  order.status = "completed"; // move out of active
+  order.rejectReason = state.selectedReason;
+  state.stats.rejected++;
+  closeModal("reject-modal");
+  showToast(`Order rejected: ${state.selectedReason}`);
+  renderOrders();
+}
+
+// ========== Ready & Handover ==========
+function markReady(id) {
+  const order = state.orders.find(o => o.id === id);
+  if (!order) return;
+  order.status = "ready";
+  showToast(`${id} marked Ready for Pickup`);
+  playAlert();
+  renderOrders();
+  switchTab("ready");
+}
+
+function openHandover(id) {
+  state.activeOrderId = id;
+  const order = state.orders.find(o => o.id === id);
+  if (order && order.rider) {
+    document.getElementById("rider-name").textContent = order.rider.name;
+    document.getElementById("rider-meta").textContent = order.rider.vehicle;
+    document.getElementById("rider-status").textContent = order.rider.eta;
+  }
+  document.getElementById("handover-otp").value = "";
+  document.getElementById("handover-modal").classList.remove("hidden");
+}
+
+function confirmHandover() {
+  const order = state.orders.find(o => o.id === state.activeOrderId);
+  if (!order) return;
+  order.status = "completed";
+  order.completedAt = Date.now();
+  state.stats.totalOrders++;
+  state.stats.accepted++;
+  state.stats.revenue += order.amount;
+  closeModal("handover-modal");
+  showToast(`Handover confirmed • ${order.id} completed`);
+  renderOrders();
+  renderSummary();
+  switchTab("completed");
+}
+
+// ========== Menu ==========
+function renderMenu() {
+  const list = document.getElementById("menu-list");
+  list.innerHTML = state.menu.map(item => `
+    <div class="menu-item">
+      <div class="menu-item-info">
+        <div class="menu-item-name">${item.name}</div>
+        <div class="menu-item-price">₹${item.price}</div>
+      </div>
+      <button class="stock-toggle ${item.inStock ? "in" : "out"}" onclick="toggleStock('${item.id}')">
+        ${item.inStock ? "In Stock" : "Out of Stock"}
+      </button>
+    </div>
+  `).join("");
+}
+
+function toggleStock(id) {
+  const item = state.menu.find(m => m.id === id);
+  if (!item) return;
+  item.inStock = !item.inStock;
+  renderMenu();
+  showToast(`${item.name} → ${item.inStock ? "In Stock" : "Out of Stock"}`);
+}
+
+// ========== Summary ==========
+function renderSummary() {
+  const acceptRate = state.stats.totalOrders
+    ? Math.round((state.stats.accepted / (state.stats.accepted + state.stats.rejected)) * 100)
+    : 0;
+  document.getElementById("sum-orders").textContent = state.stats.totalOrders;
+  document.getElementById("sum-accept").textContent = acceptRate + "%";
+  document.getElementById("sum-prep").textContent = state.stats.avgPrep + "m";
+  document.getElementById("sum-revenue").textContent = "₹" + state.stats.revenue.toLocaleString("en-IN");
+}
+
+// ========== Modals & Toast ==========
+function closeModal(id) {
+  document.getElementById(id).classList.add("hidden");
+}
+
+function showModal(id) {
+  document.getElementById(id).classList.remove("hidden");
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.remove("hidden");
+  setTimeout(() => t.classList.add("hidden"), 2800);
+}
+
+function dismissAlert() {
+  document.getElementById("alert-banner").classList.add("hidden");
+}
+
+// ========== Sound & Theme ==========
+function toggleSound() {
+  state.soundEnabled = document.getElementById("sound-toggle").checked;
+  showToast(state.soundEnabled ? "Sound alerts ON" : "Sound alerts OFF");
+}
+
+function toggleDark() {
+  const isDark = document.getElementById("dark-toggle").checked;
+  document.body.classList.toggle("light", !isDark);
+}
+
+function playAlert() {
+  if (!state.soundEnabled) return;
+  // Simple Web Audio beep
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.frequency.value = 880;
+    gain.gain.value = 0.1;
+    osc.start();
+    setTimeout(() => {
+      osc.stop();
+      ctx.close();
+    }, 180);
+  } catch (_) {}
+}
+
+// ========== Share ==========
+function shareApp(type) {
+  const link = document.getElementById("invite-link").value;
+  if (type === "copy") {
+    navigator.clipboard?.writeText(link).then(() => showToast("Invite link copied!"));
+    return;
+  }
+  if (type === "whatsapp") {
+    window.open(`https://wa.me/?text=${encodeURIComponent("Join our kitchen on Ordertho Partner: " + link)}`, "_blank");
+    return;
+  }
+  if (type === "email") {
+    window.location.href = `mailto:?subject=Ordertho Partner Invite&body=Join our outlet: ${link}`;
+    return;
+  }
+  if (type === "qr") {
+    showToast("QR code would display here (integrate QR lib in production)");
+  }
+}
+
+// ========== Timers & Simulation ==========
+function startTimers() {
+  setInterval(() => {
+    if (state.currentView === "orders" && (state.currentTab === "preparing" || state.currentTab === "new")) {
+      renderOrders();
+    }
+  }, 15000);
+}
+
+function simulateNewOrder() {
+  if (state.status === "offline") return;
+  const id = "ORD-" + (2042 + Math.floor(Math.random() * 80));
+  const itemsPool = [
+    "1× Butter Chicken, 2× Naan",
+    "1× Paneer Tikka, 1× Lassi",
+    "2× Veg Thali",
+    "1× Chicken Biryani, 1× Raita, 1× Gulab Jamun"
+  ];
+  const newOrder = {
+    id,
+    items: itemsPool[Math.floor(Math.random() * itemsPool.length)],
+    notes: Math.random() > 0.7 ? "No onion please" : "",
+    payment: Math.random() > 0.3 ? "Paid • UPI" : "COD",
+    amount: 280 + Math.floor(Math.random() * 500),
+    status: "new",
+    createdAt: Date.now(),
+    rider: null,
+    prepMins: null,
+    acceptedAt: null
+  };
+  state.orders.unshift(newOrder);
+
+  // Show banner
+  const banner = document.getElementById("alert-banner");
+  document.getElementById("alert-id").textContent = id;
+  document.getElementById("alert-items").textContent = newOrder.items;
+  document.getElementById("alert-payment").textContent = newOrder.payment;
+  document.getElementById("alert-rider").textContent = "Rider: Assigning...";
+  banner.classList.remove("hidden");
+  playAlert();
+  setTimeout(() => banner.classList.add("hidden"), 8000);
+
+  if (state.currentView === "orders") renderOrders();
+  showToast("🆕 New order received!");
+}
+
+function renderAll() {
+  renderOrders();
+  renderMenu();
+  renderSummary();
+}
+
+// Expose for inline handlers
+window.handleLogin = handleLogin;
+window.handleLogout = handleLogout;
+window.cycleStatus = cycleStatus;
+window.adjustBuffer = adjustBuffer;
+window.switchTab = switchTab;
+window.showView = showView;
+window.openAccept = openAccept;
+window.setPrepTime = setPrepTime;
+window.adjustPrep = adjustPrep;
+window.confirmAccept = confirmAccept;
+window.openReject = openReject;
+window.selectReason = selectReason;
+window.confirmReject = confirmReject;
+window.markReady = markReady;
+window.openHandover = openHandover;
+window.confirmHandover = confirmHandover;
+window.toggleStock = toggleStock;
+window.closeModal = closeModal;
+window.showModal = showModal;
+window.dismissAlert = dismissAlert;
+window.toggleSound = toggleSound;
+window.toggleDark = toggleDark;
+window.shareApp = shareApp;
+
+</script>
+</body>
+</html>

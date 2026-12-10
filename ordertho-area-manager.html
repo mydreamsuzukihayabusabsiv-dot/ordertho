@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Ordertho · Area Manager Ops</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: { 500: '#0ea5e9', 600: '#0284c7', 700: '#0369a1' },
+            surface: { 50: '#f8fafc', 100: '#f1f5f9', 800: '#1e293b', 900: '#0f172a', 950: '#020617' }
+          },
+          fontFamily: { mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'] }
+        }
+      }
+    }
+  </script>
+  <style>
+    html { -webkit-tap-highlight-color: transparent; }
+    .sidebar-transition { transition: transform 0.25s ease, width 0.25s ease; }
+    .fade-in { animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    /* Bottom nav safe area */
+    .bottom-nav { padding-bottom: env(safe-area-inset-bottom, 0); }
+    #toast-box {
+      position: fixed; bottom: 5.5rem; left: 50%; transform: translateX(-50%);
+      z-index: 90; width: min(92vw, 22rem); display: flex; flex-direction: column; gap: .4rem;
+      pointer-events: none;
+    }
+    @media (min-width: 1024px) { #toast-box { bottom: 1.5rem; } }
+    .toast {
+      pointer-events: auto; padding: .7rem 1rem; border-radius: .75rem; font-size: .85rem; font-weight: 500;
+      box-shadow: 0 8px 24px -6px rgb(0 0 0 / .18); animation: fadeIn .2s ease;
+    }
+    .toast-ok { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .toast-err { background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
+    .toast-info { background: #f0f9ff; color: #0369a1; border: 1px solid #bae6fd; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased">
+
+  <div id="toast-box" aria-live="polite"></div>
+
+  <!-- Mobile overlay -->
+  <div id="overlay" class="fixed inset-0 bg-black/40 z-40 hidden lg:hidden" onclick="closeSidebar()"></div>
+
+  <!-- ========== SIDEBAR ========== -->
+  <aside id="sidebar"
+    class="fixed top-0 left-0 z-50 h-full w-64 bg-slate-900 text-white sidebar-transition
+           -translate-x-full lg:translate-x-0 flex flex-col">
+    <div class="flex items-center gap-3 px-4 py-4 border-b border-slate-700">
+      <div class="w-9 h-9 rounded-lg bg-brand-500 flex items-center justify-center font-bold text-lg">O</div>
+      <div>
+        <div class="font-semibold text-sm tracking-wide">Ordertho</div>
+        <div class="text-[11px] text-slate-400">Area Manager Ops</div>
+      </div>
+      <button onclick="closeSidebar()" class="ml-auto lg:hidden p-1 text-slate-400 hover:text-white">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto no-scrollbar py-3 px-2 space-y-0.5">
+      <p class="px-3 text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Command</p>
+      <button data-nav="overview" onclick="go('overview')" class="nav-item active w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium bg-brand-600 text-white">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        Live Command
+      </button>
+      <button data-nav="orders" onclick="go('orders')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+        Orders & Dispatch
+        <span id="badge-orders" class="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500 text-white hidden">0</span>
+      </button>
+      <button data-nav="fleet" onclick="go('fleet')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        Fleet & Riders
+      </button>
+      <button data-nav="merchants" onclick="go('merchants')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+        Merchants & Kitchens
+      </button>
+
+      <p class="px-3 text-[10px] font-semibold text-slate-500 uppercase tracking-wider mt-4 mb-1">City</p>
+      <button data-nav="zones" onclick="go('zones')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+        Zone & City Health
+      </button>
+      <button data-nav="incidents" onclick="go('incidents')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        Incidents
+        <span id="badge-incidents" class="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500 text-white hidden">0</span>
+      </button>
+    </nav>
+
+    <div class="px-4 py-3 border-t border-slate-700 text-[11px] text-slate-500 flex items-center justify-between">
+      <span>v1.0 · Ops</span>
+      <button onclick="toggleDark()" class="text-slate-400 hover:text-white" title="Toggle theme">◐</button>
+    </div>
+  </aside>
+
+  <!-- ========== MAIN ========== -->
+  <div class="lg:ml-64 min-h-screen flex flex-col pb-16 lg:pb-0">
+
+    <!-- Top bar -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-3 sm:px-5 py-2.5 flex flex-wrap items-center gap-2">
+      <button onclick="openSidebar()" class="lg:hidden p-2 -ml-1 rounded-lg hover:bg-slate-100 text-slate-600">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+
+      <!-- Zone selector -->
+      <select id="zone-select" onchange="onZoneChange()"
+        class="text-sm font-medium rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-brand-500 max-w-[9.5rem] sm:max-w-none">
+        <option value="all">All Zones</option>
+        <option value="North">North / Kothanur</option>
+        <option value="Central">Central</option>
+        <option value="South">South</option>
+        <option value="East">East</option>
+        <option value="West">West</option>
+      </select>
+
+      <!-- Live pulse -->
+      <div class="flex items-center gap-1.5 text-xs text-slate-500">
+        <span id="live-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span id="live-label" class="hidden sm:inline">Live</span>
+      </div>
+
+      <!-- Time filter -->
+      <select id="time-filter" onchange="refreshAll()"
+        class="text-xs rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-brand-500">
+        <option value="live">Live</option>
+        <option value="today">Today</option>
+        <option value="7d">Last 7 Days</option>
+      </select>
+
+      <!-- Auto-refresh -->
+      <label class="hidden sm:flex items-center gap-1.5 text-xs text-slate-500 cursor-pointer select-none">
+        <input id="auto-refresh" type="checkbox" checked class="rounded text-brand-600 focus:ring-brand-500" onchange="toggleAutoRefresh()" />
+        Auto
+      </label>
+
+      <div class="flex-1"></div>
+
+      <!-- Search -->
+      <div class="relative w-full sm:w-52 order-last sm:order-none basis-full sm:basis-auto">
+        <input id="global-search" type="search" placeholder="Order / Rider / Kitchen…"
+          class="w-full pl-8 pr-3 py-1.5 text-sm rounded-lg border border-slate-200 bg-slate-50
+                 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          oninput="onGlobalSearch(this.value)" />
+        <svg class="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+      </div>
+    </header>
+
+    <main class="flex-1 p-3 sm:p-5 space-y-4">
+
+      <!-- ===== OVERVIEW ===== -->
+      <section id="view-overview" class="view fade-in space-y-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-800">Live Command Overview</h2>
+          <p class="text-xs text-slate-500">City / zone KPIs · urgent action queue</p>
+        </div>
+
+        <!-- KPI strip -->
+        <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3" id="kpi-strip">
+          <!-- filled by JS -->
+        </div>
+
+        <!-- Alerts -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="font-semibold text-sm text-slate-800">Live Alerts & Action Queue</h3>
+            <span id="alert-count" class="text-xs text-slate-500">0 open</span>
+          </div>
+          <div id="alerts-list" class="divide-y divide-slate-100 max-h-80 overflow-y-auto"></div>
+          <div id="alerts-empty" class="hidden p-8 text-center text-sm text-slate-400">No urgent alerts right now.</div>
+        </div>
+
+        <!-- Mini snapshots -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+            <h3 class="font-semibold text-sm mb-3">Fleet snapshot</h3>
+            <div id="fleet-mini" class="space-y-2 text-sm"></div>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+            <h3 class="font-semibold text-sm mb-3">Merchant load</h3>
+            <div id="merchant-mini" class="space-y-2 text-sm"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== ORDERS ===== -->
+      <section id="view-orders" class="view hidden fade-in space-y-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-800">Orders & Dispatch</h2>
+          <p class="text-xs text-slate-500">Live queue · delays · reassignments</p>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-3 border-b border-slate-100 flex flex-col sm:flex-row gap-2 sm:items-center">
+            <input id="orders-q" type="search" placeholder="Search orders…"
+              class="flex-1 max-w-xs text-sm rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              oninput="renderOrders()" />
+            <select id="orders-status" onchange="renderOrders()"
+              class="text-sm rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="all">All</option>
+              <option value="Delayed">Delayed / At-Risk</option>
+              <option value="Unassigned">Unassigned</option>
+              <option value="Preparing">Preparing</option>
+              <option value="In-Transit">In-Transit</option>
+              <option value="Delivered">Delivered</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left min-w-[640px]">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500 tracking-wider">
+                <tr>
+                  <th class="px-3 py-2.5 font-semibold">Order</th>
+                  <th class="px-3 py-2.5 font-semibold">Zone</th>
+                  <th class="px-3 py-2.5 font-semibold">Kitchen</th>
+                  <th class="px-3 py-2.5 font-semibold">Rider</th>
+                  <th class="px-3 py-2.5 font-semibold">Stage</th>
+                  <th class="px-3 py-2.5 font-semibold">Elapsed</th>
+                  <th class="px-3 py-2.5 font-semibold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="orders-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+          <div id="orders-empty" class="hidden p-10 text-center text-sm text-slate-400">No orders match filters.</div>
+        </div>
+      </section>
+
+      <!-- ===== FLEET ===== -->
+      <section id="view-fleet" class="view hidden fade-in space-y-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-800">Fleet & Rider Operations</h2>
+          <p class="text-xs text-slate-500">Online · busy · idle · zone load</p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="fleet-kpis"></div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-3 border-b border-slate-100 flex flex-col sm:flex-row gap-2">
+            <input id="fleet-q" type="search" placeholder="Search riders…"
+              class="flex-1 max-w-xs text-sm rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              oninput="renderFleet()" />
+            <select id="fleet-status" onchange="renderFleet()"
+              class="text-sm rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="all">All status</option>
+              <option value="Available">Available</option>
+              <option value="On Delivery">On Delivery</option>
+              <option value="Break">Break</option>
+              <option value="Offline">Offline</option>
+            </select>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left min-w-[560px]">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500 tracking-wider">
+                <tr>
+                  <th class="px-3 py-2.5 font-semibold">Rider</th>
+                  <th class="px-3 py-2.5 font-semibold">Phone</th>
+                  <th class="px-3 py-2.5 font-semibold">Zone</th>
+                  <th class="px-3 py-2.5 font-semibold">Status</th>
+                  <th class="px-3 py-2.5 font-semibold">Shift hrs</th>
+                  <th class="px-3 py-2.5 font-semibold">Orders</th>
+                  <th class="px-3 py-2.5 font-semibold text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="fleet-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+          <div id="fleet-empty" class="hidden p-10 text-center text-sm text-slate-400">No riders match.</div>
+        </div>
+      </section>
+
+      <!-- ===== MERCHANTS ===== -->
+      <section id="view-merchants" class="view hidden fade-in space-y-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-800">Merchants & Kitchens</h2>
+          <p class="text-xs text-slate-500">Prep times · online/offline · pause controls</p>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-3 border-b border-slate-100 flex flex-col sm:flex-row gap-2">
+            <input id="merchants-q" type="search" placeholder="Search kitchens…"
+              class="flex-1 max-w-xs text-sm rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              oninput="renderMerchants()" />
+            <select id="merchants-status" onchange="renderMerchants()"
+              class="text-sm rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="all">All</option>
+              <option value="Online">Online</option>
+              <option value="Paused">Paused</option>
+              <option value="Offline">Offline</option>
+            </select>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left min-w-[600px]">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500 tracking-wider">
+                <tr>
+                  <th class="px-3 py-2.5 font-semibold">Kitchen</th>
+                  <th class="px-3 py-2.5 font-semibold">Zone</th>
+                  <th class="px-3 py-2.5 font-semibold">Avg prep</th>
+                  <th class="px-3 py-2.5 font-semibold">Active load</th>
+                  <th class="px-3 py-2.5 font-semibold">Status</th>
+                  <th class="px-3 py-2.5 font-semibold text-right">Controls</th>
+                </tr>
+              </thead>
+              <tbody id="merchants-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+          <div id="merchants-empty" class="hidden p-10 text-center text-sm text-slate-400">No kitchens match.</div>
+        </div>
+      </section>
+
+      <!-- ===== ZONES ===== -->
+      <section id="view-zones" class="view hidden fade-in space-y-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-800">Zone & City Health</h2>
+          <p class="text-xs text-slate-500">Coverage · demand vs supply · peak hours</p>
+        </div>
+        <div id="zones-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+      </section>
+
+      <!-- ===== INCIDENTS ===== -->
+      <section id="view-incidents" class="view hidden fade-in space-y-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-800">Incidents & Escalations</h2>
+          <p class="text-xs text-slate-500">Late deliveries · cancellations · issues</p>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-3 border-b border-slate-100 flex flex-col sm:flex-row gap-2">
+            <input id="incidents-q" type="search" placeholder="Search incidents…"
+              class="flex-1 max-w-xs text-sm rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              oninput="renderIncidents()" />
+            <select id="incidents-status" onchange="renderIncidents()"
+              class="text-sm rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="all">All</option>
+              <option value="Open">Open</option>
+              <option value="Escalated">Escalated</option>
+              <option value="Resolved">Resolved</option>
+            </select>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left min-w-[620px]">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500 tracking-wider">
+                <tr>
+                  <th class="px-3 py-2.5 font-semibold">ID</th>
+                  <th class="px-3 py-2.5 font-semibold">Type</th>
+                  <th class="px-3 py-2.5 font-semibold">Order / Party</th>
+                  <th class="px-3 py-2.5 font-semibold">Zone</th>
+                  <th class="px-3 py-2.5 font-semibold">Status</th>
+                  <th class="px-3 py-2.5 font-semibold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="incidents-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+          <div id="incidents-empty" class="hidden p-10 text-center text-sm text-slate-400">No incidents match.</div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ========== MOBILE BOTTOM NAV ========== -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 bottom-nav flex justify-around py-1.5">
+    <button onclick="go('overview')" data-bnav="overview" class="bnav flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] text-brand-600 font-semibold">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+      Live
+    </button>
+    <button onclick="go('orders')" data-bnav="orders" class="bnav flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] text-slate-500">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2"/></svg>
+      Orders
+    </button>
+    <button onclick="go('fleet')" data-bnav="fleet" class="bnav flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] text-slate-500">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      Fleet
+    </button>
+    <button onclick="go('merchants')" data-bnav="merchants" class="bnav flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] text-slate-500">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/></svg>
+      Kitchens
+    </button>
+    <button onclick="go('incidents')" data-bnav="incidents" class="bnav flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] text-slate-500">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+      Issues
+    </button>
+  </nav>
+
+  <!-- ========== DRAWER / MODAL ========== -->
+  <div id="drawer" class="fixed inset-0 z-[70] hidden items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4" onclick="if(event.target===this)closeDrawer()">
+    <div class="bg-white w-full sm:max-w-md sm:rounded-xl rounded-t-2xl shadow-xl max-h-[85vh] overflow-y-auto fade-in">
+      <div class="sticky top-0 bg-white border-b border-slate-100 px-4 py-3 flex items-center justify-between">
+        <h3 id="drawer-title" class="font-semibold text-slate-800">Details</h3>
+        <button onclick="closeDrawer()" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="drawer-body" class="p-4 text-sm space-y-2"></div>
+      <div id="drawer-actions" class="p-4 pt-0 flex flex-wrap gap-2"></div>
+    </div>
+  </div>
+
+  <script>
+  /* =========================================================
+     MOCK DATA – easy to replace with Firebase / API later
+     ========================================================= */
+  const data = {
+    zones: ['North', 'Central', 'South', 'East', 'West'],
+
+    kpis: {
+      activeOrders: 142,
+      placed: 28,
+      preparing: 51,
+      outForDelivery: 63,
+      onTimePct: 91.4,
+      targetSla: 95,
+      activeRiders: 87,
+      openDemand: 94,
+      avgDeliveryMins: 28,
+      cancelRate: 3.2,
+      gmvToday: 4.85 // lakhs
+    },
+
+    alerts: [
+      { id: 'A1', severity: 'critical', text: 'ORD-2041 SLA breach · South · 52 min', action: 'reassign', ref: 'ORD-2041' },
+      { id: 'A2', severity: 'high', text: 'Low riders in East (4 free / 18 demand)', action: 'surge', ref: 'East' },
+      { id: 'A3', severity: 'high', text: 'Spice Route prep delay · avg 38 min', action: 'ping', ref: 'Spice Route' },
+      { id: 'A4', severity: 'medium', text: '3 unassigned orders in North', action: 'dispatch', ref: 'North' },
+      { id: 'A5', severity: 'medium', text: 'Ticket #882 escalated · missing item', action: 'resolve', ref: 'INC-882' },
+    ],
+
+    orders: [
+      { id: 'ORD-2041', zone: 'South', kitchen: 'Tandoori Nights', rider: '—', stage: 'Delayed', elapsed: 52, amount: 610 },
+      { id: 'ORD-2042', zone: 'East', kitchen: 'Burger Hub', rider: '—', stage: 'Unassigned', elapsed: 8, amount: 280 },
+      { id: 'ORD-2043', zone: 'North', kitchen: 'Spice Route', rider: 'Ravi K', stage: 'Preparing', elapsed: 18, amount: 420 },
+      { id: 'ORD-2044', zone: 'Central', kitchen: 'Cafe Mocha', rider: 'Deepak S', stage: 'In-Transit', elapsed: 31, amount: 190 },
+      { id: 'ORD-2045', zone: 'West', kitchen: 'Green Bowl', rider: 'Mohammed A', stage: 'In-Transit', elapsed: 22, amount: 350 },
+      { id: 'ORD-2046', zone: 'North', kitchen: 'Spice Route', rider: '—', stage: 'Unassigned', elapsed: 5, amount: 540 },
+      { id: 'ORD-2047', zone: 'South', kitchen: 'Cloud Kitchen X', rider: 'Arjun R', stage: 'Preparing', elapsed: 14, amount: 310 },
+      { id: 'ORD-2048', zone: 'East', kitchen: 'Burger Hub', rider: 'Suresh N', stage: 'Delivered', elapsed: 41, amount: 225 },
+      { id: 'ORD-2049', zone: 'Central', kitchen: 'Cafe Mocha', rider: '—', stage: 'Cancelled', elapsed: 12, amount: 180 },
+      { id: 'ORD-2050', zone: 'West', kitchen: 'Green Bowl', rider: 'Lakshmi P', stage: 'Delayed', elapsed: 48, amount: 290 },
+    ],
+
+    riders: [
+      { name: 'Ravi Kumar', phone: '98765 43210', zone: 'South', status: 'On Delivery', shiftHrs: 5.2, ordersToday: 11 },
+      { name: 'Suresh N', phone: '91234 56789', zone: 'East', status: 'Available', shiftHrs: 3.1, ordersToday: 6 },
+      { name: 'Mohammed Ali', phone: '99887 76655', zone: 'North', status: 'On Delivery', shiftHrs: 6.0, ordersToday: 14 },
+      { name: 'Lakshmi P', phone: '97654 32109', zone: 'West', status: 'On Delivery', shiftHrs: 4.5, ordersToday: 9 },
+      { name: 'Arjun Reddy', phone: '96543 21098', zone: 'Central', status: 'Break', shiftHrs: 2.8, ordersToday: 5 },
+      { name: 'Deepak S', phone: '95432 10987', zone: 'South', status: 'On Delivery', shiftHrs: 5.8, ordersToday: 12 },
+      { name: 'Imran Q', phone: '94321 09876', zone: 'East', status: 'Offline', shiftHrs: 0, ordersToday: 0 },
+      { name: 'Priya M', phone: '93210 98765', zone: 'North', status: 'Available', shiftHrs: 1.5, ordersToday: 3 },
+    ],
+
+    merchants: [
+      { name: 'Spice Route', zone: 'North', avgPrep: 38, load: 7, status: 'Online' },
+      { name: 'Burger Hub', zone: 'East', avgPrep: 22, load: 5, status: 'Online' },
+      { name: 'Green Bowl', zone: 'West', avgPrep: 18, load: 3, status: 'Online' },
+      { name: 'Tandoori Nights', zone: 'South', avgPrep: 41, load: 4, status: 'Online' },
+      { name: 'Cafe Mocha', zone: 'Central', avgPrep: 15, load: 2, status: 'Paused' },
+      { name: 'Cloud Kitchen X', zone: 'South', avgPrep: 25, load: 6, status: 'Online' },
+      { name: 'Dosa Corner', zone: 'North', avgPrep: 0, load: 0, status: 'Offline' },
+    ],
+
+    zoneHealth: [
+      { zone: 'North', coverage: 92, demand: 28, supply: 22, peak: '12–2pm, 7–9pm', balance: 'tight' },
+      { zone: 'Central', coverage: 96, demand: 18, supply: 20, peak: '1–3pm, 8–10pm', balance: 'ok' },
+      { zone: 'South', coverage: 88, demand: 31, supply: 19, peak: '12–3pm, 7–10pm', balance: 'critical' },
+      { zone: 'East', coverage: 85, demand: 24, supply: 12, peak: '1–2pm, 8–9pm', balance: 'critical' },
+      { zone: 'West', coverage: 94, demand: 15, supply: 16, peak: '12–1pm, 7–8pm', balance: 'ok' },
+    ],
+
+    incidents: [
+      { id: 'INC-882', type: 'Missing item', party: 'ORD-2038 · Priya P', zone: 'East', status: 'Escalated' },
+      { id: 'INC-883', type: 'Late delivery', party: 'ORD-2041 · Sneha I', zone: 'South', status: 'Open' },
+      { id: 'INC-884', type: 'Cancellation', party: 'ORD-2049 · Customer', zone: 'Central', status: 'Open' },
+      { id: 'INC-885', type: 'Rider no-show', party: 'ORD-2042', zone: 'East', status: 'Open' },
+      { id: 'INC-886', type: 'Food quality', party: 'ORD-2035 · Merchant', zone: 'North', status: 'Resolved' },
+      { id: 'INC-887', type: 'Wrong address', party: 'ORD-2030', zone: 'West', status: 'Resolved' },
+    ]
+  };
+
+  let currentZone = 'all';
+  let autoTimer = null;
+
+  /* ---------- UI helpers ---------- */
+  function toast(msg, type = 'ok') {
+    const box = document.getElementById('toast-box');
+    const el = document.createElement('div');
+    el.className = 'toast toast-' + (type === 'err' ? 'err' : type === 'info' ? 'info' : 'ok');
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .2s'; setTimeout(() => el.remove(), 200); }, 2800);
+  }
+
+  function pill(status) {
+    const map = {
+      Available: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+      'On Delivery': 'bg-sky-50 text-sky-700 ring-sky-600/20',
+      Break: 'bg-amber-50 text-amber-700 ring-amber-600/20',
+      Offline: 'bg-slate-100 text-slate-600 ring-slate-500/20',
+      Online: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+      Paused: 'bg-amber-50 text-amber-700 ring-amber-600/20',
+      Delayed: 'bg-rose-50 text-rose-700 ring-rose-600/20',
+      Unassigned: 'bg-orange-50 text-orange-700 ring-orange-600/20',
+      Preparing: 'bg-amber-50 text-amber-700 ring-amber-600/20',
+      'In-Transit': 'bg-sky-50 text-sky-700 ring-sky-600/20',
+      Delivered: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+      Cancelled: 'bg-slate-100 text-slate-600 ring-slate-500/20',
+      Open: 'bg-rose-50 text-rose-700 ring-rose-600/20',
+      Escalated: 'bg-violet-50 text-violet-700 ring-violet-600/20',
+      Resolved: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+    };
+    const c = map[status] || 'bg-slate-50 text-slate-600';
+    return `<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium ring-1 ring-inset ${c}">${status}</span>`;
+  }
+
+  function openSidebar() {
+    document.getElementById('sidebar').classList.remove('-translate-x-full');
+    document.getElementById('overlay').classList.remove('hidden');
+  }
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.add('-translate-x-full');
+    document.getElementById('overlay').classList.add('hidden');
+  }
+
+  function go(id) {
+    document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+    const el = document.getElementById('view-' + id);
+    if (el) { el.classList.remove('hidden'); el.classList.add('fade-in'); }
+
+    document.querySelectorAll('.nav-item').forEach(b => {
+      b.classList.remove('bg-brand-600', 'text-white');
+      b.classList.add('text-slate-300', 'hover:bg-slate-800');
+    });
+    const nav = document.querySelector(`[data-nav="${id}"]`);
+    if (nav) {
+      nav.classList.remove('text-slate-300', 'hover:bg-slate-800');
+      nav.classList.add('bg-brand-600', 'text-white');
+    }
+
+    document.querySelectorAll('.bnav').forEach(b => {
+      b.classList.remove('text-brand-600', 'font-semibold');
+      b.classList.add('text-slate-500');
+    });
+    const bn = document.querySelector(`[data-bnav="${id}"]`);
+    if (bn) {
+      bn.classList.remove('text-slate-500');
+      bn.classList.add('text-brand-600', 'font-semibold');
+    }
+
+    if (window.innerWidth < 1024) closeSidebar();
+  }
+
+  function toggleDark() {
+    document.documentElement.classList.toggle('dark');
+    document.body.classList.toggle('bg-slate-100');
+    document.body.classList.toggle('bg-surface-950');
+    toast('Theme toggled', 'info');
+  }
+
+  function onZoneChange() {
+    currentZone = document.getElementById('zone-select').value;
+    refreshAll();
+    toast(currentZone === 'all' ? 'Showing all zones' : 'Zone: ' + currentZone, 'info');
+  }
+
+  function zoneFilter(list, key = 'zone') {
+    if (currentZone === 'all') return list;
+    return list.filter(x => x[key] === currentZone);
+  }
+
+  /* ---------- KPIs ---------- */
+  function renderKpis() {
+    const k = data.kpis;
+    const fleetRatio = Math.round((k.activeRiders / Math.max(k.openDemand, 1)) * 100);
+    const slaColor = k.onTimePct >= k.targetSla ? 'text-emerald-600' : 'text-amber-600';
+    const cards = [
+      { label: 'Active Orders', value: k.activeOrders, sub: `${k.placed} placed · ${k.preparing} prep · ${k.outForDelivery} OTD`, color: 'bg-blue-50 text-blue-600' },
+      { label: 'On-Time / SLA', value: k.onTimePct.toFixed(1) + '%', sub: `Target ${k.targetSla}%`, color: 'bg-emerald-50 text-emerald-600', valueClass: slaColor },
+      { label: 'Fleet Ratio', value: fleetRatio + '%', sub: `${k.activeRiders} riders / ${k.openDemand} demand`, color: 'bg-sky-50 text-sky-600' },
+      { label: 'Avg Delivery', value: k.avgDeliveryMins + 'm', sub: 'Fulfillment time', color: 'bg-violet-50 text-violet-600' },
+      { label: 'Cancel / Issue', value: k.cancelRate + '%', sub: 'Today', color: 'bg-rose-50 text-rose-600' },
+      { label: 'GMV Today', value: '₹' + k.gmvToday + 'L', sub: 'Gross order value', color: 'bg-amber-50 text-amber-600' },
+    ];
+    document.getElementById('kpi-strip').innerHTML = cards.map(c => `
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">${c.label}</p>
+            <p class="text-xl font-bold tabular mt-0.5 ${c.valueClass || 'text-slate-800'}">${c.value}</p>
+          </div>
+          <div class="w-9 h-9 rounded-lg ${c.color} flex items-center justify-center text-sm font-bold">●</div>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-2">${c.sub}</p>
+      </div>`).join('');
+  }
+
+  /* ---------- Alerts ---------- */
+  function renderAlerts() {
+    const list = data.alerts;
+    document.getElementById('alert-count').textContent = list.length + ' open';
+    const box = document.getElementById('alerts-list');
+    const empty = document.getElementById('alerts-empty');
+    if (!list.length) { box.innerHTML = ''; empty.classList.remove('hidden'); return; }
+    empty.classList.add('hidden');
+    const sev = { critical: 'border-l-rose-500', high: 'border-l-amber-500', medium: 'border-l-sky-400' };
+    const actions = {
+      reassign: ['Reassign Rider', 'reassign'],
+      surge: ['Toggle Surge', 'surge'],
+      ping: ['Ping Merchant', 'ping'],
+      dispatch: ['Open Dispatch', 'dispatch'],
+      resolve: ['Mark Resolved', 'resolveAlert']
+    };
+    box.innerHTML = list.map(a => {
+      const [label, fn] = actions[a.action] || ['Action', 'noop'];
+      return `<div class="px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-2 border-l-4 ${sev[a.severity] || 'border-l-slate-300'}">
+        <div class="flex-1 text-sm"><span class="text-[10px] uppercase font-bold text-slate-400 mr-1">${a.severity}</span>${a.text}</div>
+        <button onclick="alertAction('${fn}','${a.ref}','${a.id}')"
+          class="shrink-0 px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800">${label}</button>
+      </div>`;
+    }).join('');
+  }
+
+  function alertAction(fn, ref, id) {
+    if (fn === 'reassign') {
+      toast('Rider reassigned for ' + ref);
+      const o = data.orders.find(x => x.id === ref);
+      if (o) { o.rider = 'Suresh N'; o.stage = 'In-Transit'; }
+    } else if (fn === 'surge') {
+      toast('Surge buffer ON for ' + ref, 'info');
+    } else if (fn === 'ping') {
+      toast('Pinged merchant: ' + ref, 'info');
+    } else if (fn === 'dispatch') {
+      go('orders');
+      document.getElementById('orders-status').value = 'Unassigned';
+      renderOrders();
+      toast('Filtered unassigned in ' + ref, 'info');
+      return;
+    } else if (fn === 'resolveAlert') {
+      data.alerts = data.alerts.filter(a => a.id !== id);
+      toast('Alert resolved');
+    }
+    renderAlerts();
+    renderOrders();
+  }
+
+  /* ---------- Orders ---------- */
+  function renderOrders() {
+    let list = zoneFilter(data.orders);
+    const q = (document.getElementById('orders-q')?.value || '').toLowerCase();
+    const st = document.getElementById('orders-status')?.value || 'all';
+    if (st === 'Delayed') list = list.filter(o => o.stage === 'Delayed');
+    else if (st !== 'all') list = list.filter(o => o.stage === st);
+    if (q) list = list.filter(o => Object.values(o).join(' ').toLowerCase().includes(q));
+
+    const tbody = document.getElementById('orders-tbody');
+    const empty = document.getElementById('orders-empty');
+    const delayed = data.orders.filter(o => o.stage === 'Delayed' || o.stage === 'Unassigned').length;
+    const badge = document.getElementById('badge-orders');
+    if (delayed > 0) { badge.textContent = delayed; badge.classList.remove('hidden'); }
+    else badge.classList.add('hidden');
+
+    if (!list.length) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
+    empty.classList.add('hidden');
+    tbody.innerHTML = list.map(o => `
+      <tr class="hover:bg-slate-50/80">
+        <td class="px-3 py-2.5 font-medium tabular">${o.id}</td>
+        <td class="px-3 py-2.5">${o.zone}</td>
+        <td class="px-3 py-2.5">${o.kitchen}</td>
+        <td class="px-3 py-2.5">${o.rider}</td>
+        <td class="px-3 py-2.5">${pill(o.stage)}</td>
+        <td class="px-3 py-2.5 tabular ${o.elapsed > 40 ? 'text-rose-600 font-semibold' : ''}">${o.elapsed}m</td>
+        <td class="px-3 py-2.5 text-right space-x-1">
+          ${o.stage === 'Unassigned' || o.stage === 'Delayed' ? `<button onclick="reassignOrder('${o.id}')" class="px-2 py-1 text-xs rounded-md bg-sky-50 text-sky-700 hover:bg-sky-100">Reassign</button>` : ''}
+          <button onclick="openOrderDrawer('${o.id}')" class="px-2 py-1 text-xs rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200">View</button>
+        </td>
+      </tr>`).join('');
+  }
+
+  function reassignOrder(id) {
+    const o = data.orders.find(x => x.id === id);
+    if (!o) return;
+    const free = data.riders.find(r => r.status === 'Available');
+    if (free) {
+      o.rider = free.name.split(' ')[0] + ' ' + (free.name.split(' ')[1]?.[0] || '');
+      o.stage = 'In-Transit';
+      free.status = 'On Delivery';
+      toast('Reassigned ' + id + ' → ' + free.name);
+    } else {
+      toast('No available riders in pool', 'err');
+    }
+    renderOrders();
+    renderFleet();
+  }
+
+  function openOrderDrawer(id) {
+    const o = data.orders.find(x => x.id === id);
+    if (!o) return;
+    document.getElementById('drawer-title').textContent = o.id;
+    document.getElementById('drawer-body').innerHTML = Object.entries(o).map(([k, v]) =>
+      `<div class="flex justify-between gap-3"><span class="text-slate-500 capitalize">${k}</span><span class="font-medium">${v}</span></div>`
+    ).join('');
+    document.getElementById('drawer-actions').innerHTML = `
+      <button onclick="reassignOrder('${o.id}');closeDrawer()" class="px-3 py-2 text-xs font-medium rounded-lg bg-sky-600 text-white">Reassign Rider</button>
+      <button onclick="toast('Merchant pinged');closeDrawer()" class="px-3 py-2 text-xs font-medium rounded-lg bg-slate-100">Ping Kitchen</button>
+    `;
+    openDrawer();
+  }
+
+  /* ---------- Fleet ---------- */
+  function renderFleetKpis() {
+    const riders = zoneFilter(data.riders);
+    const counts = { Available: 0, 'On Delivery': 0, Break: 0, Offline: 0 };
+    riders.forEach(r => { counts[r.status] = (counts[r.status] || 0) + 1; });
+    document.getElementById('fleet-kpis').innerHTML = Object.entries(counts).map(([s, n]) => `
+      <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+        <p class="text-[10px] font-semibold text-slate-500 uppercase">${s}</p>
+        <p class="text-2xl font-bold tabular mt-1">${n}</p>
+      </div>`).join('');
+
+    // mini on overview
+    document.getElementById('fleet-mini').innerHTML = Object.entries(counts).map(([s, n]) =>
+      `<div class="flex justify-between"><span>${s}</span><span class="font-semibold tabular">${n}</span></div>`
+    ).join('');
+  }
+
+  function renderFleet() {
+    renderFleetKpis();
+    let list = zoneFilter(data.riders);
+    const q = (document.getElementById('fleet-q')?.value || '').toLowerCase();
+    const st = document.getElementById('fleet-status')?.value || 'all';
+    if (st !== 'all') list = list.filter(r => r.status === st);
+    if (q) list = list.filter(r => Object.values(r).join(' ').toLowerCase().includes(q));
+
+    const tbody = document.getElementById('fleet-tbody');
+    const empty = document.getElementById('fleet-empty');
+    if (!list.length) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
+    empty.classList.add('hidden');
+    tbody.innerHTML = list.map(r => `
+      <tr class="hover:bg-slate-50/80">
+        <td class="px-3 py-2.5 font-medium">${r.name}</td>
+        <td class="px-3 py-2.5 tabular text-slate-600">${r.phone}</td>
+        <td class="px-3 py-2.5">${r.zone}</td>
+        <td class="px-3 py-2.5">${pill(r.status)}</td>
+        <td class="px-3 py-2.5 tabular">${r.shiftHrs}h</td>
+        <td class="px-3 py-2.5 tabular">${r.ordersToday}</td>
+        <td class="px-3 py-2.5 text-right">
+          <button onclick="openRiderDrawer('${r.name}')" class="px-2 py-1 text-xs rounded-md bg-slate-100 hover:bg-slate-200">View</button>
+        </td>
+      </tr>`).join('');
+  }
+
+  function openRiderDrawer(name) {
+    const r = data.riders.find(x => x.name === name);
+    if (!r) return;
+    document.getElementById('drawer-title').textContent = r.name;
+    document.getElementById('drawer-body').innerHTML = Object.entries(r).map(([k, v]) =>
+      `<div class="flex justify-between gap-3"><span class="text-slate-500 capitalize">${k}</span><span class="font-medium">${v}</span></div>`
+    ).join('');
+    document.getElementById('drawer-actions').innerHTML = `
+      <button onclick="toast('Incentive flagged for ${r.name}','info');closeDrawer()" class="px-3 py-2 text-xs font-medium rounded-lg bg-amber-50 text-amber-800">Flag incentive</button>
+    `;
+    openDrawer();
+  }
+
+  /* ---------- Merchants ---------- */
+  function renderMerchants() {
+    let list = zoneFilter(data.merchants);
+    const q = (document.getElementById('merchants-q')?.value || '').toLowerCase();
+    const st = document.getElementById('merchants-status')?.value || 'all';
+    if (st !== 'all') list = list.filter(m => m.status === st);
+    if (q) list = list.filter(m => Object.values(m).join(' ').toLowerCase().includes(q));
+
+    // mini
+    document.getElementById('merchant-mini').innerHTML = zoneFilter(data.merchants).slice(0, 5).map(m =>
+      `<div class="flex justify-between gap-2"><span class="truncate">${m.name}</span><span class="tabular text-slate-600">${m.avgPrep}m · load ${m.load}</span></div>`
+    ).join('');
+
+    const tbody = document.getElementById('merchants-tbody');
+    const empty = document.getElementById('merchants-empty');
+    if (!list.length) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
+    empty.classList.add('hidden');
+    tbody.innerHTML = list.map(m => `
+      <tr class="hover:bg-slate-50/80">
+        <td class="px-3 py-2.5 font-medium">${m.name}</td>
+        <td class="px-3 py-2.5">${m.zone}</td>
+        <td class="px-3 py-2.5 tabular ${m.avgPrep > 35 ? 'text-rose-600 font-semibold' : ''}">${m.avgPrep}m</td>
+        <td class="px-3 py-2.5 tabular">${m.load}</td>
+        <td class="px-3 py-2.5">${pill(m.status)}</td>
+        <td class="px-3 py-2.5 text-right space-x-1">
+          ${m.status === 'Online' ? `<button onclick="toggleMerchant('${m.name}','Paused')" class="px-2 py-1 text-xs rounded-md bg-amber-50 text-amber-800 hover:bg-amber-100">Pause</button>` : ''}
+          ${m.status === 'Paused' || m.status === 'Offline' ? `<button onclick="toggleMerchant('${m.name}','Online')" class="px-2 py-1 text-xs rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-100">Resume</button>` : ''}
+          <button onclick="openMerchantDrawer('${m.name}')" class="px-2 py-1 text-xs rounded-md bg-slate-100 hover:bg-slate-200">View</button>
+        </td>
+      </tr>`).join('');
+  }
+
+  function toggleMerchant(name, to) {
+    if (!confirm(`${to === 'Paused' ? 'Pause' : 'Resume'} ${name}?`)) return;
+    const m = data.merchants.find(x => x.name === name);
+    if (m) { m.status = to; toast(name + ' → ' + to); renderMerchants(); }
+  }
+
+  function openMerchantDrawer(name) {
+    const m = data.merchants.find(x => x.name === name);
+    if (!m) return;
+    document.getElementById('drawer-title').textContent = m.name;
+    document.getElementById('drawer-body').innerHTML = Object.entries(m).map(([k, v]) =>
+      `<div class="flex justify-between gap-3"><span class="text-slate-500 capitalize">${k}</span><span class="font-medium">${v}</span></div>`
+    ).join('');
+    document.getElementById('drawer-actions').innerHTML = `
+      <button onclick="toast('Surge buffer applied','info');closeDrawer()" class="px-3 py-2 text-xs font-medium rounded-lg bg-slate-900 text-white">Apply buffer</button>
+    `;
+    openDrawer();
+  }
+
+  /* ---------- Zones ---------- */
+  function renderZones() {
+    const list = currentZone === 'all' ? data.zoneHealth : data.zoneHealth.filter(z => z.zone === currentZone);
+    const bal = {
+      ok: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      tight: 'bg-amber-50 text-amber-800 border-amber-200',
+      critical: 'bg-rose-50 text-rose-700 border-rose-200'
+    };
+    document.getElementById('zones-grid').innerHTML = list.map(z => `
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold">${z.zone}</h3>
+          <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${bal[z.balance]}">${z.balance}</span>
+        </div>
+        <div class="space-y-2 text-sm">
+          <div class="flex justify-between"><span class="text-slate-500">Coverage</span><span class="font-semibold tabular">${z.coverage}%</span></div>
+          <div class="flex justify-between"><span class="text-slate-500">Demand</span><span class="tabular">${z.demand}</span></div>
+          <div class="flex justify-between"><span class="text-slate-500">Supply (riders)</span><span class="tabular">${z.supply}</span></div>
+          <div class="pt-2 border-t border-slate-100 text-xs text-slate-500">Peak: ${z.peak}</div>
+        </div>
+        <button onclick="toast('Surge toggled for ${z.zone}','info')" class="mt-3 w-full py-2 text-xs font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800">Toggle zone surge</button>
+      </div>`).join('');
+  }
+
+  /* ---------- Incidents ---------- */
+  function renderIncidents() {
+    let list = zoneFilter(data.incidents);
+    const q = (document.getElementById('incidents-q')?.value || '').toLowerCase();
+    const st = document.getElementById('incidents-status')?.value || 'all';
+    if (st !== 'all') list = list.filter(i => i.status === st);
+    if (q) list = list.filter(i => Object.values(i).join(' ').toLowerCase().includes(q));
+
+    const openN = data.incidents.filter(i => i.status !== 'Resolved').length;
+    const badge = document.getElementById('badge-incidents');
+    if (openN > 0) { badge.textContent = openN; badge.classList.remove('hidden'); }
+    else badge.classList.add('hidden');
+
+    const tbody = document.getElementById('incidents-tbody');
+    const empty = document.getElementById('incidents-empty');
+    if (!list.length) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
+    empty.classList.add('hidden');
+    tbody.innerHTML = list.map(i => `
+      <tr class="hover:bg-slate-50/80">
+        <td class="px-3 py-2.5 font-medium tabular">${i.id}</td>
+        <td class="px-3 py-2.5">${i.type}</td>
+        <td class="px-3 py-2.5">${i.party}</td>
+        <td class="px-3 py-2.5">${i.zone}</td>
+        <td class="px-3 py-2.5">${pill(i.status)}</td>
+        <td class="px-3 py-2.5 text-right space-x-1">
+          ${i.status !== 'Resolved' ? `<button onclick="resolveIncident('${i.id}')" class="px-2 py-1 text-xs rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-100">Resolve</button>` : ''}
+          <button onclick="openIncidentDrawer('${i.id}')" class="px-2 py-1 text-xs rounded-md bg-slate-100 hover:bg-slate-200">View</button>
+        </td>
+      </tr>`).join('');
+  }
+
+  function resolveIncident(id) {
+    const i = data.incidents.find(x => x.id === id);
+    if (i) { i.status = 'Resolved'; toast(id + ' resolved'); renderIncidents(); }
+  }
+
+  function openIncidentDrawer(id) {
+    const i = data.incidents.find(x => x.id === id);
+    if (!i) return;
+    document.getElementById('drawer-title').textContent = i.id;
+    document.getElementById('drawer-body').innerHTML = Object.entries(i).map(([k, v]) =>
+      `<div class="flex justify-between gap-3"><span class="text-slate-500 capitalize">${k}</span><span class="font-medium">${v}</span></div>`
+    ).join('');
+    document.getElementById('drawer-actions').innerHTML = i.status !== 'Resolved'
+      ? `<button onclick="resolveIncident('${i.id}');closeDrawer()" class="px-3 py-2 text-xs font-medium rounded-lg bg-emerald-600 text-white">Mark Resolved</button>`
+      : '';
+    openDrawer();
+  }
+
+  /* ---------- Drawer ---------- */
+  function openDrawer() {
+    const d = document.getElementById('drawer');
+    d.classList.remove('hidden');
+    d.classList.add('flex');
+  }
+  function closeDrawer() {
+    const d = document.getElementById('drawer');
+    d.classList.add('hidden');
+    d.classList.remove('flex');
+  }
+
+  /* ---------- Search / refresh ---------- */
+  function onGlobalSearch(q) {
+    q = (q || '').trim().toLowerCase();
+    if (q.length < 2) return;
+    // simple jump: order id → orders, else search tables
+    if (q.startsWith('ord')) { go('orders'); document.getElementById('orders-q').value = q; renderOrders(); }
+    else if (data.riders.some(r => r.name.toLowerCase().includes(q) || r.phone.includes(q))) {
+      go('fleet'); document.getElementById('fleet-q').value = q; renderFleet();
+    } else if (data.merchants.some(m => m.name.toLowerCase().includes(q))) {
+      go('merchants'); document.getElementById('merchants-q').value = q; renderMerchants();
+    }
+  }
+
+  function refreshAll() {
+    renderKpis();
+    renderAlerts();
+    renderOrders();
+    renderFleet();
+    renderMerchants();
+    renderZones();
+    renderIncidents();
+  }
+
+  function toggleAutoRefresh() {
+    const on = document.getElementById('auto-refresh').checked;
+    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+    if (on) {
+      autoTimer = setInterval(() => {
+        // simulate slight KPI jitter for live feel
+        data.kpis.activeOrders = 140 + Math.floor(Math.random() * 8);
+        data.kpis.avgDeliveryMins = 26 + Math.floor(Math.random() * 5);
+        renderKpis();
+        document.getElementById('live-dot').classList.add('animate-pulse');
+      }, 15000);
+      toast('Auto-refresh on', 'info');
+    } else {
+      toast('Auto-refresh off', 'info');
+    }
+  }
+
+  /* ---------- Init ---------- */
+  document.addEventListener('DOMContentLoaded', () => {
+    refreshAll();
+    toggleAutoRefresh();
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+  });
+  </script>
+</body>
+</html>

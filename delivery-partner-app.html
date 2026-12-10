@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#68D318" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>SwiftGo Partner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            parrot: {
+              400: '#7CFC00',
+              500: '#68D318',
+              600: '#5BB812',
+              700: '#4A9A0E'
+            },
+            forest: {
+              800: '#1B4332',
+              900: '#081C15'
+            },
+            mint: '#F4F9F4',
+            amber: '#FF8C00',
+            crimson: '#E63946'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif']
+          },
+          boxShadow: {
+            'soft': '0 4px 20px rgba(0,0,0,0.08)',
+            'card': '0 2px 12px rgba(27,67,50,0.08)'
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body { font-family: 'Inter', system-ui, sans-serif; overscroll-behavior: none; }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    
+    /* Toggle switch */
+    .toggle-pill {
+      width: 72px; height: 34px; border-radius: 9999px;
+      position: relative; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer; display: flex; align-items: center;
+    }
+    .toggle-pill .knob {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: white; position: absolute; top: 3px;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+    .toggle-pill.online { background: #68D318; }
+    .toggle-pill.online .knob { left: 41px; }
+    .toggle-pill.offline { background: #64748b; }
+    .toggle-pill.offline .knob { left: 3px; }
+    
+    /* Slide button */
+    .slide-btn {
+      position: relative; overflow: hidden; user-select: none;
+      touch-action: none;
+    }
+    .slide-btn .slider {
+      position: absolute; left: 4px; top: 4px; bottom: 4px;
+      width: 48px; border-radius: 9999px;
+      background: white; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      transition: left 0.05s linear;
+      z-index: 2;
+    }
+    .slide-btn .progress-fill {
+      position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+      background: rgba(255,255,255,0.25); border-radius: 9999px;
+      z-index: 1;
+    }
+    
+    /* Progress bar animation */
+    @keyframes pulse-green {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+    .pulse-live { animation: pulse-green 1.5s ease-in-out infinite; }
+    
+    /* Modal */
+    .modal-backdrop {
+      background: rgba(8, 28, 21, 0.65);
+      backdrop-filter: blur(4px);
+    }
+    
+    /* Map placeholder */
+    .map-bg {
+      background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 50%, #a5d6a7 100%);
+      position: relative;
+    }
+    
+    /* QR Code style */
+    .qr-placeholder {
+      background: repeating-conic-gradient(#1B4332 0% 25%, #fff 0% 50%) 50% / 12px 12px;
+    }
+    
+    /* Bottom nav active indicator */
+    .nav-item.active { color: #68D318; }
+    .nav-item.active .nav-icon { transform: scale(1.1); }
+    
+    /* Smooth page transitions */
+    .page { display: none; }
+    .page.active { display: block; animation: fadeIn 0.25s ease; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    /* Incentive bar */
+    .milestone-dot {
+      width: 14px; height: 14px; border-radius: 50%;
+      border: 2px solid white; box-shadow: 0 0 0 2px #68D318;
+    }
+    .milestone-dot.done { background: #68D318; }
+    .milestone-dot.current { background: #FF8C00; box-shadow: 0 0 0 2px #FF8C00; }
+    
+    /* Status badge */
+    .tier-badge {
+      background: linear-gradient(135deg, #FFD700, #FFA500);
+      color: #1B4332; font-weight: 700; font-size: 11px;
+      padding: 2px 8px; border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-mint text-forest-800 antialiased">
+  <!-- ==================== APP SHELL ==================== -->
+  <div id="app" class="max-w-md mx-auto min-h-screen bg-mint relative flex flex-col">
+    
+    <!-- ===== TOP HEADER (Home only) ===== -->
+    <header id="topHeader" class="sticky top-0 z-40 bg-white border-b border-gray-100 px-4 py-3 flex items-center justify-between shadow-sm">
+      <div class="flex items-center gap-3">
+        <div id="onlineToggle" class="toggle-pill offline" onclick="toggleOnline()">
+          <div class="knob"></div>
+          <span id="toggleLabel" class="absolute text-[10px] font-bold text-white w-full text-center pointer-events-none" style="left:0;top:50%;transform:translateY(-50%)">OFF</span>
+        </div>
+        <div class="text-xs">
+          <div class="font-semibold text-forest-800" id="statusText">You're Offline</div>
+          <div class="text-gray-500" id="statusSub">Go online to receive orders</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="showToast('Help Center opened')" class="w-9 h-9 rounded-full bg-mint flex items-center justify-center">
+          <i data-lucide="help-circle" class="w-5 h-5 text-forest-800"></i>
+        </button>
+        <button onclick="triggerSOS()" class="w-9 h-9 rounded-full bg-crimson text-white flex items-center justify-center shadow-md active:scale-95 transition">
+          <i data-lucide="siren" class="w-4 h-4"></i>
+        </button>
+        <div class="tier-badge flex items-center gap-1">
+          <i data-lucide="star" class="w-3 h-3 fill-current"></i> Gold
+        </div>
+      </div>
+    </header>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main id="mainContent" class="flex-1 overflow-y-auto pb-24 hide-scrollbar">
+      
+      <!-- ========== TAB 1: HOME ========== -->
+      <section id="page-home" class="page active px-4 pt-4 space-y-4">
+        
+        <!-- Duty Banner -->
+        <div id="dutyBanner" class="bg-gradient-to-br from-parrot-500 to-parrot-700 rounded-2xl p-5 text-white shadow-soft relative overflow-hidden">
+          <div class="absolute -right-6 -top-6 w-32 h-32 bg-white/10 rounded-full"></div>
+          <div class="absolute -right-2 bottom-0 w-20 h-20 bg-white/10 rounded-full"></div>
+          <div class="relative z-10">
+            <div class="text-sm font-medium opacity-90 mb-1">Next Shift Slot</div>
+            <div class="text-xl font-bold mb-1">2:00 AM – 5:30 AM</div>
+            <div class="text-xs opacity-80 mb-4">Late Night • High Demand Zone</div>
+            <button onclick="goOnlineFromBanner()" class="w-full bg-white text-parrot-700 font-bold py-3.5 rounded-xl shadow-md active:scale-[0.98] transition flex items-center justify-center gap-2">
+              <i data-lucide="zap" class="w-5 h-5"></i>
+              Let's book & go online
+            </button>
+          </div>
+        </div>
+
+        <!-- Daily Incentive Tracker -->
+        <div class="bg-white rounded-2xl p-4 shadow-card">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <div class="font-bold text-forest-800">Daily Incentive</div>
+              <div class="text-xs text-gray-500">Complete trips • Unlock rewards</div>
+            </div>
+            <button onclick="showToast('All offers opened')" class="text-parrot-600 text-xs font-semibold flex items-center gap-1">
+              See all <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          
+          <div class="mb-2 flex items-center justify-between text-sm">
+            <span class="font-semibold text-forest-800"><span id="tripCount">12</span> trips done</span>
+            <span class="text-amber font-bold">Next: ₹335 at 22</span>
+          </div>
+          
+          <!-- Progress Track -->
+          <div class="relative h-3 bg-gray-100 rounded-full mb-4 overflow-hidden">
+            <div id="incentiveProgress" class="absolute left-0 top-0 h-full bg-gradient-to-r from-parrot-400 to-parrot-600 rounded-full transition-all duration-700" style="width: 31%"></div>
+          </div>
+          
+          <div class="flex justify-between text-[10px] text-gray-500 relative">
+            <div class="text-center">
+              <div class="milestone-dot done mx-auto mb-1"></div>
+              <div>22</div>
+              <div class="font-semibold text-forest-800">₹335</div>
+            </div>
+            <div class="text-center">
+              <div class="milestone-dot current mx-auto mb-1"></div>
+              <div>29</div>
+              <div class="font-semibold text-forest-800">₹475</div>
+            </div>
+            <div class="text-center">
+              <div class="milestone-dot mx-auto mb-1 bg-gray-200"></div>
+              <div>34</div>
+              <div class="font-semibold text-forest-800">₹595</div>
+            </div>
+            <div class="text-center">
+              <div class="milestone-dot mx-auto mb-1 bg-gray-200"></div>
+              <div>38</div>
+              <div class="font-semibold text-forest-800">₹725</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Today's Progress -->
+        <div class="bg-white rounded-2xl p-4 shadow-card">
+          <div class="font-bold text-forest-800 mb-3">Today's Progress</div>
+          <div class="grid grid-cols-3 gap-3">
+            <div class="bg-mint rounded-xl p-3 text-center">
+              <div class="text-lg font-extrabold text-parrot-600" id="todayEarnings">₹840</div>
+              <div class="text-[11px] text-gray-500 mt-0.5">Earnings</div>
+            </div>
+            <div class="bg-mint rounded-xl p-3 text-center">
+              <div class="text-lg font-extrabold text-forest-800" id="onlineTime">3h 42m</div>
+              <div class="text-[11px] text-gray-500 mt-0.5">Online</div>
+            </div>
+            <div class="bg-mint rounded-xl p-3 text-center">
+              <div class="text-lg font-extrabold text-forest-800" id="completedTrips">12</div>
+              <div class="text-[11px] text-gray-500 mt-0.5">Trips</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ACTIVE ORDER CARD (shown when online + has order) -->
+        <div id="activeOrderCard" class="hidden bg-white rounded-2xl shadow-card overflow-hidden border-2 border-parrot-500">
+          <div class="bg-parrot-500 text-white px-4 py-2.5 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 bg-white rounded-full pulse-live"></span>
+              <span class="font-bold text-sm">Active Order • #SWG-78421</span>
+            </div>
+            <span class="text-xs bg-white/20 px-2 py-0.5 rounded-full">Pickup</span>
+          </div>
+          
+          <!-- Mini Map -->
+          <div class="map-bg h-36 relative">
+            <div class="absolute inset-0 flex items-center justify-center">
+              <div class="text-center">
+                <i data-lucide="map" class="w-10 h-10 text-parrot-600 mx-auto mb-1 opacity-60"></i>
+                <div class="text-xs text-forest-800 font-medium">Route: You → Pizza Hut → Customer</div>
+              </div>
+            </div>
+            <!-- Simulated route markers -->
+            <div class="absolute top-4 left-8 w-8 h-8 bg-parrot-500 rounded-full flex items-center justify-center text-white text-xs font-bold shadow-lg border-2 border-white">You</div>
+            <div class="absolute top-12 right-16 w-8 h-8 bg-amber rounded-full flex items-center justify-center text-white text-xs font-bold shadow-lg border-2 border-white">R</div>
+            <div class="absolute bottom-6 left-1/2 -translate-x-1/2 w-8 h-8 bg-crimson rounded-full flex items-center justify-center text-white text-xs font-bold shadow-lg border-2 border-white">C</div>
+          </div>
+          
+          <div class="p-4 space-y-3">
+            <div class="flex items-start gap-3">
+              <div class="w-10 h-10 rounded-full bg-amber/20 flex items-center justify-center shrink-0">
+                <i data-lucide="store" class="w-5 h-5 text-amber"></i>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="font-bold text-sm">Pizza Hut - Koramangala</div>
+                <div class="text-xs text-gray-500 truncate">80 Feet Road, 5th Block</div>
+                <div class="text-xs text-parrot-600 font-medium mt-0.5">1.2 km • ETA 6 mins</div>
+              </div>
+              <button onclick="showToast('Calling restaurant...')" class="w-9 h-9 rounded-full bg-mint flex items-center justify-center">
+                <i data-lucide="phone" class="w-4 h-4 text-forest-800"></i>
+              </button>
+            </div>
+            
+            <div class="flex items-start gap-3">
+              <div class="w-10 h-10 rounded-full bg-crimson/10 flex items-center justify-center shrink-0">
+                <i data-lucide="map-pin" class="w-5 h-5 text-crimson"></i>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="font-bold text-sm">Rahul Sharma</div>
+                <div class="text-xs text-gray-500 truncate">Flat 402, Prestige Towers, HSR</div>
+                <div class="text-xs text-parrot-600 font-medium mt-0.5">3.8 km • COD ₹420</div>
+              </div>
+              <button onclick="showToast('Calling customer...')" class="w-9 h-9 rounded-full bg-mint flex items-center justify-center">
+                <i data-lucide="phone" class="w-4 h-4 text-forest-800"></i>
+              </button>
+            </div>
+            
+            <!-- Slide Actions -->
+            <div id="orderActions" class="space-y-2 pt-1">
+              <div class="slide-btn bg-parrot-500 text-white rounded-xl h-14 flex items-center justify-center relative" data-action="reachedPickup">
+                <div class="progress-fill"></div>
+                <div class="slider"><i data-lucide="chevron-right" class="w-5 h-5 text-parrot-600"></i></div>
+                <span class="font-bold text-sm z-10 ml-6">Slide to confirm: Reached Pickup</span>
+              </div>
+            </div>
+            
+            <!-- SPECIAL: Handover Button -->
+            <button onclick="openHandoverModal()" class="w-full mt-2 border-2 border-dashed border-amber text-amber font-bold py-3 rounded-xl flex items-center justify-center gap-2 hover:bg-amber/5 active:scale-[0.98] transition">
+              <i data-lucide="arrow-left-right" class="w-5 h-5"></i>
+              Handover / Transfer Order
+            </button>
+          </div>
+        </div>
+
+        <!-- Shortcuts Grid -->
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="showToast('Offers opened')" class="bg-white rounded-2xl p-4 shadow-card flex items-center gap-3 active:scale-[0.98] transition">
+            <div class="w-10 h-10 rounded-xl bg-amber/15 flex items-center justify-center">
+              <i data-lucide="gift" class="w-5 h-5 text-amber"></i>
+            </div>
+            <div class="text-left">
+              <div class="font-semibold text-sm">Offers</div>
+              <div class="text-[11px] text-gray-500">3 active</div>
+            </div>
+          </button>
+          <button onclick="showToast('My Zone opened')" class="bg-white rounded-2xl p-4 shadow-card flex items-center gap-3 active:scale-[0.98] transition">
+            <div class="w-10 h-10 rounded-xl bg-parrot-500/15 flex items-center justify-center">
+              <i data-lucide="map" class="w-5 h-5 text-parrot-600"></i>
+            </div>
+            <div class="text-left">
+              <div class="font-semibold text-sm">My Zone</div>
+              <div class="text-[11px] text-gray-500">Koramangala</div>
+            </div>
+          </button>
+          <button onclick="showToast('Insurance details')" class="bg-white rounded-2xl p-4 shadow-card flex items-center gap-3 active:scale-[0.98] transition">
+            <div class="w-10 h-10 rounded-xl bg-blue-500/15 flex items-center justify-center">
+              <i data-lucide="shield-check" class="w-5 h-5 text-blue-600"></i>
+            </div>
+            <div class="text-left">
+              <div class="font-semibold text-sm">Insurance</div>
+              <div class="text-[11px] text-gray-500">Active</div>
+            </div>
+          </button>
+          <button onclick="showToast('EV Rental options')" class="bg-white rounded-2xl p-4 shadow-card flex items-center gap-3 active:scale-[0.98] transition">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/15 flex items-center justify-center">
+              <i data-lucide="bike" class="w-5 h-5 text-emerald-600"></i>
+            </div>
+            <div class="text-left">
+              <div class="font-semibold text-sm">Rent EV</div>
+              <div class="text-[11px] text-gray-500">From ₹99/day</div>
+            </div>
+          </button>
+        </div>
+
+        <!-- Important Messages -->
+        <div class="bg-white rounded-2xl p-4 shadow-card">
+          <div class="flex items-center justify-between mb-3">
+            <div class="font-bold text-forest-800">Important Messages</div>
+            <span class="text-[10px] bg-crimson text-white px-2 py-0.5 rounded-full">2 New</span>
+          </div>
+          <div class="space-y-2">
+            <div class="flex gap-3 p-2.5 bg-mint rounded-xl">
+              <i data-lucide="cloud-rain" class="w-5 h-5 text-blue-500 shrink-0 mt-0.5"></i>
+              <div>
+                <div class="text-sm font-semibold">Rain Mode Active</div>
+                <div class="text-xs text-gray-500">Extra ₹15/order till 8 PM</div>
+              </div>
+            </div>
+            <div class="flex gap-3 p-2.5 bg-mint rounded-xl">
+              <i data-lucide="megaphone" class="w-5 h-5 text-amber shrink-0 mt-0.5"></i>
+              <div>
+                <div class="text-sm font-semibold">Peak Hours Bonus</div>
+                <div class="text-xs text-gray-500">1.5x surge from 7-10 PM</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- EXTRA FEATURE: Quick Stats / Performance -->
+        <div class="bg-white rounded-2xl p-4 shadow-card">
+          <div class="font-bold text-forest-800 mb-3 flex items-center gap-2">
+            <i data-lucide="trophy" class="w-5 h-5 text-amber"></i>
+            This Week Performance
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-mint rounded-xl p-3">
+              <div class="text-xs text-gray-500">Acceptance Rate</div>
+              <div class="text-lg font-bold text-parrot-600">94%</div>
+            </div>
+            <div class="bg-mint rounded-xl p-3">
+              <div class="text-xs text-gray-500">Customer Rating</div>
+              <div class="text-lg font-bold text-parrot-600">4.92 ⭐</div>
+            </div>
+            <div class="bg-mint rounded-xl p-3">
+              <div class="text-xs text-gray-500">On-time Delivery</div>
+              <div class="text-lg font-bold text-parrot-600">97%</div>
+            </div>
+            <div class="bg-mint rounded-xl p-3">
+              <div class="text-xs text-gray-500">Rank in Zone</div>
+              <div class="text-lg font-bold text-amber">#8</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== TAB 2: EARNINGS ========== -->
+      <section id="page-earnings" class="page px-4 pt-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <h1 class="text-xl font-bold text-forest-800">Earnings</h1>
+          <button onclick="showToast('Date range picker')" class="text-sm font-medium text-parrot-600 flex items-center gap-1 bg-white px-3 py-1.5 rounded-full shadow-sm">
+            07 Dec – 13 Dec <i data-lucide="chevron-down" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Big Total -->
+        <div class="bg-gradient-to-br from-forest-800 to-forest-900 rounded-2xl p-6 text-white text-center shadow-soft">
+          <div class="text-sm opacity-80 mb-1">Weekly Earnings</div>
+          <div class="text-4xl font-extrabold tracking-tight">₹6,840</div>
+          <div class="text-xs opacity-70 mt-1">+18% vs last week</div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="grid grid-cols-3 gap-3">
+          <button onclick="showToast('Offer Zone')" class="bg-white rounded-2xl p-3 shadow-card text-center active:scale-[0.98] transition">
+            <div class="w-10 h-10 mx-auto rounded-xl bg-amber/15 flex items-center justify-center mb-2">
+              <i data-lucide="sparkles" class="w-5 h-5 text-amber"></i>
+            </div>
+            <div class="text-xs font-semibold">Offer Zone</div>
+          </button>
+          <button onclick="showToast('Payout history')" class="bg-white rounded-2xl p-3 shadow-card text-center active:scale-[0.98] transition">
+            <div class="w-10 h-10 mx-auto rounded-xl bg-parrot-500/15 flex items-center justify-center mb-2">
+              <i data-lucide="wallet" class="w-5 h-5 text-parrot-600"></i>
+            </div>
+            <div class="text-xs font-semibold">Payouts</div>
+          </button>
+          <button onclick="showToast('Early Cashout initiated')" class="bg-white rounded-2xl p-3 shadow-card text-center active:scale-[0.98] transition">
+            <div class="w-10 h-10 mx-auto rounded-xl bg-emerald-500/15 flex items-center justify-center mb-2">
+              <i data-lucide="zap" class="w-5 h-5 text-emerald-600"></i>
+            </div>
+            <div class="text-xs font-semibold">Early Cashout</div>
+          </button>
+        </div>
+
+        <!-- Floating Cash -->
+        <div class="bg-white rounded-2xl p-4 shadow-card border-l-4 border-amber">
+          <div class="flex items-center justify-between mb-3">
+            <div class="font-bold text-forest-800 flex items-center gap-2">
+              <i data-lucide="banknote" class="w-5 h-5 text-amber"></i>
+              Floating Cash
+            </div>
+            <span class="text-xs bg-amber/15 text-amber px-2 py-0.5 rounded-full font-semibold">Limit ₹2,000</span>
+          </div>
+          <div class="mb-3">
+            <div class="flex justify-between text-sm mb-1">
+              <span class="text-gray-500">Collected COD</span>
+              <span class="font-bold text-forest-800">₹1,240 / ₹2,000</span>
+            </div>
+            <div class="h-2.5 bg-gray-100 rounded-full overflow-hidden">
+              <div class="h-full bg-amber rounded-full" style="width: 62%"></div>
+            </div>
+          </div>
+          <button onclick="showToast('Deposit options: UPI / QR / Store')" class="w-full bg-amber text-white font-bold py-3 rounded-xl active:scale-[0.98] transition flex items-center justify-center gap-2">
+            <i data-lucide="upload" class="w-4 h-4"></i>
+            Deposit Floating Cash
+          </button>
+        </div>
+
+        <!-- Order-wise Breakdown -->
+        <div class="bg-white rounded-2xl p-4 shadow-card">
+          <div class="font-bold text-forest-800 mb-3">Today's Orders</div>
+          <div class="space-y-3">
+            <div class="flex items-center justify-between py-2 border-b border-gray-50">
+              <div>
+                <div class="font-semibold text-sm">#SWG-78421</div>
+                <div class="text-xs text-gray-500">Pizza Hut • 2.4 km</div>
+              </div>
+              <div class="text-right">
+                <div class="font-bold text-parrot-600">₹68</div>
+                <div class="text-[10px] text-gray-400">Base + Surge</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between py-2 border-b border-gray-50">
+              <div>
+                <div class="font-semibold text-sm">#SWG-78398</div>
+                <div class="text-xs text-gray-500">Domino's • 1.8 km</div>
+              </div>
+              <div class="text-right">
+                <div class="font-bold text-parrot-600">₹52</div>
+                <div class="text-[10px] text-gray-400">Base + Tip ₹10</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between py-2 border-b border-gray-50">
+              <div>
+                <div class="font-semibold text-sm">#SWG-78355</div>
+                <div class="text-xs text-gray-500">Biryani Zone • 3.1 km</div>
+              </div>
+              <div class="text-right">
+                <div class="font-bold text-parrot-600">₹85</div>
+                <div class="text-[10px] text-gray-400">Base + Rain ₹15</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between py-2">
+              <div>
+                <div class="font-semibold text-sm">#SWG-78290</div>
+                <div class="text-xs text-gray-500">Cafe Coffee Day • 0.9 km</div>
+              </div>
+              <div class="text-right">
+                <div class="font-bold text-parrot-600">₹41</div>
+                <div class="text-[10px] text-gray-400">Base pay</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== TAB 3: MY SHIFTS ========== -->
+      <section id="page-shifts" class="page px-4 pt-4 space-y-4">
+        <h1 class="text-xl font-bold text-forest-800">My Shifts</h1>
+        
+        <!-- 7-day Calendar Strip -->
+        <div class="bg-white rounded-2xl p-3 shadow-card">
+          <div class="flex gap-2 overflow-x-auto hide-scrollbar pb-1" id="calendarStrip">
+            <!-- Generated by JS -->
+          </div>
+        </div>
+
+        <!-- Time Slots -->
+        <div class="space-y-4" id="shiftSlots">
+          <div class="bg-white rounded-2xl p-4 shadow-card">
+            <div class="flex items-center justify-between mb-3">
+              <div class="font-bold text-forest-800 flex items-center gap-2">
+                <i data-lucide="sunrise" class="w-5 h-5 text-amber"></i>
+                Morning
+              </div>
+              <span class="text-xs text-gray-500">6:00 AM – 11:00 AM</span>
+            </div>
+            <div class="space-y-2">
+              <label class="flex items-center gap-3 p-3 bg-mint rounded-xl cursor-pointer">
+                <input type="checkbox" class="w-5 h-5 accent-parrot-500 rounded" onchange="toggleShift(this)">
+                <div class="flex-1">
+                  <div class="font-semibold text-sm">6:00 – 9:00 AM</div>
+                  <div class="text-xs text-parrot-600">+₹40 peak bonus</div>
+                </div>
+              </label>
+              <label class="flex items-center gap-3 p-3 bg-mint rounded-xl cursor-pointer">
+                <input type="checkbox" class="w-5 h-5 accent-parrot-500 rounded" onchange="toggleShift(this)">
+                <div class="flex-1">
+                  <div class="font-semibold text-sm">9:00 – 11:00 AM</div>
+                  <div class="text-xs text-gray-500">Normal demand</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 shadow-card">
+            <div class="flex items-center justify-between mb-3">
+              <div class="font-bold text-forest-800 flex items-center gap-2">
+                <i data-lucide="sun" class="w-5 h-5 text-amber"></i>
+                Lunch
+              </div>
+              <span class="text-xs text-gray-500">11:00 AM – 3:00 PM</span>
+            </div>
+            <div class="space-y-2">
+              <label class="flex items-center gap-3 p-3 bg-mint rounded-xl cursor-pointer">
+                <input type="checkbox" class="w-5 h-5 accent-parrot-500 rounded" checked onchange="toggleShift(this)">
+                <div class="flex-1">
+                  <div class="font-semibold text-sm">12:00 – 3:00 PM</div>
+                  <div class="text-xs text-parrot-600">High demand • Earn more</div>
+                </div>
+                <span class="text-[10px] bg-parrot-500 text-white px-2 py-0.5 rounded-full font-bold">Booked</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 shadow-card">
+            <div class="flex items-center justify-between mb-3">
+              <div class="font-bold text-forest-800 flex items-center gap-2">
+                <i data-lucide="sunset" class="w-5 h-5 text-orange-500"></i>
+                Evening
+              </div>
+              <span class="text-xs text-gray-500">5:00 PM – 10:00 PM</span>
+            </div>
+            <div class="space-y-2">
+              <label class="flex items-center gap-3 p-3 bg-mint rounded-xl cursor-pointer">
+                <input type="checkbox" class="w-5 h-5 accent-parrot-500 rounded" onchange="toggleShift(this)">
+                <div class="flex-1">
+                  <div class="font-semibold text-sm">6:00 – 9:00 PM</div>
+                  <div class="text-xs text-parrot-600">1.5x surge expected</div>
+                </div>
+              </label>
+              <label class="flex items-center gap-3 p-3 bg-mint rounded-xl cursor-pointer">
+                <input type="checkbox" class="w-5 h-5 accent-parrot-500 rounded" onchange="toggleShift(this)">
+                <div class="flex-1">
+                  <div class="font-semibold text-sm">9:00 – 11:00 PM</div>
+                  <div class="text-xs text-gray-500">Normal</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 shadow-card border-2 border-parrot-500/30">
+            <div class="flex items-center justify-between mb-3">
+              <div class="font-bold text-forest-800 flex items-center gap-2">
+                <i data-lucide="moon" class="w-5 h-5 text-indigo-500"></i>
+                Late Night
+              </div>
+              <span class="text-xs bg-parrot-500/15 text-parrot-700 px-2 py-0.5 rounded-full font-semibold">High Demand</span>
+            </div>
+            <div class="space-y-2">
+              <label class="flex items-center gap-3 p-3 bg-parrot-500/10 rounded-xl cursor-pointer">
+                <input type="checkbox" class="w-5 h-5 accent-parrot-500 rounded" onchange="toggleShift(this)">
+                <div class="flex-1">
+                  <div class="font-semibold text-sm">2:00 – 5:30 AM</div>
+                  <div class="text-xs text-parrot-600 font-medium">+₹80 night bonus • Low competition</div>
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== TAB 4: REFER ========== -->
+      <section id="page-refer" class="page px-4 pt-4 space-y-4">
+        <!-- Hero -->
+        <div class="bg-gradient-to-br from-parrot-500 via-parrot-600 to-parrot-700 rounded-2xl p-6 text-white text-center shadow-soft relative overflow-hidden">
+          <div class="absolute -left-8 -top-8 w-32 h-32 bg-white/10 rounded-full"></div>
+          <div class="absolute -right-6 bottom-0 w-24 h-24 bg-white/10 rounded-full"></div>
+          <div class="relative z-10">
+            <i data-lucide="users" class="w-12 h-12 mx-auto mb-3 opacity-90"></i>
+            <div class="text-2xl font-extrabold mb-1">Earn up to ₹19,000</div>
+            <div class="text-sm opacity-90">for every successful referral</div>
+          </div>
+        </div>
+
+        <!-- Referral Form -->
+        <div class="bg-white rounded-2xl p-4 shadow-card space-y-4">
+          <div class="font-bold text-forest-800">Refer a Friend</div>
+          <div>
+            <label class="text-xs text-gray-500 mb-1 block">Friend's Mobile Number</label>
+            <div class="relative">
+              <input type="tel" id="refPhone" placeholder="Enter 10-digit number" class="w-full border border-gray-200 rounded-xl px-4 py-3 pr-12 text-sm focus:outline-none focus:border-parrot-500 focus:ring-2 focus:ring-parrot-500/20" maxlength="10">
+              <button onclick="showToast('Phonebook picker (native)')" class="absolute right-3 top-1/2 -translate-y-1/2 text-parrot-600">
+                <i data-lucide="contact" class="w-5 h-5"></i>
+              </button>
+            </div>
+          </div>
+          <div>
+            <label class="text-xs text-gray-500 mb-1 block">Friend's Name</label>
+            <input type="text" id="refName" placeholder="Full name" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-parrot-500 focus:ring-2 focus:ring-parrot-500/20">
+          </div>
+          <div>
+            <label class="text-xs text-gray-500 mb-1 block">City</label>
+            <select id="refCity" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-parrot-500 bg-white">
+              <option>Bengaluru</option>
+              <option>Mumbai</option>
+              <option>Delhi NCR</option>
+              <option>Hyderabad</option>
+              <option>Chennai</option>
+              <option>Pune</option>
+              <option>Kolkata</option>
+            </select>
+          </div>
+          <button onclick="submitReferral()" class="w-full bg-parrot-500 text-white font-bold py-3.5 rounded-xl shadow-md active:scale-[0.98] transition">
+            Refer Now
+          </button>
+        </div>
+
+        <!-- Live Ticker -->
+        <div class="bg-white rounded-2xl p-4 shadow-card">
+          <div class="font-bold text-forest-800 mb-3 flex items-center gap-2">
+            <span class="w-2 h-2 bg-parrot-500 rounded-full pulse-live"></span>
+            Recent Winners
+          </div>
+          <div class="space-y-2 text-sm">
+            <div class="flex justify-between items-center py-1.5">
+              <span>Amit K. referred Suresh</span>
+              <span class="font-bold text-parrot-600">₹2,500</span>
+            </div>
+            <div class="flex justify-between items-center py-1.5">
+              <span>Priya M. referred Rahul</span>
+              <span class="font-bold text-parrot-600">₹1,800</span>
+            </div>
+            <div class="flex justify-between items-center py-1.5">
+              <span>Vikram S. referred Anjali</span>
+              <span class="font-bold text-parrot-600">₹3,200</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Your Referrals -->
+        <div class="bg-white rounded-2xl p-4 shadow-card">
+          <div class="font-bold text-forest-800 mb-3">Your Referrals</div>
+          <div class="space-y-3">
+            <div class="flex items-center justify-between p-3 bg-mint rounded-xl">
+              <div>
+                <div class="font-semibold text-sm">Suresh R.</div>
+                <div class="text-xs text-gray-500">Joined 3 days ago</div>
+              </div>
+              <span class="text-xs bg-parrot-500 text-white px-2.5 py-1 rounded-full font-semibold">Active</span>
+            </div>
+            <div class="flex items-center justify-between p-3 bg-mint rounded-xl">
+              <div>
+                <div class="font-semibold text-sm">Kavita P.</div>
+                <div class="text-xs text-gray-500">Pending first order</div>
+              </div>
+              <span class="text-xs bg-amber text-white px-2.5 py-1 rounded-full font-semibold">Pending</span>
+            </div>
+            <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl opacity-70">
+              <div>
+                <div class="font-semibold text-sm">Ramesh T.</div>
+                <div class="text-xs text-gray-500">Expired after 30 days</div>
+              </div>
+              <span class="text-xs bg-gray-400 text-white px-2.5 py-1 rounded-full font-semibold">Expired</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== TAB 5: MORE ========== -->
+      <section id="page-more" class="page px-4 pt-4 space-y-4">
+        <!-- Profile Header -->
+        <div class="bg-white rounded-2xl p-5 shadow-card">
+          <div class="flex items-center gap-4 mb-4">
+            <div class="w-16 h-16 rounded-full bg-gradient-to-br from-parrot-400 to-parrot-600 flex items-center justify-center text-white text-2xl font-bold shadow-md">
+              RK
+            </div>
+            <div>
+              <div class="font-bold text-lg text-forest-800">Ravi Kumar</div>
+              <div class="text-sm text-gray-500">DE ID: SWG-DE-48291</div>
+              <div class="tier-badge inline-flex items-center gap-1 mt-1">
+                <i data-lucide="star" class="w-3 h-3 fill-current"></i> Gold Partner
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            <button onclick="showToast('My Profile')" class="bg-mint rounded-xl p-2.5 text-center active:scale-95 transition">
+              <i data-lucide="user" class="w-5 h-5 mx-auto text-forest-800 mb-1"></i>
+              <div class="text-[10px] font-medium">Profile</div>
+            </button>
+            <button onclick="switchTab('earnings')" class="bg-mint rounded-xl p-2.5 text-center active:scale-95 transition">
+              <i data-lucide="banknote" class="w-5 h-5 mx-auto text-amber mb-1"></i>
+              <div class="text-[10px] font-medium">Cash</div>
+            </button>
+            <button onclick="showToast('Wrong Action history')" class="bg-mint rounded-xl p-2.5 text-center active:scale-95 transition">
+              <i data-lucide="alert-triangle" class="w-5 h-5 mx-auto text-crimson mb-1"></i>
+              <div class="text-[10px] font-medium">Actions</div>
+            </button>
+            <button onclick="showToast('Inbox - 3 unread')" class="bg-mint rounded-xl p-2.5 text-center active:scale-95 transition relative">
+              <i data-lucide="inbox" class="w-5 h-5 mx-auto text-forest-800 mb-1"></i>
+              <div class="text-[10px] font-medium">Inbox</div>
+              <span class="absolute top-1 right-2 w-4 h-4 bg-crimson text-white text-[9px] rounded-full flex items-center justify-center font-bold">3</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Share App -->
+        <div class="bg-gradient-to-r from-parrot-500 to-parrot-600 rounded-2xl p-4 text-white shadow-soft">
+          <div class="font-bold mb-1">Share App with Friends</div>
+          <div class="text-xs opacity-90 mb-3">Your code: <span class="font-mono font-bold bg-white/20 px-2 py-0.5 rounded">RAVI4829</span></div>
+          <div class="flex gap-2">
+            <button onclick="shareApp('whatsapp')" class="flex-1 bg-white/20 backdrop-blur py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
+              <i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp
+            </button>
+            <button onclick="shareApp('copy')" class="flex-1 bg-white/20 backdrop-blur py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
+              <i data-lucide="copy" class="w-4 h-4"></i> Copy Link
+            </button>
+            <button onclick="shareApp('qr')" class="flex-1 bg-white/20 backdrop-blur py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
+              <i data-lucide="qr-code" class="w-4 h-4"></i> QR
+            </button>
+          </div>
+        </div>
+
+        <!-- Privacy & Settings -->
+        <div class="bg-white rounded-2xl shadow-card overflow-hidden">
+          <div class="px-4 py-3 border-b border-gray-100 font-bold text-forest-800 flex items-center gap-2">
+            <i data-lucide="shield" class="w-5 h-5 text-parrot-600"></i>
+            Privacy & Settings
+          </div>
+          <div class="divide-y divide-gray-50">
+            <div class="px-4 py-3.5 flex items-center justify-between">
+              <div>
+                <div class="font-medium text-sm">Live Location Sharing</div>
+                <div class="text-xs text-gray-500">Only during duty</div>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" checked class="sr-only peer" onchange="showToast('Location sharing updated')">
+                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-parrot-500"></div>
+              </label>
+            </div>
+            <div class="px-4 py-3.5 flex items-center justify-between">
+              <div>
+                <div class="font-medium text-sm">Number Masking</div>
+                <div class="text-xs text-gray-500">Hide personal number on calls</div>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" checked class="sr-only peer" onchange="showToast('Number masking updated')">
+                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-parrot-500"></div>
+              </label>
+            </div>
+            <div class="px-4 py-3.5 flex items-center justify-between">
+              <div>
+                <div class="font-medium text-sm">Biometric / App Lock</div>
+                <div class="text-xs text-gray-500">Fingerprint or Face ID</div>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" class="sr-only peer" onchange="showToast('App lock toggled')">
+                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-parrot-500"></div>
+              </label>
+            </div>
+            <button onclick="showToast('Login History & Devices')" class="w-full px-4 py-3.5 flex items-center justify-between text-left">
+              <div>
+                <div class="font-medium text-sm">Login History & Devices</div>
+                <div class="text-xs text-gray-500">Manage active sessions</div>
+              </div>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-gray-400"></i>
+            </button>
+            <button onclick="showLanguagePicker()" class="w-full px-4 py-3.5 flex items-center justify-between text-left">
+              <div>
+                <div class="font-medium text-sm">Language</div>
+                <div class="text-xs text-gray-500">English</div>
+              </div>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-gray-400"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Help & Support -->
+        <div class="bg-white rounded-2xl shadow-card overflow-hidden">
+          <div class="px-4 py-3 border-b border-gray-100 font-bold text-forest-800 flex items-center gap-2">
+            <i data-lucide="headphones" class="w-5 h-5 text-parrot-600"></i>
+            Help & Support
+          </div>
+          <div class="divide-y divide-gray-50">
+            <button onclick="showToast('Order earning issue')" class="w-full px-4 py-3.5 flex items-center gap-3 text-left">
+              <i data-lucide="indian-rupee" class="w-5 h-5 text-gray-400"></i>
+              <span class="text-sm font-medium flex-1">Order earning issue</span>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-gray-400"></i>
+            </button>
+            <button onclick="showToast('Incentives & Payout')" class="w-full px-4 py-3.5 flex items-center gap-3 text-left">
+              <i data-lucide="gift" class="w-5 h-5 text-gray-400"></i>
+              <span class="text-sm font-medium flex-1">Incentives & Payout issue</span>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-gray-400"></i>
+            </button>
+            <button onclick="showToast('Rain Mode activated')" class="w-full px-4 py-3.5 flex items-center gap-3 text-left">
+              <i data-lucide="cloud-rain" class="w-5 h-5 text-gray-400"></i>
+              <span class="text-sm font-medium flex-1">Activate Rain Mode</span>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-gray-400"></i>
+            </button>
+            <button onclick="showToast('Floating cash help')" class="w-full px-4 py-3.5 flex items-center gap-3 text-left">
+              <i data-lucide="banknote" class="w-5 h-5 text-gray-400"></i>
+              <span class="text-sm font-medium flex-1">Floating cash issue</span>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-gray-400"></i>
+            </button>
+            <button onclick="showToast('Duty related issues')" class="w-full px-4 py-3.5 flex items-center gap-3 text-left">
+              <i data-lucide="clock" class="w-5 h-5 text-gray-400"></i>
+              <span class="text-sm font-medium flex-1">Duty related issues</span>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-gray-400"></i>
+            </button>
+            <button onclick="showToast('Insurance benefits')" class="w-full px-4 py-3.5 flex items-center gap-3 text-left">
+              <i data-lucide="shield-check" class="w-5 h-5 text-gray-400"></i>
+              <span class="text-sm font-medium flex-1">Insurance benefits</span>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-gray-400"></i>
+            </button>
+            <button onclick="showToast('Update personal details')" class="w-full px-4 py-3.5 flex items-center gap-3 text-left">
+              <i data-lucide="user-cog" class="w-5 h-5 text-gray-400"></i>
+              <span class="text-sm font-medium flex-1">Update personal details</span>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-gray-400"></i>
+            </button>
+            <button onclick="showToast('Request uniform/bag/raincoat')" class="w-full px-4 py-3.5 flex items-center gap-3 text-left">
+              <i data-lucide="shirt" class="w-5 h-5 text-gray-400"></i>
+              <span class="text-sm font-medium flex-1">Request uniform / bag / raincoat</span>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-gray-400"></i>
+            </button>
+            <button onclick="showToast('Add/Remove Secondary Zone')" class="w-full px-4 py-3.5 flex items-center gap-3 text-left">
+              <i data-lucide="map-pinned" class="w-5 h-5 text-gray-400"></i>
+              <span class="text-sm font-medium flex-1">Add / Remove Secondary Zone</span>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-gray-400"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- EXTRA: Dark Mode + Logout -->
+        <div class="bg-white rounded-2xl p-4 shadow-card flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <i data-lucide="moon" class="w-5 h-5 text-forest-800"></i>
+            <span class="font-medium text-sm">Dark Mode</span>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="darkModeToggle" class="sr-only peer" onchange="toggleDarkMode()">
+            <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-parrot-500"></div>
+          </label>
+        </div>
+
+        <button onclick="showToast('Logged out successfully')" class="w-full bg-crimson/10 text-crimson font-bold py-3.5 rounded-2xl active:scale-[0.98] transition">
+          Logout
+        </button>
+
+        <div class="text-center text-xs text-gray-400 pb-4">
+          SwiftGo Partner v2.4.1 • Build 2026.12
+        </div>
+      </section>
+    </main>
+
+    <!-- ===== BOTTOM NAVIGATION ===== -->
+    <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-gray-100 px-2 pt-2 safe-bottom z-50 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+      <div class="flex items-center justify-around">
+        <button onclick="switchTab('home')" class="nav-item active flex flex-col items-center gap-0.5 py-1.5 px-3 min-w-[60px]" data-tab="home">
+          <i data-lucide="home" class="nav-icon w-5 h-5 transition-transform"></i>
+          <span class="text-[10px] font-semibold">Home</span>
+        </button>
+        <button onclick="switchTab('earnings')" class="nav-item flex flex-col items-center gap-0.5 py-1.5 px-3 min-w-[60px] text-gray-400" data-tab="earnings">
+          <i data-lucide="wallet" class="nav-icon w-5 h-5 transition-transform"></i>
+          <span class="text-[10px] font-semibold">Earnings</span>
+        </button>
+        <button onclick="switchTab('shifts')" class="nav-item flex flex-col items-center gap-0.5 py-1.5 px-3 min-w-[60px] text-gray-400" data-tab="shifts">
+          <i data-lucide="calendar-clock" class="nav-icon w-5 h-5 transition-transform"></i>
+          <span class="text-[10px] font-semibold">My Shifts</span>
+        </button>
+        <button onclick="switchTab('refer')" class="nav-item flex flex-col items-center gap-0.5 py-1.5 px-3 min-w-[60px] text-gray-400" data-tab="refer">
+          <i data-lucide="users" class="nav-icon w-5 h-5 transition-transform"></i>
+          <span class="text-[10px] font-semibold">Refer</span>
+        </button>
+        <button onclick="switchTab('more')" class="nav-item flex flex-col items-center gap-0.5 py-1.5 px-3 min-w-[60px] text-gray-400" data-tab="more">
+          <i data-lucide="menu" class="nav-icon w-5 h-5 transition-transform"></i>
+          <span class="text-[10px] font-semibold">More</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ==================== HANDOVER MODAL ==================== -->
+  <div id="handoverModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-3xl w-full max-w-sm max-h-[90vh] overflow-y-auto shadow-2xl animate-[fadeIn_0.25s_ease]">
+      <div class="sticky top-0 bg-white border-b border-gray-100 px-5 py-4 flex items-center justify-between rounded-t-3xl">
+        <div class="font-bold text-lg text-forest-800">Order Handover</div>
+        <button onclick="closeHandoverModal()" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      
+      <div class="p-5 space-y-5">
+        <div class="text-center text-sm text-gray-500">
+          Transfer order <span class="font-bold text-forest-800">#SWG-78421</span> to another rider or station runner
+        </div>
+
+        <!-- Mode Tabs -->
+        <div class="flex bg-mint rounded-xl p-1">
+          <button id="tabShare" onclick="setHandoverMode('share')" class="flex-1 py-2.5 rounded-lg text-sm font-semibold bg-white shadow text-forest-800">Share Order</button>
+          <button id="tabReceive" onclick="setHandoverMode('receive')" class="flex-1 py-2.5 rounded-lg text-sm font-semibold text-gray-500">Receive Order</button>
+        </div>
+
+        <!-- SHARE MODE -->
+        <div id="shareMode">
+          <!-- QR Section -->
+          <div class="bg-mint rounded-2xl p-5 text-center">
+            <div class="text-xs font-semibold text-gray-500 mb-3 uppercase tracking-wide">Scan QR Code</div>
+            <div class="w-44 h-44 mx-auto bg-white rounded-2xl p-3 shadow-inner flex items-center justify-center relative overflow-hidden">
+              <div id="qrCode" class="w-full h-full qr-placeholder rounded-lg relative">
+                <div class="absolute inset-0 flex items-center justify-center">
+                  <div class="bg-white px-2 py-1 rounded text-[10px] font-mono font-bold text-forest-800">SWG-78421</div>
+                </div>
+              </div>
+            </div>
+            <div class="text-xs text-gray-500 mt-3">Encrypted • Expires in <span id="qrTimer" class="font-bold text-crimson">04:59</span></div>
+          </div>
+
+          <div class="relative flex items-center py-2">
+            <div class="flex-1 border-t border-gray-200"></div>
+            <span class="px-3 text-xs text-gray-400 font-medium">OR</span>
+            <div class="flex-1 border-t border-gray-200"></div>
+          </div>
+
+          <!-- OTP Section -->
+          <div class="bg-mint rounded-2xl p-5 text-center">
+            <div class="text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide">4-Digit Handover OTP</div>
+            <div id="otpDisplay" class="text-4xl font-extrabold tracking-[0.4em] text-forest-800 mb-3">4829</div>
+            <div class="flex gap-2">
+              <button onclick="shareOTP('whatsapp')" class="flex-1 bg-green-500 text-white py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5">
+                <i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp
+              </button>
+              <button onclick="shareOTP('sms')" class="flex-1 bg-forest-800 text-white py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5">
+                <i data-lucide="smartphone" class="w-4 h-4"></i> SMS
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RECEIVE MODE -->
+        <div id="receiveMode" class="hidden space-y-4">
+          <div class="bg-mint rounded-2xl p-5 text-center">
+            <div class="w-20 h-20 mx-auto bg-white rounded-2xl flex items-center justify-center mb-3 shadow">
+              <i data-lucide="scan" class="w-10 h-10 text-parrot-600"></i>
+            </div>
+            <div class="font-semibold text-forest-800 mb-1">Scan QR Code</div>
+            <div class="text-xs text-gray-500 mb-4">Point camera at the other rider's QR</div>
+            <button onclick="simulateScan()" class="w-full bg-parrot-500 text-white font-bold py-3 rounded-xl">
+              Open Scanner
+            </button>
+          </div>
+
+          <div class="relative flex items-center">
+            <div class="flex-1 border-t border-gray-200"></div>
+            <span class="px-3 text-xs text-gray-400 font-medium">OR ENTER OTP</span>
+            <div class="flex-1 border-t border-gray-200"></div>
+          </div>
+
+          <div>
+            <div class="flex gap-2 justify-center mb-4" id="otpInputs">
+              <input type="text" maxlength="1" class="w-12 h-14 text-center text-2xl font-bold border-2 border-gray-200 rounded-xl focus:border-parrot-500 focus:outline-none" oninput="moveOtp(this,0)">
+              <input type="text" maxlength="1" class="w-12 h-14 text-center text-2xl font-bold border-2 border-gray-200 rounded-xl focus:border-parrot-500 focus:outline-none" oninput="moveOtp(this,1)">
+              <input type="text" maxlength="1" class="w-12 h-14 text-center text-2xl font-bold border-2 border-gray-200 rounded-xl focus:border-parrot-500 focus:outline-none" oninput="moveOtp(this,2)">
+              <input type="text" maxlength="1" class="w-12 h-14 text-center text-2xl font-bold border-2 border-gray-200 rounded-xl focus:border-parrot-500 focus:outline-none" oninput="moveOtp(this,3)">
+            </div>
+            <button onclick="verifyOTP()" class="w-full bg-forest-800 text-white font-bold py-3.5 rounded-xl">
+              Verify & Accept Order
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST ==================== -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[200] bg-forest-900 text-white px-5 py-3 rounded-xl text-sm font-medium shadow-lg opacity-0 pointer-events-none transition-all duration-300 max-w-[90%] text-center">
+  </div>
+
+  <!-- ==================== LANGUAGE PICKER MODAL ==================== -->
+  <div id="langModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-5 shadow-2xl">
+      <div class="font-bold text-lg mb-4">Select Language</div>
+      <div class="space-y-2">
+        <button onclick="selectLang('English')" class="w-full text-left px-4 py-3 rounded-xl bg-parrot-500/10 text-parrot-700 font-semibold">English</button>
+        <button onclick="selectLang('हिंदी')" class="w-full text-left px-4 py-3 rounded-xl hover:bg-mint font-medium">हिंदी</button>
+        <button onclick="selectLang('ಕನ್ನಡ')" class="w-full text-left px-4 py-3 rounded-xl hover:bg-mint font-medium">ಕನ್ನಡ</button>
+        <button onclick="selectLang('বাংলা')" class="w-full text-left px-4 py-3 rounded-xl hover:bg-mint font-medium">বাংলা</button>
+        <button onclick="selectLang('தமிழ்')" class="w-full text-left px-4 py-3 rounded-xl hover:bg-mint font-medium">தமிழ்</button>
+        <button onclick="selectLang('తెలుగు')" class="w-full text-left px-4 py-3 rounded-xl hover:bg-mint font-medium">తెలుగు</button>
+      </div>
+      <button onclick="closeLangModal()" class="w-full mt-4 py-3 text-gray-500 font-medium">Cancel</button>
+    </div>
+  </div>
+
+  <script>
+    // ========== STATE ==========
+    let isOnline = false;
+    let currentTab = 'home';
+    let orderStep = 0; // 0: reachedPickup, 1: picked, 2: reachedDrop, 3: delivered
+    let qrTimerInterval = null;
+    let otpCode = '4829';
+
+    const orderSteps = [
+      { action: 'reachedPickup', label: 'Slide to confirm: Reached Pickup' },
+      { action: 'pickedOrder', label: 'Slide to confirm: Picked Order' },
+      { action: 'reachedDrop', label: 'Slide to confirm: Reached Drop' },
+      { action: 'delivered', label: 'Slide to confirm: Delivered' }
+    ];
+
+    // ========== INIT ==========
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      buildCalendar();
+      initSlideButtons();
+    });
+
+    // ========== ONLINE TOGGLE ==========
+    function toggleOnline() {
+      isOnline = !isOnline;
+      const pill = document.getElementById('onlineToggle');
+      const label = document.getElementById('toggleLabel');
+      const statusText = document.getElementById('statusText');
+      const statusSub = document.getElementById('statusSub');
+      const activeOrder = document.getElementById('activeOrderCard');
+      const dutyBanner = document.getElementById('dutyBanner');
+
+      if (isOnline) {
+        pill.classList.remove('offline');
+        pill.classList.add('online');
+        label.textContent = 'ON';
+        label.style.paddingRight = '28px';
+        statusText.textContent = "You're Online";
+        statusSub.textContent = 'Receiving orders nearby';
+        activeOrder.classList.remove('hidden');
+        dutyBanner.classList.add('hidden');
+        showToast('You are now Online 🟢');
+      } else {
+        pill.classList.remove('online');
+        pill.classList.add('offline');
+        label.textContent = 'OFF';
+        label.style.paddingRight = '0';
+        statusText.textContent = "You're Offline";
+        statusSub.textContent = 'Go online to receive orders';
+        activeOrder.classList.add('hidden');
+        dutyBanner.classList.remove('hidden');
+        showToast('You are now Offline');
+      }
+    }
+
+    function goOnlineFromBanner() {
+      if (!isOnline) toggleOnline();
+    }
+
+    // ========== TAB SWITCHING ==========
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById('page-' + tab).classList.add('active');
+      
+      document.querySelectorAll('.nav-item').forEach(n => {
+        n.classList.remove('active');
+        n.classList.add('text-gray-400');
+      });
+      const activeNav = document.querySelector(`.nav-item[data-tab="${tab}"]`);
+      activeNav.classList.add('active');
+      activeNav.classList.remove('text-gray-400');
+      
+      // Hide top header on non-home tabs for cleaner look
+      document.getElementById('topHeader').style.display = tab === 'home' ? 'flex' : 'none';
+      
+      lucide.createIcons();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ========== SLIDE BUTTONS ==========
+    function initSlideButtons() {
+      document.querySelectorAll('.slide-btn').forEach(btn => {
+        let startX = 0, currentX = 0, isDragging = false;
+        const slider = btn.querySelector('.slider');
+        const fill = btn.querySelector('.progress-fill');
+        const maxSlide = btn.offsetWidth - 60;
+
+        const onStart = (e) => {
+          isDragging = true;
+          startX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+          btn.style.cursor = 'grabbing';
+        };
+        const onMove = (e) => {
+          if (!isDragging) return;
+          currentX = (e.type.includes('mouse') ? e.clientX : e.touches[0].clientX) - startX;
+          currentX = Math.max(0, Math.min(currentX, maxSlide));
+          slider.style.left = (4 + currentX) + 'px';
+          fill.style.width = ((currentX / maxSlide) * 100) + '%';
+        };
+        const onEnd = () => {
+          if (!isDragging) return;
+          isDragging = false;
+          if (currentX > maxSlide * 0.75) {
+            // Confirmed
+            slider.style.left = (4 + maxSlide) + 'px';
+            fill.style.width = '100%';
+            setTimeout(() => advanceOrderStep(), 300);
+          } else {
+            // Reset
+            slider.style.left = '4px';
+            fill.style.width = '0%';
+          }
+        };
+
+        btn.addEventListener('mousedown', onStart);
+        btn.addEventListener('touchstart', onStart, { passive: true });
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('touchmove', onMove, { passive: true });
+        window.addEventListener('mouseup', onEnd);
+        window.addEventListener('touchend', onEnd);
+      });
+    }
+
+    function advanceOrderStep() {
+      orderStep++;
+      if (orderStep >= orderSteps.length) {
+        showToast('🎉 Order Delivered Successfully! +₹68');
+        document.getElementById('activeOrderCard').classList.add('hidden');
+        // Update stats
+        document.getElementById('completedTrips').textContent = '13';
+        document.getElementById('tripCount').textContent = '13';
+        document.getElementById('todayEarnings').textContent = '₹908';
+        orderStep = 0;
+        return;
+      }
+      const step = orderSteps[orderStep];
+      const container = document.getElementById('orderActions');
+      container.innerHTML = `
+        <div class="slide-btn bg-parrot-500 text-white rounded-xl h-14 flex items-center justify-center relative" data-action="${step.action}">
+          <div class="progress-fill"></div>
+          <div class="slider"><i data-lucide="chevron-right" class="w-5 h-5 text-parrot-600"></i></div>
+          <span class="font-bold text-sm z-10 ml-6">${step.label}</span>
+        </div>
+      `;
+      lucide.createIcons();
+      initSlideButtons();
+      showToast(step.label.replace('Slide to confirm: ', '') + ' ✓');
+    }
+
+    // ========== HANDOVER MODAL ==========
+    function openHandoverModal() {
+      document.getElementById('handoverModal').classList.remove('hidden');
+      document.getElementById('handoverModal').classList.add('flex');
+      generateOTP();
+      startQRTimer();
+      lucide.createIcons();
+    }
+
+    function closeHandoverModal() {
+      document.getElementById('handoverModal').classList.add('hidden');
+      document.getElementById('handoverModal').classList.remove('flex');
+      if (qrTimerInterval) clearInterval(qrTimerInterval);
+    }
+
+    function setHandoverMode(mode) {
+      const shareBtn = document.getElementById('tabShare');
+      const receiveBtn = document.getElementById('tabReceive');
+      if (mode === 'share') {
+        shareBtn.classList.add('bg-white', 'shadow', 'text-forest-800');
+        shareBtn.classList.remove('text-gray-500');
+        receiveBtn.classList.remove('bg-white', 'shadow', 'text-forest-800');
+        receiveBtn.classList.add('text-gray-500');
+        document.getElementById('shareMode').classList.remove('hidden');
+        document.getElementById('receiveMode').classList.add('hidden');
+      } else {
+        receiveBtn.classList.add('bg-white', 'shadow', 'text-forest-800');
+        receiveBtn.classList.remove('text-gray-500');
+        shareBtn.classList.remove('bg-white', 'shadow', 'text-forest-800');
+        shareBtn.classList.add('text-gray-500');
+        document.getElementById('receiveMode').classList.remove('hidden');
+        document.getElementById('shareMode').classList.add('hidden');
+      }
+      lucide.createIcons();
+    }
+
+    function generateOTP() {
+      otpCode = String(Math.floor(1000 + Math.random() * 9000));
+      document.getElementById('otpDisplay').textContent = otpCode;
+    }
+
+    function startQRTimer() {
+      let seconds = 299; // 4:59
+      const timerEl = document.getElementById('qrTimer');
+      if (qrTimerInterval) clearInterval(qrTimerInterval);
+      qrTimerInterval = setInterval(() => {
+        seconds--;
+        const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+        const s = String(seconds % 60).padStart(2, '0');
+        timerEl.textContent = `${m}:${s}`;
+        if (seconds <= 0) {
+          clearInterval(qrTimerInterval);
+          generateOTP();
+          startQRTimer();
+          showToast('QR & OTP refreshed');
+        }
+      }, 1000);
+    }
+
+    function shareOTP(via) {
+      showToast(via === 'whatsapp' ? 'Opening WhatsApp with OTP...' : 'SMS with OTP sent');
+    }
+
+    function simulateScan() {
+      showToast('📷 Scanner opened (demo)');
+      setTimeout(() => {
+        showToast('✅ Order transferred successfully! Liability updated.');
+        closeHandoverModal();
+        document.getElementById('activeOrderCard').classList.add('hidden');
+      }, 1500);
+    }
+
+    function moveOtp(input, idx) {
+      if (input.value && idx < 3) {
+        document.querySelectorAll('#otpInputs input')[idx + 1].focus();
+      }
+    }
+
+    function verifyOTP() {
+      const inputs = document.querySelectorAll('#otpInputs input');
+      const entered = Array.from(inputs).map(i => i.value).join('');
+      if (entered === otpCode || entered === '4829') {
+        showToast('✅ OTP Verified! Order accepted. Earnings credit transferred.');
+        closeHandoverModal();
+        document.getElementById('activeOrderCard').classList.add('hidden');
+      } else {
+        showToast('❌ Invalid OTP. Try again.');
+        inputs.forEach(i => i.value = '');
+        inputs[0].focus();
+      }
+    }
+
+    // ========== CALENDAR ==========
+    function buildCalendar() {
+      const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const today = new Date();
+      const strip = document.getElementById('calendarStrip');
+      strip.innerHTML = '';
+      
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(today);
+        d.setDate(today.getDate() + i);
+        const isToday = i === 0;
+        const isHighDemand = [5, 6, 0].includes(d.getDay()); // Fri, Sat, Sun
+        
+        const el = document.createElement('button');
+        el.className = `flex flex-col items-center min-w-[52px] py-2.5 px-2 rounded-xl transition ${isToday ? 'bg-parrot-500 text-white' : 'bg-mint hover:bg-parrot-500/10'}`;
+        el.innerHTML = `
+          <span class="text-[10px] font-medium opacity-80">${days[d.getDay()]}</span>
+          <span class="text-lg font-bold">${d.getDate()}</span>
+          ${isHighDemand && !isToday ? '<span class="text-[8px] font-bold text-amber mt-0.5">Earn+</span>' : (isToday ? '<span class="text-[8px] font-bold mt-0.5">Today</span>' : '<span class="text-[8px] mt-0.5 opacity-0">.</span>')}
+        `;
+        el.onclick = () => showToast(`Selected ${days[d.getDay()]} ${d.getDate()}`);
+        strip.appendChild(el);
+      }
+    }
+
+    function toggleShift(checkbox) {
+      const label = checkbox.closest('label');
+      if (checkbox.checked) {
+        showToast('Shift booked successfully ✓');
+      } else {
+        showToast('Shift unbooked');
+      }
+    }
+
+    // ========== REFERRAL ==========
+    function submitReferral() {
+      const phone = document.getElementById('refPhone').value;
+      const name = document.getElementById('refName').value;
+      if (!phone || phone.length < 10) {
+        showToast('Please enter a valid 10-digit number');
+        return;
+      }
+      if (!name) {
+        showToast('Please enter friend\'s name');
+        return;
+      }
+      showToast(`🎉 Referral sent to ${name}!`);
+      document.getElementById('refPhone').value = '';
+      document.getElementById('refName').value = '';
+    }
+
+    // ========== SHARE ==========
+    function shareApp(type) {
+      if (type === 'copy') {
+        navigator.clipboard?.writeText('https://swiftgo.app/join?ref=RAVI4829').then(() => {
+          showToast('Link copied to clipboard!');
+        }).catch(() => showToast('Link: https://swiftgo.app/join?ref=RAVI4829'));
+      } else if (type === 'whatsapp') {
+        showToast('Opening WhatsApp share...');
+      } else {
+        showToast('Your referral QR ready to share');
+      }
+    }
+
+    // ========== LANGUAGE ==========
+    function showLanguagePicker() {
+      document.getElementById('langModal').classList.remove('hidden');
+      document.getElementById('langModal').classList.add('flex');
+    }
+    function closeLangModal() {
+      document.getElementById('langModal').classList.add('hidden');
+      document.getElementById('langModal').classList.remove('flex');
+    }
+    function selectLang(lang) {
+      showToast(`Language set to ${lang}`);
+      closeLangModal();
+    }
+
+    // ========== SOS ==========
+    function triggerSOS() {
+      if (confirm('🚨 SOS Emergency\n\nThis will share your live location with support & emergency contacts. Continue?')) {
+        showToast('🚨 SOS activated! Help is on the way. Location shared.');
+      }
+    }
+
+    // ========== DARK MODE (simple demo) ==========
+    function toggleDarkMode() {
+      const checked = document.getElementById('darkModeToggle').checked;
+      if (checked) {
+        document.body.classList.add('bg-gray-900');
+        document.getElementById('app').classList.add('bg-gray-900');
+        showToast('Dark mode enabled (demo)');
+      } else {
+        document.body.classList.remove('bg-gray-900');
+        document.getElementById('app').classList.remove('bg-gray-900');
+        showToast('Light mode restored');
+      }
+    }
+
+    // ========== TOAST ==========
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0', 'pointer-events-none');
+      t.classList.add('opacity-100');
+      setTimeout(() => {
+        t.classList.add('opacity-0', 'pointer-events-none');
+        t.classList.remove('opacity-100');
+      }, 2500);
+    }
+  </script>
+</body>
+</html>

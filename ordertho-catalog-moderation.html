@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Ordertho · Catalog Moderation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: { 50: '#eef2ff', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html { -webkit-tap-highlight-color: transparent; }
+    body { background: #F8FAFC; }
+    .fade-in { animation: fadeIn .2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    #toast-box { position: fixed; bottom: 1.25rem; left: 50%; transform: translateX(-50%); z-index: 100; width: min(92vw, 22rem); display: flex; flex-direction: column; gap: .4rem; pointer-events: none; }
+    .toast { pointer-events: auto; padding: .7rem 1rem; border-radius: .75rem; font-size: .85rem; font-weight: 500; box-shadow: 0 8px 24px -6px rgb(0 0 0 / .15); animation: fadeIn .2s; }
+    .toast-ok { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .toast-err { background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
+    .toast-info { background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; }
+    .drawer { transform: translateX(100%); transition: transform .25s ease; }
+    .drawer.open { transform: translateX(0); }
+    .thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; background: #e2e8f0; }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+  <div id="toast-box" aria-live="polite"></div>
+  <div id="overlay" class="fixed inset-0 bg-black/40 z-40 hidden lg:hidden" onclick="closeSidebar()"></div>
+  <div id="drawer-overlay" class="fixed inset-0 bg-black/40 z-[55] hidden" onclick="closeDrawer()"></div>
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar" class="fixed top-0 left-0 z-50 h-full w-60 bg-white border-r border-slate-200 -translate-x-full lg:translate-x-0 transition-transform flex flex-col">
+    <div class="flex items-center gap-3 px-4 py-4 border-b border-slate-100">
+      <div class="w-9 h-9 rounded-lg bg-brand-600 text-white flex items-center justify-center font-bold">O</div>
+      <div>
+        <div class="font-semibold text-sm">Ordertho</div>
+        <div class="text-[11px] text-slate-400">Catalog Moderation</div>
+      </div>
+      <button onclick="closeSidebar()" class="ml-auto lg:hidden text-slate-400">✕</button>
+    </div>
+    <nav class="flex-1 py-3 px-2 space-y-0.5">
+      <button class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium bg-brand-50 text-brand-700">🛡 Moderation Queue</button>
+      <button onclick="toast('Categories · coming soon','info')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50">📂 Categories</button>
+      <button onclick="toast('Vendors · coming soon','info')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50">🏪 Vendors</button>
+      <button onclick="toast('Policy rules · coming soon','info')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50">📋 Policy Rules</button>
+      <button onclick="toast('Audit log · coming soon','info')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50">📜 Audit Log</button>
+    </nav>
+    <div class="px-4 py-3 border-t text-[11px] text-slate-400">v1.0 · Firebase-ready</div>
+  </aside>
+
+  <div class="lg:ml-60 min-h-screen flex flex-col">
+    <!-- HEADER -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-3 sm:px-5 py-2.5 flex items-center gap-2">
+      <button onclick="openSidebar()" class="lg:hidden p-2 -ml-1 rounded-lg hover:bg-slate-100">☰</button>
+      <div class="relative flex-1 max-w-md">
+        <input id="global-q" type="search" placeholder="Search item, SKU, vendor, ID…"
+          class="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          oninput="renderTable()"/>
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+      </div>
+      <button class="relative p-2 rounded-lg hover:bg-slate-100" onclick="toast('3 pending reviews','info')">
+        🔔
+        <span id="notif-badge" class="absolute top-1 right-1 w-4 h-4 text-[10px] font-bold rounded-full bg-rose-500 text-white flex items-center justify-center">0</span>
+      </button>
+      <div class="w-8 h-8 rounded-full bg-brand-600 text-white text-xs font-semibold flex items-center justify-center cursor-pointer" title="Admin">CM</div>
+    </header>
+
+    <main class="flex-1 p-3 sm:p-5 space-y-4">
+      <!-- KPIs -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="kpi-strip"></div>
+
+      <!-- Tabs + filters -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-3 pt-3 flex flex-wrap gap-1.5 border-b border-slate-100 pb-3">
+          <button data-tab="all" onclick="setTab('all')" class="tab-btn px-3 py-1.5 text-xs font-medium rounded-lg bg-brand-600 text-white">All Items</button>
+          <button data-tab="Pending" onclick="setTab('Pending')" class="tab-btn px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 text-slate-700">Pending Review</button>
+          <button data-tab="Flagged" onclick="setTab('Flagged')" class="tab-btn px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 text-slate-700">Flagged / Reported</button>
+          <button data-tab="Approved" onclick="setTab('Approved')" class="tab-btn px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 text-slate-700">Approved</button>
+          <button data-tab="Rejected" onclick="setTab('Rejected')" class="tab-btn px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 text-slate-700">Rejected</button>
+        </div>
+        <div class="px-3 py-2.5 flex flex-wrap gap-2 border-b border-slate-100">
+          <select id="f-cat" onchange="renderTable()" class="text-xs rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5">
+            <option value="all">All categories</option>
+            <option>Food</option><option>Grocery</option><option>Electronics</option><option>Services</option>
+          </select>
+          <select id="f-vendor" onchange="renderTable()" class="text-xs rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5">
+            <option value="all">All vendors</option>
+          </select>
+          <select id="f-risk" onchange="renderTable()" class="text-xs rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5">
+            <option value="all">All risk</option>
+            <option>Low</option><option>Medium</option><option>High</option>
+          </select>
+          <select id="f-sort" onchange="renderTable()" class="text-xs rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5">
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="risk">High risk first</option>
+          </select>
+        </div>
+
+        <!-- Bulk bar -->
+        <div id="bulk-bar" class="hidden px-3 py-2 bg-brand-50 border-b border-brand-100 flex flex-wrap items-center gap-2">
+          <span id="bulk-count" class="text-xs font-medium text-brand-700">0 selected</span>
+          <button onclick="bulkApprove()" class="px-2.5 py-1 text-xs font-medium rounded-md bg-emerald-600 text-white">Approve Selected</button>
+          <button onclick="bulkReject()" class="px-2.5 py-1 text-xs font-medium rounded-md bg-rose-600 text-white">Reject Selected</button>
+          <button onclick="toast('Tag assigned (mock)','info')" class="px-2.5 py-1 text-xs font-medium rounded-md bg-white border border-slate-200">Assign Tag</button>
+          <button onclick="clearSelection()" class="ml-auto text-xs text-slate-500 hover:text-slate-800">Clear</button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm min-w-[800px]">
+            <thead class="bg-slate-50 text-xs uppercase text-slate-500 tracking-wider">
+              <tr>
+                <th class="px-3 py-2.5 w-10"><input type="checkbox" id="check-all" onchange="toggleAll(this.checked)" class="rounded text-brand-600"/></th>
+                <th class="px-3 py-2.5 text-left">Item</th>
+                <th class="px-3 py-2.5 text-left">Vendor</th>
+                <th class="px-3 py-2.5 text-left">Category</th>
+                <th class="px-3 py-2.5 text-left">Price</th>
+                <th class="px-3 py-2.5 text-left">Risk / AI</th>
+                <th class="px-3 py-2.5 text-left">Submitted</th>
+                <th class="px-3 py-2.5 text-left">Status</th>
+                <th class="px-3 py-2.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="items-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+        <div id="items-empty" class="hidden p-12 text-center text-sm text-slate-400">No items match filters.</div>
+      </div>
+    </main>
+  </div>
+
+  <!-- SLIDE-OVER INSPECTOR -->
+  <aside id="drawer" class="drawer fixed top-0 right-0 z-[60] h-full w-full sm:w-[28rem] bg-white shadow-2xl flex flex-col">
+    <div class="shrink-0 px-4 py-3 border-b flex items-center justify-between">
+      <h3 class="font-semibold text-sm">Inspect & Moderate</h3>
+      <button onclick="closeDrawer()" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
+    </div>
+    <div id="drawer-body" class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-4"></div>
+  </aside>
+
+  <!-- LIGHTBOX -->
+  <div id="lightbox" class="fixed inset-0 z-[90] hidden items-center justify-center bg-black/80 p-4" onclick="if(event.target===this)closeLightbox()">
+    <img id="lightbox-img" src="" alt="" class="max-h-[85vh] max-w-full rounded-lg shadow-2xl"/>
+  </div>
+
+  <script>
+  /* ========== MOCK CATALOG ========== */
+  const items = [
+    { id: 'SKU-1001', title: 'Butter Chicken Bowl', vendor: 'Spice Route', city: 'Bangalore South', category: 'Food', price: 249, discount: 199, status: 'Pending', risk: 'Low', riskLabel: 'Low Risk — 96% Safe', submitted: '2026-12-08 09:12', desc: 'Creamy tomato gravy with tender chicken, served with rice.', tags: 'north-indian,non-veg', color: '#f97316', checks: { res: true, words: true, price: true, dup: true } },
+    { id: 'SKU-1002', title: 'Organic Brown Eggs (12)', vendor: 'FreshMart Grocery', city: 'Bangalore East', category: 'Grocery', price: 120, discount: null, status: 'Pending', risk: 'Low', riskLabel: 'Low Risk — 94% Safe', submitted: '2026-12-08 08:45', desc: 'Farm fresh organic brown eggs, pack of 12.', tags: 'organic,dairy-alt', color: '#eab308', checks: { res: true, words: true, price: true, dup: true } },
+    { id: 'SKU-1003', title: 'Wireless Earbuds X2', vendor: 'TechKart', city: 'Bangalore Central', category: 'Electronics', price: 1999, discount: 1499, status: 'Flagged', risk: 'High', riskLabel: 'Flagged: Possible counterfeit keyword', submitted: '2026-12-07 21:10', desc: 'Bluetooth 5.3 earbuds, 24h battery, "replica pro" design.', tags: 'audio,wireless', color: '#3b82f6', checks: { res: true, words: false, price: true, dup: false } },
+    { id: 'SKU-1004', title: 'Masala Dosa Combo', vendor: 'Dosa Corner', city: 'Bangalore North', category: 'Food', price: 99, discount: null, status: 'Approved', risk: 'Low', riskLabel: 'Low Risk — 98% Safe', submitted: '2026-12-07 14:00', desc: 'Crispy dosa with potato masala, chutney & sambar.', tags: 'south-indian,veg', color: '#22c55e', checks: { res: true, words: true, price: true, dup: true } },
+    { id: 'SKU-1005', title: 'Home AC Service', vendor: 'QuickFix Services', city: 'Bangalore West', category: 'Services', price: 499, discount: 399, status: 'Pending', risk: 'Medium', riskLabel: 'Medium — Verify service area', submitted: '2026-12-08 07:30', desc: 'Split AC wet wash + gas check. Same day slots.', tags: 'home,repair', color: '#8b5cf6', checks: { res: true, words: true, price: true, dup: true } },
+    { id: 'SKU-1006', title: 'Blended Whiskey Gift Pack', vendor: 'NightOwl Store', city: 'Bangalore South', category: 'Grocery', price: 1800, discount: null, status: 'Rejected', risk: 'High', riskLabel: 'Flagged: Restricted category', submitted: '2026-12-06 19:20', desc: 'Premium blended whiskey 750ml gift box.', tags: 'alcohol', color: '#78716c', checks: { res: true, words: false, price: true, dup: true } },
+    { id: 'SKU-1007', title: 'Paneer Tikka Pizza', vendor: 'Cloud Kitchen X', city: 'Koramangala', category: 'Food', price: 299, discount: 249, status: 'Flagged', risk: 'Medium', riskLabel: 'Flagged: Blurry primary image', submitted: '2026-12-08 06:55', desc: 'Wood-fired style paneer tikka pizza, 10 inch.', tags: 'pizza,veg', color: '#ef4444', checks: { res: false, words: true, price: true, dup: true } },
+    { id: 'SKU-1008', title: 'USB-C Fast Charger 65W', vendor: 'TechKart', city: 'Bangalore Central', category: 'Electronics', price: 899, discount: 699, status: 'Approved', risk: 'Low', riskLabel: 'Low Risk — 97% Safe', submitted: '2026-12-05 11:00', desc: 'GaN charger, dual port, PD compatible.', tags: 'charger,accessories', color: '#0ea5e9', checks: { res: true, words: true, price: true, dup: true } },
+    { id: 'SKU-1009', title: 'Fresh Spinach Bunch', vendor: 'FreshMart Grocery', city: 'Bangalore East', category: 'Grocery', price: 30, discount: null, status: 'Pending', risk: 'Low', riskLabel: 'Low Risk — 99% Safe', submitted: '2026-12-08 05:40', desc: 'Locally sourced spinach, ~250g bunch.', tags: 'vegetables,fresh', color: '#16a34a', checks: { res: true, words: true, price: true, dup: true } },
+    { id: 'SKU-1010', title: 'Hyderabadi Chicken Biryani', vendor: 'Tandoori Nights', city: 'Bangalore South', category: 'Food', price: 320, discount: 280, status: 'Pending', risk: 'Low', riskLabel: 'Low Risk — 95% Safe', submitted: '2026-12-08 10:02', desc: 'Dum-style biryani with raita. Serves 1–2.', tags: 'biryani,non-veg', color: '#d97706', checks: { res: true, words: true, price: true, dup: true } },
+  ];
+
+  let currentTab = 'all';
+  let selected = new Set();
+  let editDraft = null;
+
+  /* ========== HELPERS ========== */
+  function toast(msg, type = 'ok') {
+    const box = document.getElementById('toast-box');
+    const el = document.createElement('div');
+    el.className = 'toast toast-' + (type === 'err' ? 'err' : type === 'info' ? 'info' : 'ok');
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 200); }, 2800);
+  }
+
+  function statusPill(s) {
+    const m = {
+      Pending: 'bg-amber-50 text-amber-800 ring-amber-600/20',
+      Flagged: 'bg-rose-50 text-rose-700 ring-rose-600/20',
+      Approved: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+      Rejected: 'bg-slate-100 text-slate-600 ring-slate-500/20'
+    };
+    return `<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium ring-1 ring-inset ${m[s] || 'bg-slate-50'}">${s}</span>`;
+  }
+
+  function riskPill(item) {
+    const c = item.risk === 'High' ? 'bg-rose-50 text-rose-700' : item.risk === 'Medium' ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700';
+    return `<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium ${c}" title="${item.riskLabel}">${item.risk}</span>`;
+  }
+
+  function thumb(item) {
+    // CSS gradient placeholder as "thumbnail"
+    return `<div class="thumb cursor-pointer shrink-0" style="background: linear-gradient(135deg, ${item.color}55, ${item.color})" onclick="event.stopPropagation();openLightbox('${item.color}','${item.title.replace(/'/g, "\\'")}')" title="Preview"></div>`;
+  }
+
+  function openSidebar() { document.getElementById('sidebar').classList.remove('-translate-x-full'); document.getElementById('overlay').classList.remove('hidden'); }
+  function closeSidebar() { document.getElementById('sidebar').classList.add('-translate-x-full'); document.getElementById('overlay').classList.add('hidden'); }
+
+  function openDrawer() {
+    document.getElementById('drawer').classList.add('open');
+    document.getElementById('drawer-overlay').classList.remove('hidden');
+  }
+  function closeDrawer() {
+    document.getElementById('drawer').classList.remove('open');
+    document.getElementById('drawer-overlay').classList.add('hidden');
+    editDraft = null;
+  }
+
+  function openLightbox(color, title) {
+    const img = document.getElementById('lightbox-img');
+    // Generate a simple data SVG as stand-in high-res preview
+    const svg = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${color}" offset="0%"/><stop stop-color="#1e293b" offset="100%"/></linearGradient></defs><rect width="800" height="600" fill="url(#g)"/><text x="400" y="300" text-anchor="middle" fill="white" font-size="28" font-family="sans-serif">${title}</text></svg>`);
+    img.src = 'data:image/svg+xml,' + svg;
+    img.alt = title;
+    document.getElementById('lightbox').classList.remove('hidden');
+    document.getElementById('lightbox').classList.add('flex');
+  }
+  function closeLightbox() {
+    document.getElementById('lightbox').classList.add('hidden');
+    document.getElementById('lightbox').classList.remove('flex');
+  }
+
+  /* ========== KPI ========== */
+  function renderKpis() {
+    const pending = items.filter(i => i.status === 'Pending').length;
+    const approvedToday = items.filter(i => i.status === 'Approved').length;
+    const flagged = items.filter(i => i.status === 'Flagged').length;
+    const rejected = items.filter(i => i.status === 'Rejected').length;
+    document.getElementById('notif-badge').textContent = pending;
+    const cards = [
+      { l: 'Pending Review', v: pending, c: 'text-amber-700', b: 'bg-amber-50' },
+      { l: 'Approved (live)', v: approvedToday, c: 'text-emerald-700', b: 'bg-emerald-50' },
+      { l: 'Flagged / High Risk', v: flagged, c: 'text-rose-700', b: 'bg-rose-50' },
+      { l: 'Rejected Items', v: rejected, c: 'text-slate-600', b: 'bg-slate-100' },
+    ];
+    document.getElementById('kpi-strip').innerHTML = cards.map(c => `
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex justify-between items-start">
+          <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">${c.l}</p>
+          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${c.b} ${c.c}">●</span>
+        </div>
+        <p class="text-2xl font-bold tabular mt-1 ${c.c}">${c.v}</p>
+      </div>`).join('');
+  }
+
+  /* ========== TABS / FILTER ========== */
+  function setTab(t) {
+    currentTab = t;
+    document.querySelectorAll('.tab-btn').forEach(b => {
+      const on = b.getAttribute('data-tab') === t;
+      b.className = 'tab-btn px-3 py-1.5 text-xs font-medium rounded-lg ' + (on ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-700');
+    });
+    renderTable();
+  }
+
+  function filtered() {
+    let list = [...items];
+    if (currentTab !== 'all') list = list.filter(i => i.status === currentTab);
+    const q = (document.getElementById('global-q').value || '').toLowerCase().trim();
+    const cat = document.getElementById('f-cat').value;
+    const ven = document.getElementById('f-vendor').value;
+    const risk = document.getElementById('f-risk').value;
+    const sort = document.getElementById('f-sort').value;
+    if (cat !== 'all') list = list.filter(i => i.category === cat);
+    if (ven !== 'all') list = list.filter(i => i.vendor === ven);
+    if (risk !== 'all') list = list.filter(i => i.risk === risk);
+    if (q) list = list.filter(i => (i.title + i.id + i.vendor + i.city).toLowerCase().includes(q));
+    if (sort === 'oldest') list.sort((a, b) => a.submitted.localeCompare(b.submitted));
+    else if (sort === 'risk') list.sort((a, b) => ({ High: 0, Medium: 1, Low: 2 }[a.risk] - ({ High: 0, Medium: 1, Low: 2 }[b.risk]));
+    else list.sort((a, b) => b.submitted.localeCompare(a.submitted));
+    return list;
+  }
+
+  function renderTable() {
+    const list = filtered();
+    const tbody = document.getElementById('items-tbody');
+    const empty = document.getElementById('items-empty');
+    if (!list.length) { tbody.innerHTML = ''; empty.classList.remove('hidden'); updateBulk(); return; }
+    empty.classList.add('hidden');
+    tbody.innerHTML = list.map(i => `
+      <tr class="hover:bg-slate-50/80 cursor-pointer" onclick="inspect('${i.id}')">
+        <td class="px-3 py-2.5" onclick="event.stopPropagation()">
+          <input type="checkbox" class="row-check rounded text-brand-600" data-id="${i.id}" ${selected.has(i.id) ? 'checked' : ''} onchange="toggleSelect('${i.id}', this.checked)"/>
+        </td>
+        <td class="px-3 py-2.5">
+          <div class="flex items-center gap-2.5">
+            ${thumb(i)}
+            <div class="min-w-0">
+              <div class="font-medium truncate max-w-[180px]">${i.title}</div>
+              <div class="text-[11px] text-slate-400 tabular">${i.id}</div>
+            </div>
+          </div>
+        </td>
+        <td class="px-3 py-2.5">
+          <div class="truncate max-w-[120px]">${i.vendor}</div>
+          <div class="text-[11px] text-slate-400">${i.city}</div>
+        </td>
+        <td class="px-3 py-2.5">${i.category}</td>
+        <td class="px-3 py-2.5 tabular">
+          ${i.discount ? `<span class="text-slate-400 line-through text-xs">₹${i.price}</span> <span class="font-medium">₹${i.discount}</span>` : `<span class="font-medium">₹${i.price}</span>`}
+        </td>
+        <td class="px-3 py-2.5">${riskPill(i)}</td>
+        <td class="px-3 py-2.5 text-xs text-slate-500 tabular whitespace-nowrap">${i.submitted}</td>
+        <td class="px-3 py-2.5">${statusPill(i.status)}</td>
+        <td class="px-3 py-2.5 text-right space-x-1" onclick="event.stopPropagation()">
+          ${i.status === 'Pending' || i.status === 'Flagged' ? `
+            <button onclick="approve('${i.id}')" class="px-2 py-1 text-xs rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-100" title="Approve">✓</button>
+            <button onclick="rejectPrompt('${i.id}')" class="px-2 py-1 text-xs rounded-md bg-rose-50 text-rose-700 hover:bg-rose-100" title="Reject">✕</button>
+          ` : ''}
+          <button onclick="inspect('${i.id}')" class="px-2 py-1 text-xs rounded-md bg-slate-100 hover:bg-slate-200" title="Inspect">👁</button>
+        </td>
+      </tr>`).join('');
+    updateBulk();
+  }
+
+  function toggleSelect(id, on) {
+    if (on) selected.add(id); else selected.delete(id);
+    updateBulk();
+  }
+  function toggleAll(on) {
+    filtered().forEach(i => { if (on) selected.add(i.id); else selected.delete(i.id); });
+    renderTable();
+  }
+  function clearSelection() { selected.clear(); renderTable(); }
+  function updateBulk() {
+    const bar = document.getElementById('bulk-bar');
+    const n = selected.size;
+    if (n) { bar.classList.remove('hidden'); document.getElementById('bulk-count').textContent = n + ' selected'; }
+    else bar.classList.add('hidden');
+  }
+
+  /* ========== ACTIONS ========== */
+  function approve(id) {
+    const item = items.find(x => x.id === id);
+    if (!item) return;
+    item.status = 'Approved';
+    selected.delete(id);
+    toast('Item Approved & Published!');
+    renderKpis();
+    renderTable();
+    if (editDraft && editDraft.id === id) inspect(id);
+  }
+
+  function rejectPrompt(id) {
+    const reason = prompt('Rejection reason:\n1 Poor Image Quality\n2 Misleading Description\n3 Prohibited Item\n4 Duplicate Listing\n5 Pricing Error\n\nEnter number or type custom:', '1');
+    if (reason === null) return;
+    const map = { '1': 'Poor Image Quality', '2': 'Misleading Description', '3': 'Prohibited Item', '4': 'Duplicate Listing', '5': 'Pricing Error' };
+    const note = map[reason] || reason || 'Rejected by moderator';
+    reject(id, note);
+  }
+
+  function reject(id, note) {
+    const item = items.find(x => x.id === id);
+    if (!item) return;
+    item.status = 'Rejected';
+    item.rejectNote = note;
+    selected.delete(id);
+    toast('Item Rejected — Vendor Notified');
+    renderKpis();
+    renderTable();
+    if (editDraft && editDraft.id === id) closeDrawer();
+  }
+
+  function requestChanges(id) {
+    const item = items.find(x => x.id === id);
+    if (!item) return;
+    item.status = 'Pending';
+    toast('Sent back — Request Changes', 'info');
+    renderKpis();
+    renderTable();
+    inspect(id);
+  }
+
+  function bulkApprove() {
+    selected.forEach(id => {
+      const item = items.find(x => x.id === id);
+      if (item && (item.status === 'Pending' || item.status === 'Flagged')) item.status = 'Approved';
+    });
+    toast(selected.size + ' items approved');
+    selected.clear();
+    renderKpis();
+    renderTable();
+  }
+
+  function bulkReject() {
+    const reason = prompt('Bulk rejection reason:', 'Policy violation');
+    if (reason === null) return;
+    selected.forEach(id => {
+      const item = items.find(x => x.id === id);
+      if (item) { item.status = 'Rejected'; item.rejectNote = reason; }
+    });
+    toast(selected.size + ' items rejected');
+    selected.clear();
+    renderKpis();
+    renderTable();
+  }
+
+  /* ========== INSPECTOR ========== */
+  function inspect(id) {
+    const item = items.find(x => x.id === id);
+    if (!item) return;
+    editDraft = { ...item };
+    const c = item.checks || {};
+    const checkRow = (ok, label) => `
+      <div class="flex items-center gap-2 text-sm">
+        <span class="${ok ? 'text-emerald-600' : 'text-rose-600'} font-bold">${ok ? '✓' : '✕'}</span>
+        <span class="${ok ? 'text-slate-700' : 'text-rose-700'}">${label}</span>
+      </div>`;
+
+    document.getElementById('drawer-body').innerHTML = `
+      <div>
+        <div class="flex gap-2 overflow-x-auto pb-2">
+          ${[0,1,2].map(() => `
+            <div class="w-24 h-24 rounded-lg shrink-0 cursor-pointer" style="background:linear-gradient(135deg,${item.color}66,${item.color})"
+              onclick="openLightbox('${item.color}','${item.title.replace(/'/g, "\\'")}')"></div>
+          `).join('')}
+        </div>
+        <p class="text-[11px] text-slate-400 mt-1">Tap image to zoom / lightbox</p>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="text-[11px] font-semibold text-slate-500 uppercase">Title</label>
+          <input id="ed-title" value="${item.title.replace(/"/g, '&quot;')}" class="mt-1 w-full text-sm rounded-lg border px-3 py-2 bg-slate-50"/>
+        </div>
+        <div>
+          <label class="text-[11px] font-semibold text-slate-500 uppercase">Description</label>
+          <textarea id="ed-desc" rows="3" class="mt-1 w-full text-sm rounded-lg border px-3 py-2 bg-slate-50">${item.desc || ''}</textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[11px] font-semibold text-slate-500 uppercase">Category</label>
+            <select id="ed-cat" class="mt-1 w-full text-sm rounded-lg border px-3 py-2 bg-slate-50">
+              ${['Food','Grocery','Electronics','Services'].map(c => `<option ${c===item.category?'selected':''}>${c}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="text-[11px] font-semibold text-slate-500 uppercase">Price (₹)</label>
+            <input id="ed-price" type="number" value="${item.discount || item.price}" class="mt-1 w-full text-sm rounded-lg border px-3 py-2 bg-slate-50"/>
+          </div>
+        </div>
+        <div>
+          <label class="text-[11px] font-semibold text-slate-500 uppercase">Tags</label>
+          <input id="ed-tags" value="${item.tags || ''}" class="mt-1 w-full text-sm rounded-lg border px-3 py-2 bg-slate-50"/>
+        </div>
+        <button onclick="saveEdits('${item.id}')" class="w-full py-2 text-sm rounded-lg bg-slate-900 text-white">Save content edits</button>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 p-3 space-y-2">
+        <p class="text-xs font-semibold text-slate-500 uppercase">Policy checklist</p>
+        ${checkRow(c.res, 'Image resolution OK')}
+        ${checkRow(c.words, 'No prohibited words')}
+        ${checkRow(c.price, 'Price formatting valid')}
+        ${checkRow(c.dup, 'No duplicate listing')}
+        <p class="text-xs text-slate-500 pt-1">${item.riskLabel}</p>
+      </div>
+
+      <div class="space-y-2">
+        <p class="text-xs font-semibold text-slate-500 uppercase">Decision</p>
+        <button onclick="saveEdits('${item.id}');approve('${item.id}');closeDrawer()" class="w-full py-2.5 text-sm font-medium rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">Approve & Publish</button>
+        <button onclick="rejectFromDrawer('${item.id}')" class="w-full py-2.5 text-sm font-medium rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100">Reject…</button>
+        <button onclick="requestChanges('${item.id}')" class="w-full py-2 text-sm font-medium rounded-lg bg-amber-50 text-amber-800 hover:bg-amber-100">Request Changes</button>
+      </div>
+
+      <div class="rounded-xl border border-slate-100 bg-slate-50 p-3">
+        <p class="text-xs font-semibold text-slate-500 uppercase mb-2">Audit / history</p>
+        <div class="text-xs text-slate-600 space-y-1">
+          <div>• Submitted ${item.submitted}</div>
+          <div>• Status: ${item.status}</div>
+          ${item.rejectNote ? `<div>• Reject note: ${item.rejectNote}</div>` : ''}
+          <div>• Moderator actions logged in session (mock)</div>
+        </div>
+      </div>
+    `;
+    openDrawer();
+  }
+
+  function saveEdits(id) {
+    const item = items.find(x => x.id === id);
+    if (!item) return;
+    const title = document.getElementById('ed-title')?.value?.trim();
+    const desc = document.getElementById('ed-desc')?.value?.trim();
+    const cat = document.getElementById('ed-cat')?.value;
+    const price = Number(document.getElementById('ed-price')?.value);
+    const tags = document.getElementById('ed-tags')?.value?.trim();
+    if (title) item.title = title;
+    if (desc !== undefined) item.desc = desc;
+    if (cat) item.category = cat;
+    if (price > 0) {
+      if (item.discount) item.discount = price; else item.price = price;
+    }
+    if (tags !== undefined) item.tags = tags;
+    toast('Content saved', 'info');
+    renderTable();
+  }
+
+  function rejectFromDrawer(id) {
+    const reason = prompt('Rejection reason (required):', 'Poor Image Quality');
+    if (!reason) { toast('Reason required', 'err'); return; }
+    reject(id, reason);
+    closeDrawer();
+  }
+
+  /* ========== INIT ========== */
+  document.addEventListener('DOMContentLoaded', () => {
+    // Vendor filter options
+    const vendors = [...new Set(items.map(i => i.vendor))];
+    const venSel = document.getElementById('f-vendor');
+    vendors.forEach(v => {
+      const o = document.createElement('option');
+      o.value = v; o.textContent = v;
+      venSel.appendChild(o);
+    });
+    renderKpis();
+    renderTable();
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { closeDrawer(); closeLightbox(); }
+    });
+  });
+  </script>
+</body>
+</html>

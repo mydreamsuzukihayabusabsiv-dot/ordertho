@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ordertho - Food Delivery & Agri Stock</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-analytics-compat.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+    :root { --parrot: #3CB371; --parrot-dark: #2E8B57; --parrot-deep: #1B4332; }
+    * { font-family: 'Poppins', sans-serif; -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    body { background: #f0fdf4; max-width: 480px; margin: 0 auto; min-height: 100vh; position: relative; overflow-x: hidden; }
+    .parrot-bg { background: #3CB371; }
+    .parrot-deep { background: #1B4332; }
+    .text-parrot { color: #3CB371; }
+    .hide { display: none !important; }
+    .card-shadow { box-shadow: 0 4px 15px rgba(60, 179, 113, 0.12); }
+    .scroll-hide::-webkit-scrollbar { display: none; }
+    .nav-item.active { color: #3CB371; }
+    .nav-item.active i { transform: scale(1.15); }
+    .bottom-bar { max-width: 480px; margin: 0 auto; }
+    .qty-btn { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; cursor: pointer; user-select: none; }
+    .fade-in { animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .slide-up { animation: slideUp 0.3s ease; }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .add-btn { cursor: pointer; user-select: none; transition: transform 0.1s; }
+    .add-btn:active { transform: scale(0.95); }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="page-login" class="page min-h-screen bg-white flex flex-col">
+  <div class="parrot-deep text-white pt-12 pb-16 px-6 text-center relative overflow-hidden">
+    <div class="relative z-10">
+      <div class="w-16 h-16 bg-white rounded-full mx-auto flex items-center justify-center mb-4">
+        <i class="fas fa-leaf text-parrot text-2xl"></i>
+      </div>
+      <h1 class="text-2xl font-bold">Ordertho</h1>
+      <p class="text-sm opacity-80 mt-1">Food Delivery + Agri Stock</p>
+    </div>
+  </div>
+  <div class="px-6 -mt-8 flex-1">
+    <div class="bg-white rounded-2xl shadow-xl p-6">
+      <h2 class="font-bold text-lg text-gray-800 mb-1">Log in or sign up</h2>
+      <p class="text-xs text-gray-500 mb-5">Enter your phone number to continue</p>
+      <div class="flex gap-2 mb-4">
+        <div class="flex items-center border rounded-xl px-3 bg-gray-50"><span class="text-sm">🇮🇳 +91</span></div>
+        <input type="tel" id="phone-input" maxlength="10" placeholder="Enter Phone Number" class="flex-1 border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-green-500" value="8250021449">
+      </div>
+      <label class="flex items-center gap-2 text-xs text-gray-600 mb-5">
+        <input type="checkbox" checked class="accent-green-600"> Remember my login
+      </label>
+      <button onclick="sendOTP()" class="w-full parrot-bg text-white font-semibold py-3.5 rounded-xl text-sm">Continue</button>
+      <div class="flex items-center gap-3 my-5">
+        <div class="flex-1 h-px bg-gray-200"></div><span class="text-xs text-gray-400">or</span><div class="flex-1 h-px bg-gray-200"></div>
+      </div>
+      <div class="flex gap-3">
+        <button onclick="verifyOTP()" class="flex-1 border rounded-xl py-2.5 flex items-center justify-center gap-2 text-sm">Google</button>
+        <button onclick="verifyOTP()" class="flex-1 border rounded-xl py-2.5 flex items-center justify-center gap-2 text-sm">Email</button>
+      </div>
+    </div>
+    <p class="text-center text-[10px] text-gray-400 mt-6 pb-6">By continuing, you agree to our Terms</p>
+  </div>
+</section>
+
+<!-- OTP -->
+<section id="page-otp" class="page hide min-h-screen bg-white">
+  <div class="px-6 pt-8">
+    <button onclick="showPage('login')" class="text-gray-600 mb-6"><i class="fas fa-arrow-left"></i></button>
+    <h2 class="font-bold text-xl text-gray-800">OTP Verification</h2>
+    <p class="text-sm text-gray-500 mt-1">We have sent a code to</p>
+    <p class="font-semibold text-gray-800" id="otp-phone">+91-8250021449</p>
+    <div class="flex gap-2 justify-center mt-8">
+      <input type="text" maxlength="1" class="otp-digit w-12 h-14 border-2 rounded-xl text-center text-xl font-bold focus:border-green-500 focus:outline-none" value="7">
+      <input type="text" maxlength="1" class="otp-digit w-12 h-14 border-2 rounded-xl text-center text-xl font-bold focus:border-green-500 focus:outline-none" value="4">
+      <input type="text" maxlength="1" class="otp-digit w-12 h-14 border-2 rounded-xl text-center text-xl font-bold focus:border-green-500 focus:outline-none" value="9">
+      <input type="text" maxlength="1" class="otp-digit w-12 h-14 border-2 rounded-xl text-center text-xl font-bold focus:border-green-500 focus:outline-none" value="9">
+      <input type="text" maxlength="1" class="otp-digit w-12 h-14 border-2 rounded-xl text-center text-xl font-bold focus:border-green-500 focus:outline-none" value="1">
+      <input type="text" maxlength="1" class="otp-digit w-12 h-14 border-2 rounded-xl text-center text-xl font-bold focus:border-green-500 focus:outline-none" value="9">
+    </div>
+    <p class="text-center text-sm text-gray-500 mt-6">Didn't get OTP? <span class="text-parrot font-medium">Resend in 16s</span></p>
+    <button onclick="verifyOTP()" class="w-full parrot-bg text-white font-semibold py-3.5 rounded-xl text-sm mt-8">Verify & Continue</button>
+    <button onclick="showPage('login')" class="w-full text-center text-sm text-red-500 mt-4">Go back</button>
+  </div>
+</section>
+
+<!-- MAIN APP -->
+<div id="main-app" class="hide">
+  <header class="sticky top-0 z-40 parrot-bg text-white px-4 py-3 shadow-lg">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-2 cursor-pointer" onclick="showPage('location')">
+        <i class="fas fa-map-marker-alt"></i>
+        <div>
+          <p class="text-xs opacity-80">Deliver to</p>
+          <p class="text-sm font-semibold flex items-center gap-1" id="header-location">HSR Layout, Bengaluru <i class="fas fa-chevron-down text-[10px]"></i></p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button class="bg-white/20 text-xs px-2.5 py-1 rounded-full font-medium">HOST</button>
+        <button onclick="showPage('profile')" class="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center font-bold text-sm">A</button>
+      </div>
+    </div>
+    <div class="mt-3 relative">
+      <input type="text" id="main-search" placeholder='Search "comfort food"' class="w-full py-2.5 pl-10 pr-12 rounded-xl text-sm text-gray-800 focus:outline-none" onfocus="showPage('search')">
+      <i class="fas fa-search absolute left-3.5 top-3 text-gray-400"></i>
+      <span class="absolute right-3 top-2.5 text-xs font-semibold text-green-700 bg-green-100 px-1.5 py-0.5 rounded">VEG</span>
+    </div>
+  </header>
+
+  <main class="pb-28">
+    <!-- HOME -->
+    <section id="page-home" class="page fade-in">
+      <div class="px-4 pt-4">
+        <div class="parrot-deep rounded-2xl p-4 text-white relative overflow-hidden cursor-pointer" onclick="alert('🎉 Offer Applied! Get ₹200 OFF on orders above ₹399')">
+          <p class="text-xs font-medium opacity-80">SPECIAL OFFER</p>
+          <h3 class="text-xl font-bold mt-1">MINIMUM ₹200 OFF</h3>
+          <p class="text-sm opacity-90">On your first orders</p>
+          <button class="mt-3 bg-white text-green-900 text-sm font-semibold px-4 py-1.5 rounded-full">Order now →</button>
+        </div>
+      </div>
+      <div class="px-4 py-4">
+        <div class="flex gap-4 overflow-x-auto scroll-hide">
+          <div class="flex flex-col items-center gap-1 flex-shrink-0 cursor-pointer" onclick="filterCategory('all')">
+            <div class="w-14 h-14 rounded-full bg-green-100 flex items-center justify-center text-2xl">🍽️</div>
+            <span class="text-xs font-medium">All</span>
+          </div>
+          <div class="flex flex-col items-center gap-1 flex-shrink-0 cursor-pointer" onclick="filterCategory('chaat')">
+            <div class="w-14 h-14 rounded-full bg-orange-100 flex items-center justify-center text-2xl">🥗</div>
+            <span class="text-xs font-medium">Chaat</span>
+          </div>
+          <div class="flex flex-col items-center gap-1 flex-shrink-0 cursor-pointer" onclick="filterCategory('north')">
+            <div class="w-14 h-14 rounded-full bg-yellow-100 flex items-center justify-center text-2xl">🍛</div>
+            <span class="text-xs font-medium">North Indian</span>
+          </div>
+          <div class="flex flex-col items-center gap-1 flex-shrink-0 cursor-pointer" onclick="filterCategory('dessert')">
+            <div class="w-14 h-14 rounded-full bg-pink-100 flex items-center justify-center text-2xl">🍰</div>
+            <span class="text-xs font-medium">Desserts</span>
+          </div>
+          <div class="flex flex-col items-center gap-1 flex-shrink-0 cursor-pointer" onclick="filterCategory('south')">
+            <div class="w-14 h-14 rounded-full bg-purple-100 flex items-center justify-center text-2xl">🥞</div>
+            <span class="text-xs font-medium">South Indian</span>
+          </div>
+          <div class="flex flex-col items-center gap-1 flex-shrink-0 cursor-pointer" onclick="filterCategory('snacks')">
+            <div class="w-14 h-14 rounded-full bg-red-100 flex items-center justify-center text-2xl">🍔</div>
+            <span class="text-xs font-medium">Snacks</span>
+          </div>
+        </div>
+      </div>
+      <div class="px-4 mb-4">
+        <p class="text-xs font-semibold text-gray-500 mb-2">EXPLORE MORE</p>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="bg-white rounded-xl p-3 text-center card-shadow cursor-pointer" onclick="alert('🏷️ Available Offers:\n\n• ₹200 OFF on first order\n• Free delivery above ₹199\n• 50% OFF on selected restaurants')">
+            <div class="text-2xl mb-1">🏷️</div><p class="text-xs font-medium">Offers</p>
+          </div>
+          <div class="bg-white rounded-xl p-3 text-center card-shadow cursor-pointer" onclick="alert('🚆 Food on Train\n\nOrder food to your train seat. Available on major routes.')">
+            <div class="text-2xl mb-1">🚆</div><p class="text-xs font-medium">Food on train</p>
+          </div>
+          <div class="bg-white rounded-xl p-3 text-center card-shadow cursor-pointer" onclick="alert('🎁 Gift Cards\n\nBuy Ordertho gift cards for your loved ones. Starting ₹100.')">
+            <div class="text-2xl mb-1">🎁</div><p class="text-xs font-medium">Gift cards</p>
+          </div>
+        </div>
+      </div>
+      <p class="px-4 text-xs text-gray-500 mb-2" id="rest-count">857 RESTAURANTS DELIVERING TO YOU</p>
+      <div id="restaurant-list" class="px-4 space-y-4"></div>
+    </section>
+
+    <!-- RESTAURANT MENU -->
+    <section id="page-restaurant" class="page hide fade-in">
+      <div class="sticky top-0 z-30 bg-white border-b px-4 py-3 flex items-center gap-3">
+        <button onclick="showPage('home')" class="text-gray-600 text-lg"><i class="fas fa-arrow-left"></i></button>
+        <div class="flex-1">
+          <h2 class="font-bold text-gray-800" id="rest-name">Restaurant</h2>
+          <p class="text-xs text-gray-500" id="rest-meta">Pure Veg</p>
+        </div>
+      </div>
+      <div class="px-4 py-3 bg-green-50 border-b">
+        <div class="flex items-center gap-2 text-sm">
+          <span class="bg-green-600 text-white text-xs px-1.5 py-0.5 rounded flex items-center gap-1"><i class="fas fa-star text-[10px]"></i> <span id="rest-rating">4.3</span></span>
+          <span class="text-gray-500" id="rest-time">25-30 min</span>
+          <span class="text-gray-500">•</span>
+          <span class="text-gray-500" id="rest-dist">1.2 km</span>
+        </div>
+      </div>
+      <div class="px-4 py-3">
+        <div class="bg-orange-50 border border-orange-200 rounded-xl p-3 flex items-center gap-3">
+          <i class="fas fa-gift text-orange-500 text-lg"></i>
+          <div class="flex-1">
+            <p class="text-sm font-medium text-gray-800">Special offer for you</p>
+            <p class="text-xs text-gray-500">Get a free Dining voucher worth ₹300</p>
+          </div>
+          <span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full font-medium">ADDED</span>
+        </div>
+      </div>
+      <div class="px-4 pb-4">
+        <h3 class="font-bold text-gray-800 mb-3">Menu</h3>
+        <div id="menu-list" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- CART -->
+    <section id="page-cart" class="page hide fade-in">
+      <div class="sticky top-0 z-30 bg-white border-b px-4 py-3 flex items-center gap-3">
+        <button onclick="goBackFromCart()" class="text-gray-600 text-lg"><i class="fas fa-arrow-left"></i></button>
+        <h2 class="font-bold text-gray-800">Cart</h2>
+      </div>
+      <div class="px-4 py-4">
+        <div class="bg-white rounded-2xl p-4 card-shadow mb-4">
+          <p class="font-semibold text-gray-800 mb-3" id="cart-rest-name">Restaurant</p>
+          <div id="cart-items" class="space-y-3"></div>
+          <button onclick="if(currentRest) showPage('restaurant')" class="text-parrot text-sm font-medium mt-3 flex items-center gap-1"><i class="fas fa-plus text-xs"></i> Add more items</button>
+        </div>
+        <div class="bg-white rounded-2xl p-4 card-shadow mb-4">
+          <div class="flex justify-between text-sm mb-2"><span class="text-gray-600">Item Total</span><span id="cart-subtotal">₹0</span></div>
+          <div class="flex justify-between text-sm mb-2"><span class="text-gray-600">Delivery Fee</span><span class="text-green-600">FREE</span></div>
+          <div class="flex justify-between text-sm mb-2"><span class="text-gray-600">GST & Charges</span><span id="cart-tax">₹0</span></div>
+          <div class="border-t pt-2 mt-2 flex justify-between font-bold"><span>To Pay</span><span id="cart-total" class="text-parrot">₹0</span></div>
+        </div>
+        <div class="bg-blue-50 rounded-xl p-3 mb-4 flex items-center gap-2">
+          <i class="fas fa-info-circle text-blue-500"></i>
+          <p class="text-xs text-blue-700">Delivery in 40-45 mins</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAYMENT -->
+    <section id="page-payment" class="page hide fade-in">
+      <div class="sticky top-0 z-30 bg-white border-b px-4 py-3 flex items-center gap-3">
+        <button onclick="showPage('cart')" class="text-gray-600 text-lg"><i class="fas fa-arrow-left"></i></button>
+        <h2 class="font-bold text-gray-800">Bill total: <span id="pay-total">₹0</span></h2>
+      </div>
+      <div class="px-4 py-4 space-y-4">
+        <!-- CASH ON DELIVERY - Priority -->
+        <div>
+          <p class="text-xs font-semibold text-gray-500 mb-2">PAY ON DELIVERY</p>
+          <div class="bg-white rounded-xl overflow-hidden card-shadow">
+            <div class="p-4 flex items-center gap-3 cursor-pointer hover:bg-green-50 border-2 border-green-400 rounded-xl" onclick="placeOrder('Cash on Delivery')">
+              <div class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center">
+                <i class="fas fa-money-bill-wave text-green-600 text-lg"></i>
+              </div>
+              <div class="flex-1">
+                <span class="text-sm font-semibold text-gray-800">Cash on Delivery</span>
+                <p class="text-xs text-gray-500">Pay when you receive the order</p>
+              </div>
+              <i class="fas fa-chevron-right text-gray-400 text-xs"></i>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <p class="text-xs font-semibold text-gray-500 mb-2">UPI</p>
+          <div class="bg-white rounded-xl overflow-hidden card-shadow">
+            <div class="p-4 flex items-center gap-3 border-b cursor-pointer hover:bg-gray-50" onclick="placeOrder('Google Pay')">
+              <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-xs">G</div>
+              <span class="flex-1 text-sm font-medium">Google Pay UPI</span>
+              <i class="fas fa-chevron-right text-gray-400 text-xs"></i>
+            </div>
+            <div class="p-4 flex items-center gap-3 border-b cursor-pointer hover:bg-gray-50" onclick="placeOrder('PhonePe')">
+              <div class="w-8 h-8 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 font-bold text-xs">Pe</div>
+              <span class="flex-1 text-sm font-medium">PhonePe UPI</span>
+              <i class="fas fa-chevron-right text-gray-400 text-xs"></i>
+            </div>
+            <div class="p-4 flex items-center gap-3 cursor-pointer hover:bg-gray-50" onclick="placeOrder('BHIM UPI')">
+              <div class="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center text-orange-600 font-bold text-xs">B</div>
+              <span class="flex-1 text-sm font-medium">BHIM UPI</span>
+              <i class="fas fa-chevron-right text-gray-400 text-xs"></i>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <p class="text-xs font-semibold text-gray-500 mb-2">CARDS</p>
+          <div class="bg-white rounded-xl p-4 card-shadow flex items-center gap-3 cursor-pointer" onclick="placeOrder('Card')">
+            <i class="fas fa-credit-card text-gray-500"></i>
+            <span class="flex-1 text-sm">Credit / Debit Card</span>
+            <i class="fas fa-chevron-right text-gray-400 text-xs"></i>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUCCESS -->
+    <section id="page-success" class="page hide min-h-screen flex flex-col items-center justify-center px-6 text-center bg-white">
+      <div class="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center mb-6">
+        <i class="fas fa-check text-4xl text-parrot"></i>
+      </div>
+      <h2 class="text-2xl font-bold text-gray-800 mb-2">Order Placed!</h2>
+      <p class="text-gray-500 text-sm mb-1">Your order has been confirmed</p>
+      <p class="text-parrot font-semibold text-lg mb-2" id="success-order-id">#ORD123456</p>
+      <p class="text-sm text-gray-600 mb-1" id="success-payment">Paid via Cash on Delivery</p>
+      <p class="text-sm text-gray-500 mb-8">Estimated delivery in 40-45 mins</p>
+      <button onclick="showPage('home')" class="w-full parrot-bg text-white font-semibold py-3.5 rounded-xl">Back to Home</button>
+      <button onclick="showPage('orders')" class="w-full mt-3 border border-green-500 text-parrot font-semibold py-3.5 rounded-xl">Track Order</button>
+    </section>
+
+    <!-- STOCK -->
+    <section id="page-stock" class="page hide fade-in">
+      <div class="px-4 py-4">
+        <div class="flex justify-between items-center mb-4">
+          <div>
+            <h2 class="font-bold text-xl text-gray-800">Agri Stock Report</h2>
+            <p class="text-xs text-gray-500">Farmers & Business Marketplace</p>
+          </div>
+          <button onclick="openPostModal()" class="parrot-bg text-white text-sm font-medium px-3 py-2 rounded-xl flex items-center gap-1"><i class="fas fa-plus"></i> Post</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2 mb-4">
+          <div class="bg-white rounded-xl p-3 text-center card-shadow"><p class="text-xs text-gray-500">Wheat</p><p class="font-bold text-parrot">₹2,450</p><p class="text-[10px] text-green-600">▲ 1.2%</p></div>
+          <div class="bg-white rounded-xl p-3 text-center card-shadow"><p class="text-xs text-gray-500">Rice</p><p class="font-bold text-parrot">₹3,120</p><p class="text-[10px] text-red-500">▼ 0.8%</p></div>
+          <div class="bg-white rounded-xl p-3 text-center card-shadow"><p class="text-xs text-gray-500">Onion</p><p class="font-bold text-parrot">₹1,850</p><p class="text-[10px] text-green-600">▲ 3.5%</p></div>
+        </div>
+        <div class="flex gap-2 mb-4 overflow-x-auto scroll-hide">
+          <button class="stock-filter px-3 py-1.5 rounded-full text-xs font-medium bg-parrot text-white" onclick="filterStock('all',this)">All</button>
+          <button class="stock-filter px-3 py-1.5 rounded-full text-xs font-medium bg-white border text-gray-600" onclick="filterStock('sell',this)">Selling</button>
+          <button class="stock-filter px-3 py-1.5 rounded-full text-xs font-medium bg-white border text-gray-600" onclick="filterStock('buy',this)">Buying</button>
+          <button class="stock-filter px-3 py-1.5 rounded-full text-xs font-medium bg-white border text-gray-600" onclick="filterStock('wheat',this)">Wheat</button>
+          <button class="stock-filter px-3 py-1.5 rounded-full text-xs font-medium bg-white border text-gray-600" onclick="filterStock('veg',this)">Vegetables</button>
+        </div>
+        <div id="stock-list" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ORDERS -->
+    <section id="page-orders" class="page hide fade-in">
+      <div class="px-4 py-4">
+        <h2 class="font-bold text-xl text-gray-800 mb-4">Your Orders</h2>
+        <div id="orders-list" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- PROFILE -->
+    <section id="page-profile" class="page hide fade-in">
+      <div class="px-4 py-4">
+        <div class="bg-white rounded-2xl p-5 card-shadow text-center mb-4">
+          <div class="w-20 h-20 parrot-bg rounded-full mx-auto flex items-center justify-center text-white text-3xl font-bold">A</div>
+          <h3 class="font-bold text-lg mt-3">Akram</h3>
+          <p class="text-sm text-gray-500">+91 82500 21449</p>
+        </div>
+        <div class="bg-white rounded-2xl overflow-hidden card-shadow mb-4">
+          <div class="p-4 border-b flex items-center gap-3 cursor-pointer" onclick="alert('Ordertho Gold\n\nGet free delivery + exclusive offers for ₹30/month')">
+            <i class="fas fa-crown text-yellow-500"></i>
+            <div class="flex-1"><p class="font-medium text-sm">Ordertho Gold</p><p class="text-xs text-gray-500">Join for free delivery</p></div>
+            <i class="fas fa-chevron-right text-gray-400 text-sm"></i>
+          </div>
+          <div class="p-4 border-b flex items-center gap-3 cursor-pointer" onclick="showPage('location')">
+            <i class="fas fa-map-marker-alt text-parrot"></i>
+            <div class="flex-1"><p class="font-medium text-sm">Saved Addresses</p></div>
+            <i class="fas fa-chevron-right text-gray-400 text-sm"></i>
+          </div>
+          <div class="p-4 border-b flex items-center gap-3 cursor-pointer" onclick="showPage('money')">
+            <i class="fas fa-wallet text-parrot"></i>
+            <div class="flex-1"><p class="font-medium text-sm">Ordertho Money</p><p class="text-xs text-gray-500">Balance: ₹0</p></div>
+            <i class="fas fa-chevron-right text-gray-400 text-sm"></i>
+          </div>
+          <div class="p-4 flex items-center gap-3 text-red-500 cursor-pointer" onclick="logout()">
+            <i class="fas fa-sign-out-alt"></i>
+            <div class="flex-1"><p class="font-medium text-sm">Logout</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LOCATION -->
+    <section id="page-location" class="page hide fade-in">
+      <div class="sticky top-0 z-30 bg-white border-b px-4 py-3 flex items-center gap-3">
+        <button onclick="showPage('home')" class="text-gray-600"><i class="fas fa-arrow-left"></i></button>
+        <h2 class="font-bold text-gray-800">Select a location</h2>
+      </div>
+      <div class="px-4 py-4">
+        <div class="relative mb-4">
+          <input type="text" placeholder="Search for area, street name..." class="w-full border rounded-xl py-3 pl-10 pr-4 text-sm focus:outline-none focus:border-green-500">
+          <i class="fas fa-search absolute left-3.5 top-3.5 text-gray-400"></i>
+        </div>
+        <div class="flex items-center gap-3 p-3 bg-green-50 rounded-xl mb-4 cursor-pointer" onclick="setLocation('HSR Layout, Bengaluru')">
+          <i class="fas fa-crosshairs text-parrot"></i>
+          <div><p class="text-sm font-medium text-parrot">Use current location</p><p class="text-xs text-gray-500">HSR Layout, Bengaluru</p></div>
+        </div>
+        <p class="text-xs font-semibold text-gray-500 mb-2">NEARBY LOCATIONS</p>
+        <div class="space-y-1">
+          <div class="p-3 hover:bg-gray-50 rounded-xl cursor-pointer" onclick="setLocation('BYJUs Tuition Centre')">
+            <p class="text-sm font-medium">BYJUs Tuition Centre</p>
+            <p class="text-xs text-gray-500">14th Main Road, Sector 7, HSR Layout</p>
+          </div>
+          <div class="p-3 hover:bg-gray-50 rounded-xl cursor-pointer" onclick="setLocation('HoneyDewz mansion')">
+            <p class="text-sm font-medium">HoneyDewz mansion</p>
+            <p class="text-xs text-gray-500">Lakshmi Layout, Sector 6, HSR Layout</p>
+          </div>
+          <div class="p-3 hover:bg-gray-50 rounded-xl cursor-pointer" onclick="setLocation('White House')">
+            <p class="text-sm font-medium">White House</p>
+            <p class="text-xs text-gray-500">Next to BDA Complex, Sector 6</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MONEY -->
+    <section id="page-money" class="page hide fade-in">
+      <div class="sticky top-0 z-30 bg-white border-b px-4 py-3 flex items-center gap-3">
+        <button onclick="showPage('profile')" class="text-gray-600"><i class="fas fa-arrow-left"></i></button>
+        <h2 class="font-bold text-gray-800">Ordertho Money</h2>
+      </div>
+      <div class="px-4 py-8 text-center">
+        <div class="w-20 h-20 bg-red-100 rounded-2xl mx-auto flex items-center justify-center mb-4"><i class="fas fa-wallet text-3xl text-red-500"></i></div>
+        <h3 class="font-bold text-lg">Ordertho Money</h3>
+        <p class="text-sm text-gray-500 mt-1 mb-6">Add money for one-tap payments</p>
+        <button class="parrot-bg text-white font-semibold px-8 py-3 rounded-xl" onclick="alert('Add money feature coming soon')">Add money</button>
+        <p class="text-center text-gray-400 text-sm py-10">Your transactions will appear here</p>
+      </div>
+    </section>
+
+    <!-- CHAT -->
+    <section id="page-chat" class="page hide">
+      <div class="flex flex-col h-[calc(100vh-60px)]">
+        <div class="px-4 py-3 bg-white border-b flex items-center gap-3 sticky top-0 z-30">
+          <button onclick="showPage('stock')" class="text-gray-600"><i class="fas fa-arrow-left"></i></button>
+          <div><p class="font-semibold text-sm" id="chat-title">Chat</p><p class="text-xs text-gray-500" id="chat-subtitle">Seller</p></div>
+        </div>
+        <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-green-50"></div>
+        <div class="p-3 bg-white border-t flex gap-2">
+          <input type="text" id="chat-input" placeholder="Type a message..." class="flex-1 border rounded-full px-4 py-2.5 text-sm focus:outline-none focus:border-green-500" onkeypress="if(event.key==='Enter')sendChatMessage()">
+          <button onclick="sendChatMessage()" class="w-11 h-11 parrot-bg text-white rounded-full flex items-center justify-center"><i class="fas fa-paper-plane text-sm"></i></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEARCH -->
+    <section id="page-search" class="page hide fade-in">
+      <div class="px-4 py-4">
+        <div class="relative mb-4">
+          <input type="text" id="search-input" placeholder="Restaurant name or a dish..." class="w-full border rounded-xl py-3 pl-10 pr-4 text-sm focus:outline-none focus:border-green-500" oninput="performSearch(this.value)">
+          <i class="fas fa-search absolute left-3.5 top-3.5 text-gray-400"></i>
+          <button onclick="showPage('home')" class="absolute right-3 top-3 text-gray-400"><i class="fas fa-times"></i></button>
+        </div>
+        <div id="search-results"></div>
+        <p class="text-xs font-semibold text-gray-500 mb-3 mt-4">CUISINES AND DISHES</p>
+        <div class="grid grid-cols-4 gap-3">
+          <div class="text-center cursor-pointer" onclick="filterCategory('chaat');showPage('home')"><div class="text-3xl mb-1">🥗</div><p class="text-xs">Chaat</p></div>
+          <div class="text-center cursor-pointer" onclick="filterCategory('north');showPage('home')"><div class="text-3xl mb-1">🍛</div><p class="text-xs">North Indian</p></div>
+          <div class="text-center cursor-pointer" onclick="filterCategory('dessert');showPage('home')"><div class="text-3xl mb-1">🍰</div><p class="text-xs">Desserts</p></div>
+          <div class="text-center cursor-pointer" onclick="filterCategory('south');showPage('home')"><div class="text-3xl mb-1">🥞</div><p class="text-xs">South Indian</p></div>
+          <div class="text-center cursor-pointer" onclick="filterCategory('snacks');showPage('home')"><div class="text-3xl mb-1">🍔</div><p class="text-xs">Vada Pav</p></div>
+          <div class="text-center cursor-pointer" onclick="alert('Samosa available at multiple restaurants')"><div class="text-3xl mb-1">🥟</div><p class="text-xs">Samosa</p></div>
+          <div class="text-center cursor-pointer" onclick="alert('Chinese food coming soon')"><div class="text-3xl mb-1">🍜</div><p class="text-xs">Chinese</p></div>
+          <div class="text-center cursor-pointer" onclick="alert('Sweets available')"><div class="text-3xl mb-1">🍬</div><p class="text-xs">Sweets</p></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- CART BAR -->
+  <div id="cart-bar" class="hide fixed bottom-16 left-0 right-0 z-40 px-4 bottom-bar">
+    <div class="bg-parrot text-white rounded-xl p-3 flex items-center justify-between shadow-lg cursor-pointer" onclick="showPage('cart')">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center text-sm font-bold" id="cart-count">0</div>
+        <div>
+          <p class="text-sm font-semibold" id="cart-bar-text">View Cart</p>
+          <p class="text-xs opacity-80" id="cart-bar-total">₹0</p>
+        </div>
+      </div>
+      <span class="text-sm font-medium">View Cart →</span>
+    </div>
+  </div>
+
+  <!-- PLACE ORDER BAR -->
+  <div id="place-order-bar" class="hide fixed bottom-16 left-0 right-0 z-40 px-4 bottom-bar">
+    <button onclick="showPage('payment')" class="w-full parrot-bg text-white font-semibold py-3.5 rounded-xl shadow-lg text-base">
+      Proceed to Pay <span id="place-order-total"></span>
+    </button>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-white border-t shadow-lg z-50 bottom-bar">
+    <div class="flex justify-around items-center py-2">
+      <button onclick="showPage('home')" class="nav-item active flex flex-col items-center gap-0.5 text-xs text-gray-500 w-16" data-page="home"><i class="fas fa-home text-lg"></i><span>Home</span></button>
+      <button onclick="showPage('stock')" class="nav-item flex flex-col items-center gap-0.5 text-xs text-gray-500 w-16" data-page="stock"><i class="fas fa-seedling text-lg"></i><span>Stock</span></button>
+      <button onclick="showPage('orders')" class="nav-item flex flex-col items-center gap-0.5 text-xs text-gray-500 w-16" data-page="orders"><i class="fas fa-receipt text-lg"></i><span>Orders</span></button>
+      <button onclick="showPage('profile')" class="nav-item flex flex-col items-center gap-0.5 text-xs text-gray-500 w-16" data-page="profile"><i class="fas fa-user text-lg"></i><span>Profile</span></button>
+    </div>
+  </nav>
+</div>
+
+<!-- POST MODAL -->
+<div id="post-modal" class="fixed inset-0 bg-black/50 z-[60] hide flex items-end justify-center">
+  <div class="bg-white w-full max-w-md rounded-t-3xl p-5 slide-up">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="font-bold text-lg">Post Stock</h3>
+      <button onclick="closePostModal()" class="text-gray-500 text-xl"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="space-y-3">
+      <div class="flex gap-2">
+        <button id="type-sell" onclick="setPostType('sell')" class="flex-1 py-2.5 rounded-xl text-sm font-medium bg-parrot text-white">Selling</button>
+        <button id="type-buy" onclick="setPostType('buy')" class="flex-1 py-2.5 rounded-xl text-sm font-medium bg-gray-100 text-gray-600">Buying</button>
+      </div>
+      <input type="text" id="post-crop" placeholder="Crop / Product (e.g. Wheat)" class="w-full border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-green-500">
+      <div class="grid grid-cols-2 gap-3">
+        <input type="text" id="post-qty" placeholder="Quantity" class="border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-green-500">
+        <input type="text" id="post-price" placeholder="Price ₹" class="border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-green-500">
+      </div>
+      <input type="text" id="post-location" placeholder="Location" class="w-full border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-green-500">
+      <textarea id="post-desc" rows="2" placeholder="Description (optional)" class="w-full border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-green-500"></textarea>
+      <button onclick="submitPost()" class="w-full parrot-bg text-white font-semibold py-3 rounded-xl">Post Now</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Firebase
+const firebaseConfig = {
+  apiKey: "AIzaSyAziygmx13jI64yhDNwCoZ-NH1syFkaU2o",
+  authDomain: "ordertho-b60f5.firebaseapp.com",
+  projectId: "ordertho-b60f5",
+  storageBucket: "ordertho-b60f5.firebasestorage.app",
+  messagingSenderId: "452885175704",
+  appId: "1:452885175704:web:efa4f1d2ca9a6e2df05fed",
+  measurementId: "G-ZTRH8NCL8K"
+};
+try { firebase.initializeApp(firebaseConfig); firebase.analytics(); } catch(e){}
+
+// ==================== DATA ====================
+const restaurants = [
+  { id:1, name:"Yaara Da Dhaba", cuisine:"North Indian • Pure Veg", category:"north", rating:4.3, time:"25-30 min", dist:"1.2 km", offer:"60% OFF up to ₹120", emoji:"🍛",
+    menu:[
+      {id:101,name:"Makki-sarso Di Thali",price:262.80,desc:"2 Makki Roti, Sarso Da Saag, Jaggery, Chutney"},
+      {id:102,name:"Kadhai Paneer",price:298.80,desc:"Cottage cheese in spicy kadhai gravy"},
+      {id:103,name:"Mushroom Masala",price:274.80,desc:"Fresh mushrooms in rich masala"},
+      {id:104,name:"Paneer Tikka Masala",price:322.80,desc:"Grilled paneer in creamy tomato gravy"},
+      {id:105,name:"Ghee Phulkh",price:30,desc:"Soft phulka with pure ghee"},
+      {id:106,name:"Sweet Lassi",price:55,desc:"Thick sweet lassi"},
+      {id:107,name:"Butter Naan",price:45,desc:"Soft butter naan"},
+      {id:108,name:"Dal Makhani",price:220,desc:"Creamy black lentils"}
+    ]},
+  { id:2, name:"Khichadiwala", cuisine:"Indian • Pure Veg", category:"north", rating:4.6, time:"15-20 min", dist:"0.8 km", offer:"Flat ₹40 OFF", emoji:"🍲",
+    menu:[
+      {id:201,name:"Dal Khichdi",price:195,desc:"Comforting moong dal khichdi with ghee"},
+      {id:202,name:"Special Thali",price:249,desc:"Khichdi + sabzi + roti + salad"},
+      {id:203,name:"Masala Khichdi",price:210,desc:"Spicy version with vegetables"},
+      {id:204,name:"Curd Rice",price:120,desc:"Cooling curd rice"},
+      {id:205,name:"Ghee Rice",price:150,desc:"Fragrant ghee rice"}
+    ]},
+  { id:3, name:"99 Varieties Dosa", cuisine:"South Indian", category:"south", rating:4.2, time:"20-25 min", dist:"1.5 km", offer:"Extra 20% OFF", emoji:"🥞",
+    menu:[
+      {id:301,name:"Paneer Masala Dosa",price:140,desc:"Crispy dosa with paneer filling"},
+      {id:302,name:"Ghee Roast Dosa",price:120,desc:"Classic ghee roast"},
+      {id:303,name:"Onion Dosa",price:99,desc:"Dosa with caramelized onions"},
+      {id:304,name:"Masala Dosa",price:110,desc:"Traditional potato masala dosa"},
+      {id:305,name:"Cheese Dosa",price:160,desc:"Loaded cheese dosa"},
+      {id:306,name:"Filter Coffee",price:40,desc:"Authentic South Indian filter coffee"}
+    ]},
+  { id:4, name:"Madno House of Sundaes", cuisine:"Desserts", category:"dessert", rating:4.4, time:"15-20 min", dist:"1.1 km", offer:"50% OFF", emoji:"🍨",
+    menu:[
+      {id:401,name:"Death by Chocolate Waffle",price:199,desc:"Chocolate overload waffle"},
+      {id:402,name:"Belgian Chocolate Sundae",price:179,desc:"Rich Belgian chocolate"},
+      {id:403,name:"Strawberry Sundae",price:159,desc:"Fresh strawberry sundae"},
+      {id:404,name:"Brownie with Ice Cream",price:189,desc:"Warm brownie + vanilla ice cream"},
+      {id:405,name:"Chocolate Shake",price:129,desc:"Thick chocolate milkshake"}
+    ]},
+  { id:5, name:"Kolhapur Vadapav Co", cuisine:"Maharashtrian • Snacks", category:"snacks", rating:4.1, time:"20-25 min", dist:"2.0 km", offer:"5% OFF", emoji:"🍔",
+    menu:[
+      {id:501,name:"Classic Vada Pav",price:49,desc:"2 pcs authentic Kolhapuri vada pav"},
+      {id:502,name:"Misal Pav",price:120,desc:"Spicy misal with pav"},
+      {id:503,name:"Cheese Vada Pav",price:70,desc:"Vada pav with cheese"},
+      {id:504,name:"Sabudana Vada",price:80,desc:"Crispy sabudana vada (2 pcs)"},
+      {id:505,name:"Cutting Chai",price:20,desc:"Hot cutting chai"}
+    ]},
+  { id:6, name:"Chaat Junction", cuisine:"Chaat • Street Food", category:"chaat", rating:4.5, time:"15-20 min", dist:"0.9 km", offer:"Buy 1 Get 1", emoji:"🥗",
+    menu:[
+      {id:601,name:"Pani Puri",price:60,desc:"6 pcs crispy pani puri"},
+      {id:602,name:"Aloo Tikki Chaat",price:90,desc:"Spicy aloo tikki with chutneys"},
+      {id:603,name:"Bhalla Papdi",price:110,desc:"Soft bhalla with papdi"},
+      {id:604,name:"Dahi Puri",price:80,desc:"Sweet & tangy dahi puri"},
+      {id:605,name:"Samosa Chaat",price:85,desc:"Crushed samosa chaat"}
+    ]}
+];
+
+let stocks = [
+  {id:1,type:"sell",crop:"Wheat",qty:"50 Quintal",price:"₹2,450 / qtl",location:"Ludhiana, Punjab",seller:"Gurpreet Singh",time:"2 hours ago",desc:"High quality wheat, moisture 12%."},
+  {id:2,type:"buy",crop:"Basmati Rice",qty:"20 Quintal",price:"₹3,100 / qtl",location:"Karnal, Haryana",seller:"Ramesh Traders",time:"5 hours ago",desc:"Looking for Grade A basmati."},
+  {id:3,type:"sell",crop:"Onion",qty:"100 Quintal",price:"₹1,800 / qtl",location:"Nashik, Maharashtra",seller:"Suresh Patil",time:"1 day ago",desc:"Fresh red onions."},
+  {id:4,type:"sell",crop:"Tomato",qty:"30 Quintal",price:"₹1,200 / qtl",location:"Kolar, Karnataka",seller:"Venkat Reddy",time:"3 hours ago",desc:"Hybrid tomatoes, firm and ripe."},
+  {id:5,type:"buy",crop:"Potato",qty:"50 Quintal",price:"₹1,050 / qtl",location:"Agra, UP",seller:"Sharma Enterprises",time:"6 hours ago",desc:"Need good quality for chips."}
+];
+
+let cart = {};
+let currentRest = null;
+let orders = [];
+let currentPostType = "sell";
+let currentChatStock = null;
+let chatMessages = {};
+let currentFilter = "all";
+
+// ==================== RENDER RESTAURANTS ====================
+function renderRestaurants(list) {
+  const data = list || restaurants;
+  const el = document.getElementById("restaurant-list");
+  document.getElementById("rest-count").textContent = data.length + " RESTAURANTS DELIVERING TO YOU";
+  
+  if (data.length === 0) {
+    el.innerHTML = `<div class="text-center py-10 text-gray-400"><p>No restaurants found</p></div>`;
+    return;
+  }
+  
+  el.innerHTML = data.map(r => `
+    <div class="bg-white rounded-2xl overflow-hidden card-shadow cursor-pointer active:scale-[0.98] transition" onclick="openRestaurant(${r.id})">
+      <div class="h-36 bg-gradient-to-br from-green-100 to-emerald-200 flex items-center justify-center text-6xl relative">
+        ${r.emoji}
+        <button class="absolute top-3 right-3 w-8 h-8 bg-white/80 rounded-full flex items-center justify-center" onclick="event.stopPropagation(); alert('Saved to favourites!')">
+          <i class="far fa-bookmark text-gray-600"></i>
+        </button>
+      </div>
+      <div class="p-4">
+        <div class="flex justify-between items-start">
+          <div>
+            <h3 class="font-semibold text-gray-800">${r.name}</h3>
+            <p class="text-xs text-gray-500 mt-0.5">${r.cuisine}</p>
+          </div>
+          <div class="flex items-center gap-1 bg-green-600 text-white text-xs px-1.5 py-0.5 rounded">
+            <i class="fas fa-star text-[10px]"></i> ${r.rating}
+          </div>
+        </div>
+        <div class="flex items-center gap-3 mt-2 text-xs text-gray-500">
+          <span><i class="far fa-clock"></i> ${r.time}</span>
+          <span><i class="fas fa-map-marker-alt"></i> ${r.dist}</span>
+        </div>
+        <div class="mt-2 text-xs text-parrot font-medium"><i class="fas fa-tag"></i> ${r.offer}</div>
+      </div>
+    </div>
+  `).join("");
+}
+
+function filterCategory(cat) {
+  currentFilter = cat;
+  if (cat === "all") {
+    renderRestaurants(restaurants);
+  } else {
+    const filtered = restaurants.filter(r => r.category === cat);
+    renderRestaurants(filtered);
+  }
+  showPage("home");
+}
+
+function openRestaurant(id) {
+  currentRest = restaurants.find(r => r.id === id);
+  if (!currentRest) return;
+  
+  document.getElementById("rest-name").textContent = currentRest.name;
+  document.getElementById("rest-meta").textContent = currentRest.cuisine;
+  document.getElementById("rest-rating").textContent = currentRest.rating;
+  document.getElementById("rest-time").textContent = currentRest.time;
+  document.getElementById("rest-dist").textContent = currentRest.dist;
+  
+  renderMenu();
+  showPage("restaurant");
+}
+
+// ==================== MENU & CART (FIXED) ====================
+function renderMenu() {
+  const el = document.getElementById("menu-list");
+  if (!currentRest) return;
+  
+  el.innerHTML = currentRest.menu.map(item => {
+    const qty = cart[item.id] ? cart[item.id].qty : 0;
+    return `
+      <div class="flex gap-3 pb-4 border-b border-gray-100">
+        <div class="flex-1">
+          <div class="flex items-center gap-1 mb-1">
+            <span class="w-3 h-3 border border-green-600 rounded-sm flex items-center justify-center">
+              <span class="w-1.5 h-1.5 bg-green-600 rounded-full"></span>
+            </span>
+            <span class="text-xs text-green-700 font-medium">Veg</span>
+          </div>
+          <h4 class="font-semibold text-gray-800">${item.name}</h4>
+          <p class="text-sm font-medium text-gray-700 mt-0.5">₹${item.price.toFixed(2)}</p>
+          <p class="text-xs text-gray-500 mt-1">${item.desc}</p>
+        </div>
+        <div class="flex flex-col items-center gap-2 min-w-[90px]">
+          <div class="w-20 h-20 bg-gradient-to-br from-green-50 to-green-100 rounded-xl flex items-center justify-center text-3xl">🍽️</div>
+          ${qty === 0 ? `
+            <button class="add-btn border-2 border-green-500 text-parrot text-xs font-bold px-5 py-2 rounded-lg bg-white shadow-sm"
+                    onclick="addToCart(${item.id})">
+              ADD
+            </button>
+          ` : `
+            <div class="flex items-center border-2 border-green-500 rounded-lg overflow-hidden bg-white shadow-sm">
+              <button class="qty-btn text-parrot hover:bg-green-50" onclick="updateQty(${item.id}, -1)">−</button>
+              <span class="text-sm font-bold w-8 text-center">${qty}</span>
+              <button class="qty-btn text-parrot hover:bg-green-50" onclick="updateQty(${item.id}, 1)">+</button>
+            </div>
+          `}
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function addToCart(itemId) {
+  if (!currentRest) return;
+  const item = currentRest.menu.find(m => m.id === itemId);
+  if (!item) return;
+  
+  // If cart has items from different restaurant, clear it
+  const existing = Object.values(cart);
+  if (existing.length > 0 && existing[0].restId !== currentRest.id) {
+    if (!confirm("Your cart contains items from another restaurant. Clear cart and add this item?")) return;
+    cart = {};
+  }
+  
+  cart[itemId] = {
+    item: item,
+    qty: 1,
+    restId: currentRest.id,
+    restName: currentRest.name
+  };
+  
+  renderMenu();
+  updateCartBar();
+}
+
+function updateQty(itemId, delta) {
+  if (!cart[itemId]) return;
+  
+  cart[itemId].qty += delta;
+  
+  if (cart[itemId].qty <= 0) {
+    delete cart[itemId];
+  }
+  
+  // Re-render whichever page is visible
+  if (!document.getElementById("page-restaurant").classList.contains("hide")) {
+    renderMenu();
+  }
+  if (!document.getElementById("page-cart").classList.contains("hide")) {
+    renderCart();
+  }
+  
+  updateCartBar();
+}
+
+function updateCartBar() {
+  const items = Object.values(cart);
+  const count = items.reduce((s, c) => s + c.qty, 0);
+  const total = items.reduce((s, c) => s + (c.item.price * c.qty), 0);
+  
+  const bar = document.getElementById("cart-bar");
+  if (count > 0) {
+    bar.classList.remove("hide");
+    document.getElementById("cart-count").textContent = count;
+    document.getElementById("cart-bar-text").textContent = count + (count > 1 ? " items" : " item");
+    document.getElementById("cart-bar-total").textContent = "₹" + Math.round(total);
+  } else {
+    bar.classList.add("hide");
+  }
+}
+
+function renderCart() {
+  const items = Object.values(cart);
+  const el = document.getElementById("cart-items");
+  
+  if (items.length === 0) {
+    el.innerHTML = `<p class="text-center text-gray-400 py-8">Your cart is empty</p>`;
+    document.getElementById("place-order-bar").classList.add("hide");
+    return;
+  }
+  
+  document.getElementById("cart-rest-name").textContent = items[0].restName;
+  
+  el.innerHTML = items.map(c => `
+    <div class="flex items-center justify-between py-1">
+      <div class="flex items-center gap-2 flex-1 pr-2">
+        <span class="w-3 h-3 border border-green-600 rounded-sm flex items-center justify-center flex-shrink-0">
+          <span class="w-1.5 h-1.5 bg-green-600 rounded-full"></span>
+        </span>
+        <div>
+          <p class="text-sm font-medium">${c.item.name}</p>
+          <p class="text-xs text-gray-500">₹${c.item.price.toFixed(2)}</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="flex items-center border border-green-500 rounded-lg overflow-hidden">
+          <button class="qty-btn text-parrot" onclick="updateQty(${c.item.id}, -1)">−</button>
+          <span class="text-sm font-bold w-6 text-center">${c.qty}</span>
+          <button class="qty-btn text-parrot" onclick="updateQty(${c.item.id}, 1)">+</button>
+        </div>
+        <span class="text-sm font-semibold w-14 text-right">₹${Math.round(c.item.price * c.qty)}</span>
+      </div>
+    </div>
+  `).join("");
+  
+  const subtotal = items.reduce((s, c) => s + c.item.price * c.qty, 0);
+  const tax = subtotal * 0.05;
+  const total = subtotal + tax;
+  
+  document.getElementById("cart-subtotal").textContent = "₹" + subtotal.toFixed(2);
+  document.getElementById("cart-tax").textContent = "₹" + tax.toFixed(2);
+  document.getElementById("cart-total").textContent = "₹" + total.toFixed(2);
+  document.getElementById("place-order-total").textContent = "₹" + Math.round(total);
+  document.getElementById("pay-total").textContent = "₹" + total.toFixed(2);
+  
+  document.getElementById("place-order-bar").classList.remove("hide");
+}
+
+function goBackFromCart() {
+  if (currentRest) showPage("restaurant");
+  else showPage("home");
+}
+
+// ==================== PLACE ORDER ====================
+function placeOrder(method) {
+  const items = Object.values(cart);
+  if (items.length === 0) {
+    alert("Cart is empty!");
+    return;
+  }
+  
+  const subtotal = items.reduce((s, c) => s + c.item.price * c.qty, 0);
+  const total = subtotal * 1.05;
+  const orderId = "ORD" + Date.now().toString().slice(-8);
+  
+  orders.unshift({
+    id: orderId,
+    restName: items[0].restName,
+    items: items.map(c => ({ name: c.item.name, qty: c.qty, price: c.item.price })),
+    total: total,
+    status: "On the way",
+    time: new Date().toLocaleString("en-IN", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }),
+    payment: method
+  });
+  
+  // Clear cart
+  cart = {};
+  updateCartBar();
+  
+  document.getElementById("success-order-id").textContent = "#" + orderId;
+  document.getElementById("success-payment").textContent = "Paid via " + method;
+  
+  showPage("success");
+  renderOrders();
+}
+
+function renderOrders() {
+  const el = document.getElementById("orders-list");
+  if (orders.length === 0) {
+    el.innerHTML = `
+      <div class="text-center py-16 text-gray-400">
+        <i class="fas fa-receipt text-5xl mb-3"></i>
+        <p>No orders yet</p>
+        <button onclick="showPage('home')" class="mt-4 text-parrot font-medium text-sm">Browse Restaurants</button>
+      </div>`;
+    return;
+  }
+  
+  el.innerHTML = orders.map(o => `
+    <div class="bg-white rounded-2xl p-4 card-shadow">
+      <div class="flex justify-between items-start">
+        <div>
+          <p class="font-semibold text-gray-800">${o.restName}</p>
+          <p class="text-xs text-gray-500 mt-0.5">${o.items.length} items • ₹${Math.round(o.total)}</p>
+        </div>
+        <span class="text-xs px-2 py-1 rounded-full font-medium bg-yellow-100 text-yellow-700">${o.status}</span>
+      </div>
+      <div class="mt-2 text-xs text-gray-500">${o.items.map(i => i.name + " x" + i.qty).join(", ")}</div>
+      <div class="mt-1 text-xs text-gray-400">Payment: ${o.payment}</div>
+      <div class="mt-3 pt-3 border-t flex justify-between items-center">
+        <p class="text-xs text-gray-500">${o.time}</p>
+        <button class="text-parrot text-sm font-medium" onclick="alert('🚚 Order ${o.id} is on the way!\\n\\nDelivery partner is arriving in 20-25 mins.')">Track</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+// ==================== STOCK ====================
+function renderStocks(filter = "all") {
+  let filtered = stocks;
+  if (filter === "sell") filtered = stocks.filter(s => s.type === "sell");
+  else if (filter === "buy") filtered = stocks.filter(s => s.type === "buy");
+  else if (filter === "wheat") filtered = stocks.filter(s => s.crop.toLowerCase().includes("wheat"));
+  else if (filter === "veg") filtered = stocks.filter(s => ["onion","tomato","potato"].some(v => s.crop.toLowerCase().includes(v)));
+  
+  const el = document.getElementById("stock-list");
+  if (filtered.length === 0) {
+    el.innerHTML = `<div class="text-center py-10 text-gray-400"><i class="fas fa-seedling text-4xl mb-2"></i><p>No stocks found</p></div>`;
+    return;
+  }
+  
+  el.innerHTML = filtered.map(s => `
+    <div class="bg-white rounded-2xl p-4 card-shadow">
+      <div class="flex justify-between items-start">
+        <span class="text-xs font-semibold px-2 py-1 rounded-full ${s.type==='sell'?'bg-green-100 text-green-700':'bg-blue-100 text-blue-700'}">
+          ${s.type==='sell'?'SELLING':'BUYING'}
+        </span>
+        <span class="text-xs text-gray-400">${s.time}</span>
+      </div>
+      <h3 class="font-bold text-gray-800 mt-2 text-lg">${s.crop}</h3>
+      <p class="text-sm text-gray-600 mt-1">${s.qty} • <span class="font-semibold text-parrot">${s.price}</span></p>
+      <div class="flex items-center gap-1 mt-2 text-xs text-gray-500"><i class="fas fa-map-marker-alt"></i> ${s.location}</div>
+      <p class="text-xs text-gray-500 mt-2">${s.desc}</p>
+      <div class="mt-3 pt-3 border-t flex justify-between items-center">
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-full bg-parrot text-white flex items-center justify-center text-xs font-bold">${s.seller.charAt(0)}</div>
+          <span class="text-sm font-medium text-gray-700">${s.seller}</span>
+        </div>
+        <button onclick="openChat(${s.id})" class="parrot-bg text-white text-xs font-medium px-3 py-1.5 rounded-lg">
+          ${s.type==='sell'?'Buy Now':'Sell Now'}
+        </button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function filterStock(type, btn) {
+  document.querySelectorAll(".stock-filter").forEach(b => {
+    b.className = "stock-filter px-3 py-1.5 rounded-full text-xs font-medium bg-white border text-gray-600";
+  });
+  btn.className = "stock-filter px-3 py-1.5 rounded-full text-xs font-medium bg-parrot text-white";
+  renderStocks(type);
+}
+
+function openPostModal() { document.getElementById("post-modal").classList.remove("hide"); }
+function closePostModal() { document.getElementById("post-modal").classList.add("hide"); }
+
+function setPostType(type) {
+  currentPostType = type;
+  document.getElementById("type-sell").className = type === "sell" 
+    ? "flex-1 py-2.5 rounded-xl text-sm font-medium bg-parrot text-white" 
+    : "flex-1 py-2.5 rounded-xl text-sm font-medium bg-gray-100 text-gray-600";
+  document.getElementById("type-buy").className = type === "buy" 
+    ? "flex-1 py-2.5 rounded-xl text-sm font-medium bg-parrot text-white" 
+    : "flex-1 py-2.5 rounded-xl text-sm font-medium bg-gray-100 text-gray-600";
+}
+
+function submitPost() {
+  const crop = document.getElementById("post-crop").value.trim();
+  const qty = document.getElementById("post-qty").value.trim();
+  const price = document.getElementById("post-price").value.trim();
+  const location = document.getElementById("post-location").value.trim();
+  const desc = document.getElementById("post-desc").value.trim();
+  
+  if (!crop || !qty || !price || !location) {
+    alert("Please fill all required fields");
+    return;
+  }
+  
+  stocks.unshift({
+    id: Date.now(),
+    type: currentPostType,
+    crop, qty,
+    price: price.includes("₹") ? price : "₹" + price,
+    location,
+    seller: "You",
+    time: "Just now",
+    desc: desc || "No description"
+  });
+  
+  renderStocks();
+  closePostModal();
+  ["post-crop","post-qty","post-price","post-location","post-desc"].forEach(id => document.getElementById(id).value = "");
+  showPage("stock");
+}
+
+function openChat(stockId) {
+  currentChatStock = stocks.find(s => s.id === stockId);
+  if (!currentChatStock) return;
+  
+  document.getElementById("chat-title").textContent = currentChatStock.crop;
+  document.getElementById("chat-subtitle").textContent = currentChatStock.seller + " • " + currentChatStock.location;
+  
+  if (!chatMessages[stockId]) {
+    chatMessages[stockId] = [{
+      from: "them",
+      text: `Hello! I am ${currentChatStock.seller}. Interested in ${currentChatStock.crop}?`,
+      time: "Just now"
+    }];
+  }
+  
+  renderChat(stockId);
+  showPage("chat");
+}
+
+function renderChat(stockId) {
+  const el = document.getElementById("chat-messages");
+  const msgs = chatMessages[stockId] || [];
+  el.innerHTML = msgs.map(m => `
+    <div class="flex ${m.from === 'me' ? 'justify-end' : 'justify-start'}">
+      <div class="max-w-[80%] ${m.from === 'me' ? 'bg-parrot text-white' : 'bg-white text-gray-800'} px-4 py-2.5 rounded-2xl shadow-sm">
+        <p class="text-sm">${m.text}</p>
+        <p class="text-[10px] mt-1 ${m.from === 'me' ? 'text-green-100' : 'text-gray-400'} text-right">${m.time}</p>
+      </div>
+    </div>
+  `).join("");
+  el.scrollTop = el.scrollHeight;
+}
+
+function sendChatMessage() {
+  const input = document.getElementById("chat-input");
+  const text = input.value.trim();
+  if (!text || !currentChatStock) return;
+  
+  const id = currentChatStock.id;
+  if (!chatMessages[id]) chatMessages[id] = [];
+  
+  chatMessages[id].push({ from: "me", text, time: "Just now" });
+  input.value = "";
+  renderChat(id);
+  
+  setTimeout(() => {
+    const replies = [
+      "Okay, what's your best price?",
+      "I can arrange transport.",
+      "Quantity is ready. When do you need?",
+      "Let's discuss payment terms.",
+      "I'll check and get back to you."
+    ];
+    chatMessages[id].push({
+      from: "them",
+      text: replies[Math.floor(Math.random() * replies.length)],
+      time: "Just now"
+    });
+    renderChat(id);
+  }, 900);
+}
+
+// ==================== NAVIGATION ====================
+function showPage(page) {
+  document.querySelectorAll(".page").forEach(p => p.classList.add("hide"));
+  
+  const target = document.getElementById("page-" + page);
+  if (target) target.classList.remove("hide");
+  
+  if (["login", "otp"].includes(page)) {
+    document.getElementById("main-app").classList.add("hide");
+  } else {
+    document.getElementById("main-app").classList.remove("hide");
+  }
+  
+  // Nav active state
+  document.querySelectorAll(".nav-item").forEach(item => {
+    item.classList.remove("active");
+    if (item.dataset.page === page) item.classList.add("active");
+  });
+  
+  // Page specific
+  if (page === "cart") {
+    renderCart();
+    document.getElementById("cart-bar").classList.add("hide");
+  } else {
+    document.getElementById("place-order-bar").classList.add("hide");
+    updateCartBar();
+  }
+  
+  if (page === "orders") renderOrders();
+  if (page === "stock") renderStocks();
+  if (page === "home" && currentFilter !== "all") {
+    // keep filter
+  }
+  
+  window.scrollTo(0, 0);
+}
+
+function sendOTP() {
+  const phone = document.getElementById("phone-input").value;
+  document.getElementById("otp-phone").textContent = "+91-" + phone;
+  showPage("otp");
+}
+
+function verifyOTP() {
+  showPage("home");
+}
+
+function setLocation(loc) {
+  document.getElementById("header-location").innerHTML = loc + ' <i class="fas fa-chevron-down text-[10px]"></i>';
+  showPage("home");
+}
+
+function logout() {
+  if (confirm("Are you sure you want to logout?")) {
+    cart = {};
+    showPage("login");
+  }
+}
+
+function performSearch(query) {
+  const q = query.toLowerCase().trim();
+  const el = document.getElementById("search-results");
+  if (!q) {
+    el.innerHTML = "";
+    return;
+  }
+  
+  const matched = restaurants.filter(r => 
+    r.name.toLowerCase().includes(q) || 
+    r.cuisine.toLowerCase().includes(q) ||
+    r.menu.some(m => m.name.toLowerCase().includes(q))
+  );
+  
+  if (matched.length === 0) {
+    el.innerHTML = `<p class="text-center text-gray-400 py-4">No results for "${query}"</p>`;
+    return;
+  }
+  
+  el.innerHTML = `<p class="text-xs text-gray-500 mb-2">${matched.length} results</p>` + matched.map(r => `
+    <div class="bg-white rounded-xl p-3 mb-2 card-shadow flex items-center gap-3 cursor-pointer" onclick="openRestaurant(${r.id})">
+      <div class="text-3xl">${r.emoji}</div>
+      <div>
+        <p class="font-semibold text-sm">${r.name}</p>
+        <p class="text-xs text-gray-500">${r.cuisine}</p>
+      </div>
+    </div>
+  `).join("");
+}
+
+// ==================== INIT ====================
+document.addEventListener("DOMContentLoaded", () => {
+  renderRestaurants();
+  renderStocks();
+  renderOrders();
+  
+  // OTP auto-tab
+  document.querySelectorAll(".otp-digit").forEach((input, idx, arr) => {
+    input.addEventListener("input", () => {
+      if (input.value && idx < arr.length - 1) arr[idx + 1].focus();
+    });
+  });
+});
+</script>
+</body>
+</html>

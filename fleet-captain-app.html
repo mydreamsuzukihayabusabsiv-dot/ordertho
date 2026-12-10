@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#68D318" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Fleet Captain • SwiftGo Ops</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            parrot: { 400: '#7CFC00', 500: '#68D318', 600: '#5BB812', 700: '#4A9A0E' },
+            forest: { 800: '#1B4332', 900: '#081C15' },
+            mint: '#F3F8F2',
+            amber: '#F59E0B',
+            crimson: '#DC2626',
+            royal: '#2563EB'
+          },
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          boxShadow: {
+            soft: '0 4px 20px rgba(0,0,0,0.08)',
+            card: '0 2px 12px rgba(27,67,50,0.08)'
+          }
+        }
+      }
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body { font-family: 'Inter', system-ui, sans-serif; overscroll-behavior: none; }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    
+    .toggle-pill {
+      width: 78px; height: 34px; border-radius: 9999px;
+      position: relative; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer; display: flex; align-items: center;
+    }
+    .toggle-pill .knob {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: white; position: absolute; top: 3px;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+    .toggle-pill.on { background: #68D318; }
+    .toggle-pill.on .knob { left: 47px; }
+    .toggle-pill.off { background: #64748b; }
+    .toggle-pill.off .knob { left: 3px; }
+    
+    .page { display: none; }
+    .page.active { display: block; animation: fadeIn 0.22s ease; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .nav-item.active { color: #68D318; }
+    .nav-item.active .nav-icon { transform: scale(1.08); }
+    
+    .modal-backdrop { background: rgba(8,28,21,0.6); backdrop-filter: blur(4px); }
+    
+    .map-bg {
+      background: linear-gradient(145deg, #e8f5e9 0%, #c8e6c9 40%, #a5d6a7 100%);
+    }
+    
+    .step-dot { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+    .step-dot.active { background: #68D318; color: white; }
+    .step-dot.done { background: #1B4332; color: white; }
+    .step-dot.pending { background: #e5e7eb; color: #6b7280; }
+    
+    .pulse-live { animation: pulse 1.6s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.55} }
+    
+    .qr-box {
+      background: repeating-conic-gradient(#1B4332 0% 25%, #fff 0% 50%) 50% / 10px 10px;
+    }
+  </style>
+</head>
+<body class="bg-mint text-forest-800 antialiased">
+  <div id="app" class="max-w-md mx-auto min-h-screen bg-mint relative flex flex-col">
+
+    <!-- ========== TOP HEADER ========== -->
+    <header class="sticky top-0 z-40 bg-white border-b border-gray-100 px-4 py-3 shadow-sm">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-full bg-gradient-to-br from-parrot-400 to-parrot-600 flex items-center justify-center text-white font-bold text-sm shadow">
+            AS
+          </div>
+          <div>
+            <div class="font-bold text-sm leading-tight">Ankit Sharma</div>
+            <div class="text-[11px] text-gray-500">FC-BLR-0482 • North Zone</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div id="dutyToggle" class="toggle-pill off" onclick="toggleDuty()">
+            <div class="knob"></div>
+            <span id="dutyLabel" class="absolute text-[10px] font-bold text-white w-full text-center pointer-events-none">OFF</span>
+          </div>
+        </div>
+      </div>
+      <!-- Search -->
+      <div class="relative">
+        <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
+        <input type="text" id="searchInput" placeholder="Search Rider ID, Phone or Name..." 
+          class="w-full bg-mint border-0 rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-parrot-500/30"
+          oninput="handleSearch(this.value)">
+      </div>
+    </header>
+
+    <!-- ========== MAIN ========== -->
+    <main class="flex-1 overflow-y-auto pb-24 hide-scrollbar">
+
+      <!-- ===== TAB 1: DASHBOARD ===== -->
+      <section id="page-dashboard" class="page active px-4 pt-4 space-y-4">
+        
+        <!-- KPI Cards 2x2 -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-white rounded-2xl p-4 shadow-card">
+            <div class="flex items-center justify-between mb-2">
+              <div class="w-9 h-9 rounded-xl bg-parrot-500/15 flex items-center justify-center">
+                <i data-lucide="user-plus" class="w-4.5 h-4.5 text-parrot-600"></i>
+              </div>
+              <span class="text-[10px] font-semibold text-parrot-600 bg-parrot-500/10 px-2 py-0.5 rounded-full">Today</span>
+            </div>
+            <div class="text-2xl font-extrabold text-forest-800">8 <span class="text-sm font-medium text-gray-400">/ 12</span></div>
+            <div class="text-xs text-gray-500 mt-0.5">Riders Onboarded</div>
+            <div class="mt-2 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+              <div class="h-full bg-parrot-500 rounded-full" style="width:67%"></div>
+            </div>
+          </div>
+          
+          <div class="bg-white rounded-2xl p-4 shadow-card">
+            <div class="flex items-center justify-between mb-2">
+              <div class="w-9 h-9 rounded-xl bg-emerald-500/15 flex items-center justify-center">
+                <i data-lucide="bike" class="w-4.5 h-4.5 text-emerald-600"></i>
+              </div>
+              <span class="w-2 h-2 bg-parrot-500 rounded-full pulse-live"></span>
+            </div>
+            <div class="text-2xl font-extrabold text-forest-800">142</div>
+            <div class="text-xs text-gray-500 mt-0.5">Active in Zone</div>
+            <div class="text-[11px] text-emerald-600 font-medium mt-1">↑ 12 vs yesterday</div>
+          </div>
+          
+          <div class="bg-white rounded-2xl p-4 shadow-card">
+            <div class="flex items-center justify-between mb-2">
+              <div class="w-9 h-9 rounded-xl bg-amber/15 flex items-center justify-center">
+                <i data-lucide="package" class="w-4.5 h-4.5 text-amber"></i>
+              </div>
+              <span class="text-[10px] font-semibold text-amber bg-amber/10 px-2 py-0.5 rounded-full">Action</span>
+            </div>
+            <div class="text-2xl font-extrabold text-forest-800">5</div>
+            <div class="text-xs text-gray-500 mt-0.5">Pending Kit Handovers</div>
+          </div>
+          
+          <div class="bg-white rounded-2xl p-4 shadow-card">
+            <div class="flex items-center justify-between mb-2">
+              <div class="w-9 h-9 rounded-xl bg-crimson/10 flex items-center justify-center">
+                <i data-lucide="alert-circle" class="w-4.5 h-4.5 text-crimson"></i>
+              </div>
+              <span class="text-[10px] font-semibold text-crimson bg-crimson/10 px-2 py-0.5 rounded-full">Urgent</span>
+            </div>
+            <div class="text-2xl font-extrabold text-forest-800">3</div>
+            <div class="text-xs text-gray-500 mt-0.5">Open Rider Issues</div>
+          </div>
+        </div>
+
+        <!-- Live Zone Map -->
+        <div class="bg-white rounded-2xl shadow-card overflow-hidden">
+          <div class="px-4 py-3 flex items-center justify-between border-b border-gray-50">
+            <div class="font-bold text-sm flex items-center gap-2">
+              <i data-lucide="map" class="w-4 h-4 text-parrot-600"></i>
+              Zone Live Map
+            </div>
+            <span class="text-[10px] text-gray-500">Koramangala • HSR • Indiranagar</span>
+          </div>
+          <div class="map-bg h-40 relative">
+            <div class="absolute inset-0 flex items-center justify-center">
+              <div class="text-center opacity-70">
+                <i data-lucide="map-pinned" class="w-8 h-8 text-parrot-600 mx-auto mb-1"></i>
+                <div class="text-xs font-medium text-forest-800">142 Active Riders</div>
+              </div>
+            </div>
+            <!-- Simulated pins -->
+            <div class="absolute top-6 left-10 w-3 h-3 bg-parrot-500 rounded-full border-2 border-white shadow"></div>
+            <div class="absolute top-16 right-14 w-3 h-3 bg-parrot-500 rounded-full border-2 border-white shadow"></div>
+            <div class="absolute bottom-10 left-1/3 w-3 h-3 bg-amber rounded-full border-2 border-white shadow"></div>
+            <div class="absolute top-10 right-1/4 w-3 h-3 bg-crimson rounded-full border-2 border-white shadow"></div>
+            <div class="absolute bottom-8 right-8 w-3 h-3 bg-parrot-500 rounded-full border-2 border-white shadow"></div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="switchTab('onboard')" class="bg-white rounded-2xl p-4 shadow-card flex items-center gap-3 active:scale-[0.98] transition">
+            <div class="w-10 h-10 rounded-xl bg-royal/10 flex items-center justify-center">
+              <i data-lucide="file-check" class="w-5 h-5 text-royal"></i>
+            </div>
+            <div class="text-left">
+              <div class="font-semibold text-sm">New Rider KYC</div>
+              <div class="text-[11px] text-gray-500">Start onboarding</div>
+            </div>
+          </button>
+          <button onclick="switchTab('inventory')" class="bg-white rounded-2xl p-4 shadow-card flex items-center gap-3 active:scale-[0.98] transition">
+            <div class="w-10 h-10 rounded-xl bg-amber/15 flex items-center justify-center">
+              <i data-lucide="shirt" class="w-5 h-5 text-amber"></i>
+            </div>
+            <div class="text-left">
+              <div class="font-semibold text-sm">Issue Bag/T-Shirt</div>
+              <div class="text-[11px] text-gray-500">Kit handover</div>
+            </div>
+          </button>
+          <button onclick="switchTab('issues')" class="bg-white rounded-2xl p-4 shadow-card flex items-center gap-3 active:scale-[0.98] transition">
+            <div class="w-10 h-10 rounded-xl bg-crimson/10 flex items-center justify-center">
+              <i data-lucide="ticket" class="w-5 h-5 text-crimson"></i>
+            </div>
+            <div class="text-left">
+              <div class="font-semibold text-sm">Resolve Ticket</div>
+              <div class="text-[11px] text-gray-500">3 open</div>
+            </div>
+          </button>
+          <button onclick="openShareModal()" class="bg-white rounded-2xl p-4 shadow-card flex items-center gap-3 active:scale-[0.98] transition">
+            <div class="w-10 h-10 rounded-xl bg-parrot-500/15 flex items-center justify-center">
+              <i data-lucide="share-2" class="w-5 h-5 text-parrot-600"></i>
+            </div>
+            <div class="text-left">
+              <div class="font-semibold text-sm">Share Hiring Link</div>
+              <div class="text-[11px] text-gray-500">Recruit riders</div>
+            </div>
+          </button>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="bg-white rounded-2xl p-4 shadow-card">
+          <div class="font-bold text-sm mb-3">Recent Activity</div>
+          <div class="space-y-3">
+            <div class="flex gap-3 items-start">
+              <div class="w-8 h-8 rounded-full bg-parrot-500/15 flex items-center justify-center shrink-0">
+                <i data-lucide="user-check" class="w-4 h-4 text-parrot-600"></i>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="text-sm font-medium">Rahul M. onboarded</div>
+                <div class="text-xs text-gray-500">DE-BLR-92841 • 12 mins ago</div>
+              </div>
+            </div>
+            <div class="flex gap-3 items-start">
+              <div class="w-8 h-8 rounded-full bg-amber/15 flex items-center justify-center shrink-0">
+                <i data-lucide="package-check" class="w-4 h-4 text-amber"></i>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="text-sm font-medium">Bag issued to Priya S.</div>
+                <div class="text-xs text-gray-500">OTP verified • 28 mins ago</div>
+              </div>
+            </div>
+            <div class="flex gap-3 items-start">
+              <div class="w-8 h-8 rounded-full bg-crimson/10 flex items-center justify-center shrink-0">
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-crimson"></i>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="text-sm font-medium">ID Block appeal • Vikram R.</div>
+                <div class="text-xs text-gray-500">Urgent • 1 hr ago</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== TAB 2: ONBOARD RIDER ===== -->
+      <section id="page-onboard" class="page px-4 pt-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <h1 class="text-xl font-bold">Onboard Rider</h1>
+          <span class="text-xs bg-royal/10 text-royal px-2.5 py-1 rounded-full font-semibold">Field KYC</span>
+        </div>
+
+        <!-- Step Indicator -->
+        <div class="flex items-center justify-between px-2">
+          <div class="flex flex-col items-center gap-1">
+            <div id="step1dot" class="step-dot active">1</div>
+            <span class="text-[10px] text-gray-500">Info</span>
+          </div>
+          <div class="flex-1 h-0.5 bg-gray-200 mx-1" id="line1"></div>
+          <div class="flex flex-col items-center gap-1">
+            <div id="step2dot" class="step-dot pending">2</div>
+            <span class="text-[10px] text-gray-500">Docs</span>
+          </div>
+          <div class="flex-1 h-0.5 bg-gray-200 mx-1" id="line2"></div>
+          <div class="flex flex-col items-center gap-1">
+            <div id="step3dot" class="step-dot pending">3</div>
+            <span class="text-[10px] text-gray-500">Selfie</span>
+          </div>
+          <div class="flex-1 h-0.5 bg-gray-200 mx-1" id="line3"></div>
+          <div class="flex flex-col items-center gap-1">
+            <div id="step4dot" class="step-dot pending">4</div>
+            <span class="text-[10px] text-gray-500">ID</span>
+          </div>
+        </div>
+
+        <!-- Step Content -->
+        <div id="onboardSteps">
+          <!-- STEP 1 -->
+          <div id="kycStep1" class="bg-white rounded-2xl p-5 shadow-card space-y-4">
+            <div class="font-bold text-forest-800">Basic Info & Referral</div>
+            <div>
+              <label class="text-xs text-gray-500 mb-1 block">Full Name *</label>
+              <input type="text" id="riderName" placeholder="Rider full name" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-parrot-500 focus:ring-2 focus:ring-parrot-500/20">
+            </div>
+            <div>
+              <label class="text-xs text-gray-500 mb-1 block">Mobile Number *</label>
+              <div class="flex gap-2">
+                <input type="tel" id="riderPhone" placeholder="10-digit number" maxlength="10" class="flex-1 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-parrot-500 focus:ring-2 focus:ring-parrot-500/20">
+                <button onclick="sendOTP()" class="bg-parrot-500 text-white px-4 rounded-xl text-sm font-semibold shrink-0">OTP</button>
+              </div>
+            </div>
+            <div>
+              <label class="text-xs text-gray-500 mb-1 block">Emergency Contact</label>
+              <input type="tel" placeholder="Emergency number" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-parrot-500">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs text-gray-500 mb-1 block">City / Zone</label>
+                <select class="w-full border border-gray-200 rounded-xl px-3 py-3 text-sm bg-white focus:outline-none focus:border-parrot-500">
+                  <option>Koramangala</option>
+                  <option>HSR Layout</option>
+                  <option>Indiranagar</option>
+                  <option>Kothanur</option>
+                  <option>BTM Layout</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-xs text-gray-500 mb-1 block">Vehicle Type</label>
+                <select id="vehicleType" class="w-full border border-gray-200 rounded-xl px-3 py-3 text-sm bg-white focus:outline-none focus:border-parrot-500">
+                  <option>Bike</option>
+                  <option>EV Scooter</option>
+                  <option>Cycle</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="text-xs text-gray-500 mb-1 block">Referred By (optional)</label>
+              <input type="text" placeholder="Existing Rider ID or Name" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-parrot-500">
+            </div>
+            <button onclick="goKycStep(2)" class="w-full bg-parrot-500 text-white font-bold py-3.5 rounded-xl shadow-md active:scale-[0.98] transition">
+              Continue to Documents →
+            </button>
+          </div>
+
+          <!-- STEP 2 -->
+          <div id="kycStep2" class="hidden bg-white rounded-2xl p-5 shadow-card space-y-4">
+            <div class="font-bold text-forest-800">Document Upload & Verification</div>
+            
+            <div class="space-y-3">
+              <div class="border border-gray-200 rounded-xl p-3 flex items-center gap-3">
+                <div class="w-12 h-12 rounded-lg bg-royal/10 flex items-center justify-center">
+                  <i data-lucide="id-card" class="w-6 h-6 text-royal"></i>
+                </div>
+                <div class="flex-1">
+                  <div class="font-semibold text-sm">Aadhaar Card</div>
+                  <div class="text-xs text-gray-500">Front & Back</div>
+                </div>
+                <button onclick="uploadDoc(this,'Aadhaar')" class="text-xs bg-mint text-parrot-700 font-semibold px-3 py-1.5 rounded-lg">Upload</button>
+              </div>
+              
+              <div class="border border-gray-200 rounded-xl p-3 flex items-center gap-3">
+                <div class="w-12 h-12 rounded-lg bg-royal/10 flex items-center justify-center">
+                  <i data-lucide="credit-card" class="w-6 h-6 text-royal"></i>
+                </div>
+                <div class="flex-1">
+                  <div class="font-semibold text-sm">PAN Card</div>
+                  <div class="text-xs text-gray-500">Mandatory</div>
+                </div>
+                <button onclick="uploadDoc(this,'PAN')" class="text-xs bg-mint text-parrot-700 font-semibold px-3 py-1.5 rounded-lg">Upload</button>
+              </div>
+              
+              <div class="border border-gray-200 rounded-xl p-3 flex items-center gap-3" id="dlSection">
+                <div class="w-12 h-12 rounded-lg bg-royal/10 flex items-center justify-center">
+                  <i data-lucide="car" class="w-6 h-6 text-royal"></i>
+                </div>
+                <div class="flex-1">
+                  <div class="font-semibold text-sm">Driving License + RC</div>
+                  <div class="text-xs text-gray-500">Skip for Cycle / Low EV</div>
+                </div>
+                <button onclick="uploadDoc(this,'DL')" class="text-xs bg-mint text-parrot-700 font-semibold px-3 py-1.5 rounded-lg">Upload</button>
+              </div>
+              
+              <div class="border border-gray-200 rounded-xl p-3 flex items-center gap-3">
+                <div class="w-12 h-12 rounded-lg bg-royal/10 flex items-center justify-center">
+                  <i data-lucide="landmark" class="w-6 h-6 text-royal"></i>
+                </div>
+                <div class="flex-1">
+                  <div class="font-semibold text-sm">Bank / UPI Proof</div>
+                  <div class="text-xs text-gray-500">Passbook or UPI screenshot</div>
+                </div>
+                <button onclick="uploadDoc(this,'Bank')" class="text-xs bg-mint text-parrot-700 font-semibold px-3 py-1.5 rounded-lg">Upload</button>
+              </div>
+            </div>
+            
+            <div class="flex gap-3">
+              <button onclick="goKycStep(1)" class="flex-1 border border-gray-200 text-gray-600 font-semibold py-3 rounded-xl">Back</button>
+              <button onclick="goKycStep(3)" class="flex-1 bg-parrot-500 text-white font-bold py-3 rounded-xl">Continue →</button>
+            </div>
+          </div>
+
+          <!-- STEP 3 -->
+          <div id="kycStep3" class="hidden bg-white rounded-2xl p-5 shadow-card space-y-4">
+            <div class="font-bold text-forest-800">Live Selfie & Geo-Tag</div>
+            <div class="text-sm text-gray-500">Capture rider selfie with live GPS to prevent proxy onboarding</div>
+            
+            <div class="bg-mint rounded-2xl h-48 flex flex-col items-center justify-center relative overflow-hidden">
+              <div id="selfiePreview" class="absolute inset-0 hidden bg-gray-800 flex items-center justify-center">
+                <div class="text-white text-center">
+                  <i data-lucide="user" class="w-16 h-16 mx-auto mb-2 opacity-50"></i>
+                  <div class="text-sm">Selfie Captured ✓</div>
+                </div>
+              </div>
+              <i data-lucide="camera" class="w-12 h-12 text-gray-400 mb-2"></i>
+              <div class="text-sm text-gray-500">Camera preview</div>
+              <div class="text-xs text-gray-400 mt-1" id="geoStamp">GPS: Waiting...</div>
+            </div>
+            
+            <button onclick="captureSelfie()" id="captureBtn" class="w-full bg-forest-800 text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2">
+              <i data-lucide="camera" class="w-5 h-5"></i>
+              Capture Live Selfie
+            </button>
+            
+            <div class="flex gap-3">
+              <button onclick="goKycStep(2)" class="flex-1 border border-gray-200 text-gray-600 font-semibold py-3 rounded-xl">Back</button>
+              <button onclick="goKycStep(4)" id="selfieNext" disabled class="flex-1 bg-gray-300 text-gray-500 font-bold py-3 rounded-xl cursor-not-allowed">Continue →</button>
+            </div>
+          </div>
+
+          <!-- STEP 4 -->
+          <div id="kycStep4" class="hidden bg-white rounded-2xl p-5 shadow-card space-y-4 text-center">
+            <div class="w-20 h-20 mx-auto rounded-full bg-parrot-500/15 flex items-center justify-center mb-2">
+              <i data-lucide="badge-check" class="w-10 h-10 text-parrot-600"></i>
+            </div>
+            <div class="font-bold text-xl text-forest-800">Rider ID Generated!</div>
+            <div class="bg-mint rounded-xl p-4">
+              <div class="text-xs text-gray-500 mb-1">New Rider DE ID</div>
+              <div class="text-2xl font-extrabold tracking-wider text-parrot-600" id="generatedDEID">DE-BLR-93847</div>
+            </div>
+            <div class="text-sm text-gray-500">
+              Welcome SMS & WhatsApp invite with app download link has been sent to the rider.
+            </div>
+            <div class="bg-parrot-500/10 rounded-xl p-3 text-left text-sm space-y-1">
+              <div class="flex justify-between"><span class="text-gray-500">Name</span><span class="font-semibold" id="summaryName">—</span></div>
+              <div class="flex justify-between"><span class="text-gray-500">Phone</span><span class="font-semibold" id="summaryPhone">—</span></div>
+              <div class="flex justify-between"><span class="text-gray-500">Zone</span><span class="font-semibold">Koramangala</span></div>
+              <div class="flex justify-between"><span class="text-gray-500">Status</span><span class="font-semibold text-parrot-600">Pending Kit Issue</span></div>
+            </div>
+            <button onclick="finishOnboard()" class="w-full bg-parrot-500 text-white font-bold py-3.5 rounded-xl shadow-md">
+              Done • Issue Kit Next
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== TAB 3: INVENTORY ===== -->
+      <section id="page-inventory" class="page px-4 pt-4 space-y-4">
+        <h1 class="text-xl font-bold">Kit & Inventory</h1>
+
+        <!-- Stock Wallet -->
+        <div class="bg-gradient-to-br from-forest-800 to-forest-900 rounded-2xl p-5 text-white shadow-soft">
+          <div class="text-sm opacity-80 mb-3">Your Stock Wallet</div>
+          <div class="grid grid-cols-4 gap-2 text-center">
+            <div>
+              <div class="text-2xl font-extrabold" id="stockBag">14</div>
+              <div class="text-[10px] opacity-70">Bags</div>
+            </div>
+            <div>
+              <div class="text-2xl font-extrabold" id="stockShirt">22</div>
+              <div class="text-[10px] opacity-70">T-Shirts</div>
+            </div>
+            <div>
+              <div class="text-2xl font-extrabold" id="stockCoat">9</div>
+              <div class="text-[10px] opacity-70">Raincoats</div>
+            </div>
+            <div>
+              <div class="text-2xl font-extrabold" id="stockQR">18</div>
+              <div class="text-[10px] opacity-70">QR Cards</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Issue Kit Form -->
+        <div class="bg-white rounded-2xl p-5 shadow-card space-y-4">
+          <div class="font-bold text-forest-800 flex items-center gap-2">
+            <i data-lucide="package-plus" class="w-5 h-5 text-parrot-600"></i>
+            Issue Kit to Rider
+          </div>
+          
+          <div>
+            <label class="text-xs text-gray-500 mb-1 block">Select Rider</label>
+            <select id="issueRider" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm bg-white focus:outline-none focus:border-parrot-500">
+              <option value="">Search / Select Rider DE ID</option>
+              <option value="DE-BLR-92841">DE-BLR-92841 • Rahul M.</option>
+              <option value="DE-BLR-92755">DE-BLR-92755 • Priya S.</option>
+              <option value="DE-BLR-92610">DE-BLR-92610 • Vikram R.</option>
+              <option value="DE-BLR-93847">DE-BLR-93847 • New Rider</option>
+            </select>
+          </div>
+          
+          <div>
+            <label class="text-xs text-gray-500 mb-2 block">Items to Issue</label>
+            <div class="space-y-2">
+              <label class="flex items-center gap-3 p-3 bg-mint rounded-xl cursor-pointer">
+                <input type="checkbox" id="itemBag" class="w-5 h-5 accent-parrot-500" checked>
+                <span class="flex-1 font-medium text-sm">Delivery Bag</span>
+                <span class="text-xs text-gray-500">Stock: 14</span>
+              </label>
+              <label class="flex items-center gap-3 p-3 bg-mint rounded-xl cursor-pointer">
+                <input type="checkbox" id="itemShirt" class="w-5 h-5 accent-parrot-500" checked>
+                <span class="flex-1 font-medium text-sm">T-Shirt</span>
+                <select class="text-xs border border-gray-200 rounded-lg px-2 py-1 bg-white">
+                  <option>S</option><option selected>M</option><option>L</option><option>XL</option>
+                </select>
+              </label>
+              <label class="flex items-center gap-3 p-3 bg-mint rounded-xl cursor-pointer">
+                <input type="checkbox" id="itemCoat" class="w-5 h-5 accent-parrot-500">
+                <span class="flex-1 font-medium text-sm">Raincoat</span>
+                <span class="text-xs text-gray-500">Stock: 9</span>
+              </label>
+              <label class="flex items-center gap-3 p-3 bg-mint rounded-xl cursor-pointer">
+                <input type="checkbox" id="itemQR" class="w-5 h-5 accent-parrot-500">
+                <span class="flex-1 font-medium text-sm">QR ID Card</span>
+                <span class="text-xs text-gray-500">Stock: 18</span>
+              </label>
+            </div>
+          </div>
+          
+          <div>
+            <label class="text-xs text-gray-500 mb-1 block">Deposit Mode</label>
+            <select class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm bg-white focus:outline-none focus:border-parrot-500">
+              <option>Deduct from first Payout</option>
+              <option>Cash Collected (₹500)</option>
+              <option>Free Promo / Campaign</option>
+            </select>
+          </div>
+          
+          <button onclick="openIssueOTP()" class="w-full bg-parrot-500 text-white font-bold py-3.5 rounded-xl shadow-md active:scale-[0.98] transition flex items-center justify-center gap-2">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+            Verify with OTP / QR & Issue
+          </button>
+        </div>
+
+        <!-- Recent Handovers -->
+        <div class="bg-white rounded-2xl p-4 shadow-card">
+          <div class="font-bold text-sm mb-3">Recent Handovers</div>
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between py-2 border-b border-gray-50">
+              <div>
+                <div class="font-semibold text-sm">Priya S. • DE-92755</div>
+                <div class="text-xs text-gray-500">Bag + T-Shirt (M) • OTP ✓</div>
+              </div>
+              <span class="text-[10px] text-gray-400">Today</span>
+            </div>
+            <div class="flex items-center justify-between py-2 border-b border-gray-50">
+              <div>
+                <div class="font-semibold text-sm">Amit K. • DE-92501</div>
+                <div class="text-xs text-gray-500">Bag only • Cash deposit</div>
+              </div>
+              <span class="text-[10px] text-gray-400">Yesterday</span>
+            </div>
+            <div class="flex items-center justify-between py-2">
+              <div>
+                <div class="font-semibold text-sm">Suresh T. • DE-92488</div>
+                <div class="text-xs text-gray-500">Return: Damaged Bag</div>
+              </div>
+              <span class="text-[10px] text-amber font-medium">Replaced</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== TAB 4: ISSUES ===== -->
+      <section id="page-issues" class="page px-4 pt-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <h1 class="text-xl font-bold">Rider Issues</h1>
+          <div class="flex gap-1.5">
+            <button onclick="filterIssues('all')" class="issue-filter active text-xs px-3 py-1.5 rounded-full bg-parrot-500 text-white font-semibold" data-filter="all">All</button>
+            <button onclick="filterIssues('urgent')" class="issue-filter text-xs px-3 py-1.5 rounded-full bg-gray-100 text-gray-600 font-semibold" data-filter="urgent">Urgent</button>
+            <button onclick="filterIssues('open')" class="issue-filter text-xs px-3 py-1.5 rounded-full bg-gray-100 text-gray-600 font-semibold" data-filter="open">Open</button>
+          </div>
+        </div>
+
+        <div id="issuesList" class="space-y-3">
+          <!-- Issue Cards -->
+          <div class="issue-card bg-white rounded-2xl p-4 shadow-card border-l-4 border-crimson" data-status="urgent">
+            <div class="flex items-start justify-between mb-2">
+              <div>
+                <span class="text-[10px] bg-crimson/10 text-crimson px-2 py-0.5 rounded-full font-bold">URGENT</span>
+                <div class="font-bold text-sm mt-1">ID Blocked / Wrong Action Appeal</div>
+              </div>
+              <span class="text-[10px] text-gray-400">1h ago</span>
+            </div>
+            <div class="text-sm text-gray-600 mb-2">Vikram R. • DE-BLR-92610</div>
+            <div class="text-xs text-gray-500 mb-3">Rider claims order was marked wrong action by restaurant. Needs field verification.</div>
+            <div class="flex gap-2">
+              <button onclick="openResolve('Vikram R.','ID Block')" class="flex-1 bg-parrot-500 text-white text-xs font-bold py-2.5 rounded-xl">Resolve</button>
+              <button onclick="showToast('Escalated to Super Admin')" class="px-4 border border-gray-200 text-xs font-semibold py-2.5 rounded-xl">Escalate</button>
+            </div>
+          </div>
+
+          <div class="issue-card bg-white rounded-2xl p-4 shadow-card border-l-4 border-amber" data-status="open">
+            <div class="flex items-start justify-between mb-2">
+              <div>
+                <span class="text-[10px] bg-amber/10 text-amber px-2 py-0.5 rounded-full font-bold">OPEN</span>
+                <div class="font-bold text-sm mt-1">Floating Cash Limit Issue</div>
+              </div>
+              <span class="text-[10px] text-gray-400">3h ago</span>
+            </div>
+            <div class="text-sm text-gray-600 mb-2">Sneha P. • DE-BLR-92455</div>
+            <div class="text-xs text-gray-500 mb-3">COD collected ₹2,100. Limit is ₹2,000. Needs deposit approval or limit increase.</div>
+            <div class="flex gap-2">
+              <button onclick="openResolve('Sneha P.','Floating Cash')" class="flex-1 bg-parrot-500 text-white text-xs font-bold py-2.5 rounded-xl">Resolve</button>
+              <button onclick="showToast('Called rider')" class="px-4 border border-gray-200 text-xs font-semibold py-2.5 rounded-xl">Call</button>
+            </div>
+          </div>
+
+          <div class="issue-card bg-white rounded-2xl p-4 shadow-card border-l-4 border-amber" data-status="open">
+            <div class="flex items-start justify-between mb-2">
+              <div>
+                <span class="text-[10px] bg-amber/10 text-amber px-2 py-0.5 rounded-full font-bold">OPEN</span>
+                <div class="font-bold text-sm mt-1">Payout / Incentive Mismatch</div>
+              </div>
+              <span class="text-[10px] text-gray-400">5h ago</span>
+            </div>
+            <div class="text-sm text-gray-600 mb-2">Arjun K. • DE-BLR-92301</div>
+            <div class="text-xs text-gray-500 mb-3">Claims missing rain bonus for 4 orders on 7th Dec. Total ₹60 pending.</div>
+            <div class="flex gap-2">
+              <button onclick="openResolve('Arjun K.','Payout')" class="flex-1 bg-parrot-500 text-white text-xs font-bold py-2.5 rounded-xl">Resolve</button>
+              <button onclick="showToast('Viewed order history')" class="px-4 border border-gray-200 text-xs font-semibold py-2.5 rounded-xl">History</button>
+            </div>
+          </div>
+
+          <div class="issue-card bg-white rounded-2xl p-4 shadow-card border-l-4 border-royal" data-status="open">
+            <div class="flex items-start justify-between mb-2">
+              <div>
+                <span class="text-[10px] bg-royal/10 text-royal px-2 py-0.5 rounded-full font-bold">OPEN</span>
+                <div class="font-bold text-sm mt-1">Zone Change Request</div>
+              </div>
+              <span class="text-[10px] text-gray-400">Yesterday</span>
+            </div>
+            <div class="text-sm text-gray-600 mb-2">Deepak S. • DE-BLR-92188</div>
+            <div class="text-xs text-gray-500 mb-3">Wants to move from Kothanur to HSR Layout. Lives closer to HSR now.</div>
+            <div class="flex gap-2">
+              <button onclick="openResolve('Deepak S.','Zone Change')" class="flex-1 bg-parrot-500 text-white text-xs font-bold py-2.5 rounded-xl">Approve</button>
+              <button onclick="showToast('Rejected zone change')" class="px-4 border border-gray-200 text-xs font-semibold py-2.5 rounded-xl">Reject</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== TAB 5: MORE ===== -->
+      <section id="page-more" class="page px-4 pt-4 space-y-4">
+        <!-- Profile Card -->
+        <div class="bg-white rounded-2xl p-5 shadow-card">
+          <div class="flex items-center gap-4 mb-4">
+            <div class="w-16 h-16 rounded-full bg-gradient-to-br from-parrot-400 to-parrot-600 flex items-center justify-center text-white text-xl font-bold shadow">
+              AS
+            </div>
+            <div>
+              <div class="font-bold text-lg">Ankit Sharma</div>
+              <div class="text-sm text-gray-500">Fleet Captain • FC-BLR-0482</div>
+              <div class="flex items-center gap-1 mt-1">
+                <span class="text-xs bg-parrot-500/15 text-parrot-700 px-2 py-0.5 rounded-full font-semibold">North Zone</span>
+                <span class="text-xs text-amber font-semibold">★ 4.8</span>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-mint rounded-xl p-2.5">
+              <div class="text-lg font-bold text-parrot-600">48</div>
+              <div class="text-[10px] text-gray-500">Onboarded</div>
+            </div>
+            <div class="bg-mint rounded-xl p-2.5">
+              <div class="text-lg font-bold text-forest-800">₹18.2k</div>
+              <div class="text-[10px] text-gray-500">Incentive</div>
+            </div>
+            <div class="bg-mint rounded-xl p-2.5">
+              <div class="text-lg font-bold text-forest-800">96%</div>
+              <div class="text-[10px] text-gray-500">SLA</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Share & Recruit -->
+        <div class="bg-gradient-to-r from-parrot-500 to-parrot-600 rounded-2xl p-5 text-white shadow-soft">
+          <div class="font-bold text-lg mb-1">Share & Recruit Riders</div>
+          <div class="text-sm opacity-90 mb-1">Your code: <span class="font-mono font-bold bg-white/20 px-2 py-0.5 rounded">ANKIT0482</span></div>
+          <div class="text-xs opacity-80 mb-4">Walk-in riders can scan QR and self-register under you</div>
+          <div class="flex gap-2">
+            <button onclick="shareRecruit('whatsapp')" class="flex-1 bg-white/20 backdrop-blur py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5">
+              <i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp
+            </button>
+            <button onclick="shareRecruit('copy')" class="flex-1 bg-white/20 backdrop-blur py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5">
+              <i data-lucide="copy" class="w-4 h-4"></i> Copy Link
+            </button>
+            <button onclick="openShareModal()" class="flex-1 bg-white/20 backdrop-blur py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5">
+              <i data-lucide="qr-code" class="w-4 h-4"></i> QR
+            </button>
+          </div>
+        </div>
+
+        <!-- Privacy & Settings -->
+        <div class="bg-white rounded-2xl shadow-card overflow-hidden">
+          <div class="px-4 py-3 border-b border-gray-100 font-bold text-sm flex items-center gap-2">
+            <i data-lucide="shield" class="w-4 h-4 text-parrot-600"></i>
+            Privacy & Security
+          </div>
+          <div class="divide-y divide-gray-50">
+            <div class="px-4 py-3.5 flex items-center justify-between">
+              <div>
+                <div class="font-medium text-sm">Field GPS Tracking</div>
+                <div class="text-xs text-gray-500">Only during duty hours</div>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" checked class="sr-only peer" onchange="showToast('GPS tracking updated')">
+                <div class="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-parrot-500"></div>
+              </label>
+            </div>
+            <div class="px-4 py-3.5 flex items-center justify-between">
+              <div>
+                <div class="font-medium text-sm">Number Masking</div>
+                <div class="text-xs text-gray-500">Hide number when calling riders</div>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" checked class="sr-only peer" onchange="showToast('Number masking updated')">
+                <div class="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-parrot-500"></div>
+              </label>
+            </div>
+            <div class="px-4 py-3.5 flex items-center justify-between">
+              <div>
+                <div class="font-medium text-sm">KYC Auto-Purge</div>
+                <div class="text-xs text-gray-500">Delete docs after secure upload</div>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" checked class="sr-only peer" onchange="showToast('Auto-purge setting updated')">
+                <div class="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-parrot-500"></div>
+              </label>
+            </div>
+            <div class="px-4 py-3.5 flex items-center justify-between">
+              <div>
+                <div class="font-medium text-sm">App Lock / Biometrics</div>
+                <div class="text-xs text-gray-500">Fingerprint / PIN</div>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" class="sr-only peer" onchange="showToast('App lock toggled')">
+                <div class="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-parrot-500"></div>
+              </label>
+            </div>
+            <button onclick="showToast('Login History opened')" class="w-full px-4 py-3.5 flex items-center justify-between text-left">
+              <div>
+                <div class="font-medium text-sm">Device & Login History</div>
+                <div class="text-xs text-gray-500">Active sessions</div>
+              </div>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-gray-400"></i>
+            </button>
+            <button onclick="showLangPicker()" class="w-full px-4 py-3.5 flex items-center justify-between text-left">
+              <div>
+                <div class="font-medium text-sm">Language</div>
+                <div class="text-xs text-gray-500">English</div>
+              </div>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-gray-400"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Meeting Logs -->
+        <div class="bg-white rounded-2xl p-4 shadow-card">
+          <div class="font-bold text-sm mb-3 flex items-center gap-2">
+            <i data-lucide="clipboard-list" class="w-4 h-4 text-parrot-600"></i>
+            Meeting & Visit Logs
+          </div>
+          <button onclick="showToast('New visit log form opened')" class="w-full border-2 border-dashed border-gray-200 rounded-xl py-3 text-sm font-semibold text-gray-500 flex items-center justify-center gap-2 mb-3">
+            <i data-lucide="plus" class="w-4 h-4"></i> Log Hub Visit / Meeting
+          </button>
+          <div class="space-y-2 text-sm">
+            <div class="flex justify-between py-1.5">
+              <span>Koramangala Hub Visit</span>
+              <span class="text-xs text-gray-400">Today 9:40 AM</span>
+            </div>
+            <div class="flex justify-between py-1.5">
+              <span>Fleet Meeting – North Zone</span>
+              <span class="text-xs text-gray-400">Yesterday</span>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="showToast('Logged out')" class="w-full bg-crimson/10 text-crimson font-bold py-3.5 rounded-2xl">
+          Logout
+        </button>
+        <div class="text-center text-xs text-gray-400 pb-2">SwiftGo Fleet Ops v1.8.0</div>
+      </section>
+    </main>
+
+    <!-- ========== BOTTOM NAV ========== -->
+    <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-gray-100 px-1 pt-2 safe-bottom z-50 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+      <div class="flex items-center justify-around">
+        <button onclick="switchTab('dashboard')" class="nav-item active flex flex-col items-center gap-0.5 py-1.5 px-2.5 min-w-[58px]" data-tab="dashboard">
+          <i data-lucide="layout-dashboard" class="nav-icon w-5 h-5 transition-transform"></i>
+          <span class="text-[10px] font-semibold">Dashboard</span>
+        </button>
+        <button onclick="switchTab('onboard')" class="nav-item flex flex-col items-center gap-0.5 py-1.5 px-2.5 min-w-[58px] text-gray-400" data-tab="onboard">
+          <i data-lucide="user-plus" class="nav-icon w-5 h-5 transition-transform"></i>
+          <span class="text-[10px] font-semibold">Onboard</span>
+        </button>
+        <button onclick="switchTab('inventory')" class="nav-item flex flex-col items-center gap-0.5 py-1.5 px-2.5 min-w-[58px] text-gray-400" data-tab="inventory">
+          <i data-lucide="package" class="nav-icon w-5 h-5 transition-transform"></i>
+          <span class="text-[10px] font-semibold">Inventory</span>
+        </button>
+        <button onclick="switchTab('issues')" class="nav-item flex flex-col items-center gap-0.5 py-1.5 px-2.5 min-w-[58px] text-gray-400" data-tab="issues">
+          <i data-lucide="alert-circle" class="nav-icon w-5 h-5 transition-transform"></i>
+          <span class="text-[10px] font-semibold">Issues</span>
+        </button>
+        <button onclick="switchTab('more')" class="nav-item flex flex-col items-center gap-0.5 py-1.5 px-2.5 min-w-[58px] text-gray-400" data-tab="more">
+          <i data-lucide="menu" class="nav-icon w-5 h-5 transition-transform"></i>
+          <span class="text-[10px] font-semibold">More</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ========== ISSUE OTP MODAL ========== -->
+  <div id="issueOTPModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl">
+      <div class="text-center mb-5">
+        <div class="w-14 h-14 mx-auto rounded-full bg-parrot-500/15 flex items-center justify-center mb-3">
+          <i data-lucide="shield-check" class="w-7 h-7 text-parrot-600"></i>
+        </div>
+        <div class="font-bold text-lg">Verify Handover</div>
+        <div class="text-sm text-gray-500 mt-1">Ask rider for 4-digit OTP or scan QR</div>
+      </div>
+      
+      <div class="flex gap-2 justify-center mb-4" id="issueOtpInputs">
+        <input type="text" maxlength="1" class="w-12 h-14 text-center text-2xl font-bold border-2 border-gray-200 rounded-xl focus:border-parrot-500 focus:outline-none" oninput="moveIssueOtp(this,0)">
+        <input type="text" maxlength="1" class="w-12 h-14 text-center text-2xl font-bold border-2 border-gray-200 rounded-xl focus:border-parrot-500 focus:outline-none" oninput="moveIssueOtp(this,1)">
+        <input type="text" maxlength="1" class="w-12 h-14 text-center text-2xl font-bold border-2 border-gray-200 rounded-xl focus:border-parrot-500 focus:outline-none" oninput="moveIssueOtp(this,2)">
+        <input type="text" maxlength="1" class="w-12 h-14 text-center text-2xl font-bold border-2 border-gray-200 rounded-xl focus:border-parrot-500 focus:outline-none" oninput="moveIssueOtp(this,3)">
+      </div>
+      
+      <div class="text-center text-xs text-gray-400 mb-4">Demo OTP: <span class="font-mono font-bold text-forest-800">7391</span></div>
+      
+      <button onclick="confirmIssue()" class="w-full bg-parrot-500 text-white font-bold py-3.5 rounded-xl mb-2">
+        Confirm & Issue Kit
+      </button>
+      <button onclick="closeIssueOTP()" class="w-full py-2.5 text-gray-500 font-medium text-sm">Cancel</button>
+    </div>
+  </div>
+
+  <!-- ========== RESOLVE MODAL ========== -->
+  <div id="resolveModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl max-h-[85vh] overflow-y-auto">
+      <div class="font-bold text-lg mb-1" id="resolveTitle">Resolve Issue</div>
+      <div class="text-sm text-gray-500 mb-4" id="resolveSub">Rider details</div>
+      
+      <div class="space-y-3 mb-4">
+        <div>
+          <label class="text-xs text-gray-500 mb-1 block">Field Remarks</label>
+          <textarea rows="3" placeholder="Add visit notes / proof details..." class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-parrot-500 resize-none"></textarea>
+        </div>
+        <button onclick="showToast('Photo proof attached')" class="w-full border-2 border-dashed border-gray-200 rounded-xl py-3 text-sm font-medium text-gray-500 flex items-center justify-center gap-2">
+          <i data-lucide="camera" class="w-4 h-4"></i> Upload Photo Proof
+        </button>
+      </div>
+      
+      <div class="flex gap-2">
+        <button onclick="closeResolve()" class="flex-1 border border-gray-200 font-semibold py-3 rounded-xl text-sm">Cancel</button>
+        <button onclick="submitResolve()" class="flex-1 bg-parrot-500 text-white font-bold py-3 rounded-xl text-sm">Mark Resolved</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SHARE QR MODAL ========== -->
+  <div id="shareModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl text-center">
+      <div class="font-bold text-lg mb-1">Recruit Riders</div>
+      <div class="text-sm text-gray-500 mb-4">Scan to self-register under Ankit Sharma</div>
+      <div class="w-48 h-48 mx-auto bg-white rounded-2xl p-3 shadow-inner border border-gray-100 mb-4">
+        <div class="w-full h-full qr-box rounded-lg relative flex items-center justify-center">
+          <div class="bg-white px-2 py-1 rounded text-[10px] font-mono font-bold">ANKIT0482</div>
+        </div>
+      </div>
+      <div class="text-sm font-mono font-bold text-forest-800 mb-4">https://swiftgo.app/join?fc=ANKIT0482</div>
+      <div class="flex gap-2">
+        <button onclick="shareRecruit('whatsapp'); closeShareModal()" class="flex-1 bg-green-500 text-white py-3 rounded-xl text-sm font-semibold">WhatsApp</button>
+        <button onclick="shareRecruit('copy'); closeShareModal()" class="flex-1 bg-forest-800 text-white py-3 rounded-xl text-sm font-semibold">Copy Link</button>
+      </div>
+      <button onclick="closeShareModal()" class="mt-3 text-sm text-gray-500">Close</button>
+    </div>
+  </div>
+
+  <!-- ========== LANG MODAL ========== -->
+  <div id="langModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-5 shadow-2xl">
+      <div class="font-bold text-lg mb-4">Select Language</div>
+      <div class="space-y-2">
+        <button onclick="selectLang('English')" class="w-full text-left px-4 py-3 rounded-xl bg-parrot-500/10 text-parrot-700 font-semibold">English</button>
+        <button onclick="selectLang('हिंदी')" class="w-full text-left px-4 py-3 rounded-xl hover:bg-mint font-medium">हिंदी</button>
+        <button onclick="selectLang('ಕನ್ನಡ')" class="w-full text-left px-4 py-3 rounded-xl hover:bg-mint font-medium">ಕನ್ನಡ</button>
+        <button onclick="selectLang('বাংলা')" class="w-full text-left px-4 py-3 rounded-xl hover:bg-mint font-medium">বাংলা</button>
+        <button onclick="selectLang('தமிழ்')" class="w-full text-left px-4 py-3 rounded-xl hover:bg-mint font-medium">தமிழ்</button>
+        <button onclick="selectLang('తెలుగు')" class="w-full text-left px-4 py-3 rounded-xl hover:bg-mint font-medium">తెలుగు</button>
+      </div>
+      <button onclick="closeLangModal()" class="w-full mt-4 py-3 text-gray-500 font-medium">Cancel</button>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[200] bg-forest-900 text-white px-5 py-3 rounded-xl text-sm font-medium shadow-lg opacity-0 pointer-events-none transition-all duration-300 max-w-[90%] text-center"></div>
+
+  <script>
+    let isOnDuty = false;
+    let currentKycStep = 1;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+    });
+
+    // Duty Toggle
+    function toggleDuty() {
+      isOnDuty = !isOnDuty;
+      const pill = document.getElementById('dutyToggle');
+      const label = document.getElementById('dutyLabel');
+      if (isOnDuty) {
+        pill.classList.remove('off');
+        pill.classList.add('on');
+        label.textContent = 'ON';
+        label.style.paddingRight = '30px';
+        showToast('On-Duty • GPS tracking active 🟢');
+      } else {
+        pill.classList.remove('on');
+        pill.classList.add('off');
+        label.textContent = 'OFF';
+        label.style.paddingRight = '0';
+        showToast('Off-Duty');
+      }
+    }
+
+    // Tab Switch
+    function switchTab(tab) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById('page-' + tab).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(n => {
+        n.classList.remove('active');
+        n.classList.add('text-gray-400');
+      });
+      const nav = document.querySelector(`.nav-item[data-tab="${tab}"]`);
+      nav.classList.add('active');
+      nav.classList.remove('text-gray-400');
+      lucide.createIcons();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Search
+    function handleSearch(q) {
+      if (q.length > 2) showToast('Searching: ' + q);
+    }
+
+    // KYC Steps
+    function goKycStep(step) {
+      if (step === 2) {
+        const name = document.getElementById('riderName').value;
+        const phone = document.getElementById('riderPhone').value;
+        if (!name || !phone || phone.length < 10) {
+          showToast('Please fill Name and valid Mobile');
+          return;
+        }
+      }
+      currentKycStep = step;
+      for (let i = 1; i <= 4; i++) {
+        document.getElementById('kycStep' + i).classList.add('hidden');
+        const dot = document.getElementById('step' + i + 'dot');
+        dot.classList.remove('active', 'done', 'pending');
+        if (i < step) {
+          dot.classList.add('done');
+          dot.textContent = '✓';
+        } else if (i === step) {
+          dot.classList.add('active');
+          dot.textContent = i;
+        } else {
+          dot.classList.add('pending');
+          dot.textContent = i;
+        }
+      }
+      document.getElementById('kycStep' + step).classList.remove('hidden');
+      
+      if (step === 4) {
+        const name = document.getElementById('riderName').value || 'New Rider';
+        const phone = document.getElementById('riderPhone').value || '—';
+        document.getElementById('summaryName').textContent = name;
+        document.getElementById('summaryPhone').textContent = phone;
+        document.getElementById('generatedDEID').textContent = 'DE-BLR-' + (93000 + Math.floor(Math.random() * 900));
+      }
+      lucide.createIcons();
+    }
+
+    function sendOTP() {
+      const phone = document.getElementById('riderPhone').value;
+      if (!phone || phone.length < 10) {
+        showToast('Enter valid 10-digit number');
+        return;
+      }
+      showToast('OTP sent to +91 ' + phone);
+    }
+
+    function uploadDoc(btn, type) {
+      btn.textContent = '✓ Verified';
+      btn.classList.remove('bg-mint', 'text-parrot-700');
+      btn.classList.add('bg-parrot-500', 'text-white');
+      showToast(type + ' uploaded & verified');
+    }
+
+    function captureSelfie() {
+      document.getElementById('selfiePreview').classList.remove('hidden');
+      document.getElementById('selfiePreview').classList.add('flex');
+      document.getElementById('geoStamp').textContent = 'GPS: 12.9352° N, 77.6245° E • ' + new Date().toLocaleTimeString();
+      document.getElementById('captureBtn').innerHTML = '<i data-lucide="check" class="w-5 h-5"></i> Selfie Captured';
+      document.getElementById('captureBtn').classList.remove('bg-forest-800');
+      document.getElementById('captureBtn').classList.add('bg-parrot-500');
+      const nextBtn = document.getElementById('selfieNext');
+      nextBtn.disabled = false;
+      nextBtn.classList.remove('bg-gray-300', 'text-gray-500', 'cursor-not-allowed');
+      nextBtn.classList.add('bg-parrot-500', 'text-white');
+      lucide.createIcons();
+      showToast('Selfie + Geo-tag captured ✓');
+    }
+
+    function finishOnboard() {
+      showToast('🎉 Rider onboarded successfully!');
+      goKycStep(1);
+      document.getElementById('riderName').value = '';
+      document.getElementById('riderPhone').value = '';
+      switchTab('inventory');
+    }
+
+    // Inventory Issue OTP
+    function openIssueOTP() {
+      const rider = document.getElementById('issueRider').value;
+      if (!rider) {
+        showToast('Please select a rider');
+        return;
+      }
+      document.getElementById('issueOTPModal').classList.remove('hidden');
+      document.getElementById('issueOTPModal').classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeIssueOTP() {
+      document.getElementById('issueOTPModal').classList.add('hidden');
+      document.getElementById('issueOTPModal').classList.remove('flex');
+      document.querySelectorAll('#issueOtpInputs input').forEach(i => i.value = '');
+    }
+
+    function moveIssueOtp(input, idx) {
+      if (input.value && idx < 3) {
+        document.querySelectorAll('#issueOtpInputs input')[idx + 1].focus();
+      }
+    }
+
+    function confirmIssue() {
+      const inputs = document.querySelectorAll('#issueOtpInputs input');
+      const otp = Array.from(inputs).map(i => i.value).join('');
+      if (otp === '7391' || otp.length === 4) {
+        // Deduct stock
+        if (document.getElementById('itemBag').checked) {
+          let s = parseInt(document.getElementById('stockBag').textContent);
+          document.getElementById('stockBag').textContent = Math.max(0, s - 1);
+        }
+        if (document.getElementById('itemShirt').checked) {
+          let s = parseInt(document.getElementById('stockShirt').textContent);
+          document.getElementById('stockShirt').textContent = Math.max(0, s - 1);
+        }
+        if (document.getElementById('itemCoat').checked) {
+          let s = parseInt(document.getElementById('stockCoat').textContent);
+          document.getElementById('stockCoat').textContent = Math.max(0, s - 1);
+        }
+        if (document.getElementById('itemQR').checked) {
+          let s = parseInt(document.getElementById('stockQR').textContent);
+          document.getElementById('stockQR').textContent = Math.max(0, s - 1);
+        }
+        showToast('✅ Kit issued successfully! Stock updated.');
+        closeIssueOTP();
+      } else {
+        showToast('❌ Invalid OTP');
+      }
+    }
+
+    // Issues
+    function filterIssues(type) {
+      document.querySelectorAll('.issue-filter').forEach(b => {
+        b.classList.remove('active', 'bg-parrot-500', 'text-white');
+        b.classList.add('bg-gray-100', 'text-gray-600');
+      });
+      const active = document.querySelector(`.issue-filter[data-filter="${type}"]`);
+      active.classList.add('active', 'bg-parrot-500', 'text-white');
+      active.classList.remove('bg-gray-100', 'text-gray-600');
+      
+      document.querySelectorAll('.issue-card').forEach(card => {
+        if (type === 'all') card.style.display = 'block';
+        else if (type === 'urgent') card.style.display = card.dataset.status === 'urgent' ? 'block' : 'none';
+        else card.style.display = card.dataset.status === 'open' || card.dataset.status === 'urgent' ? 'block' : 'none';
+      });
+    }
+
+    function openResolve(rider, type) {
+      document.getElementById('resolveTitle').textContent = 'Resolve: ' + type;
+      document.getElementById('resolveSub').textContent = rider;
+      document.getElementById('resolveModal').classList.remove('hidden');
+      document.getElementById('resolveModal').classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeResolve() {
+      document.getElementById('resolveModal').classList.add('hidden');
+      document.getElementById('resolveModal').classList.remove('flex');
+    }
+
+    function submitResolve() {
+      showToast('✅ Issue marked as Resolved');
+      closeResolve();
+    }
+
+    // Share
+    function openShareModal() {
+      document.getElementById('shareModal').classList.remove('hidden');
+      document.getElementById('shareModal').classList.add('flex');
+      lucide.createIcons();
+    }
+    function closeShareModal() {
+      document.getElementById('shareModal').classList.add('hidden');
+      document.getElementById('shareModal').classList.remove('flex');
+    }
+    function shareRecruit(type) {
+      if (type === 'copy') {
+        navigator.clipboard?.writeText('https://swiftgo.app/join?fc=ANKIT0482').then(() => {
+          showToast('Hiring link copied!');
+        }).catch(() => showToast('Link: https://swiftgo.app/join?fc=ANKIT0482'));
+      } else {
+        showToast('Opening WhatsApp share...');
+      }
+    }
+
+    // Language
+    function showLangPicker() {
+      document.getElementById('langModal').classList.remove('hidden');
+      document.getElementById('langModal').classList.add('flex');
+    }
+    function closeLangModal() {
+      document.getElementById('langModal').classList.add('hidden');
+      document.getElementById('langModal').classList.remove('flex');
+    }
+    function selectLang(lang) {
+      showToast('Language set to ' + lang);
+      closeLangModal();
+    }
+
+    // Toast
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0', 'pointer-events-none');
+      t.classList.add('opacity-100');
+      setTimeout(() => {
+        t.classList.add('opacity-0', 'pointer-events-none');
+        t.classList.remove('opacity-100');
+      }, 2500);
+    }
+  </script>
+</body>
+</html>

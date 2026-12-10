@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>OrbitOps · Secure Access</title>
+<style>
+:root{--navy:#101827;--navy2:#1b2a40;--ink:#18263a;--muted:#718096;--line:#e3eaf2;--bg:#f3f6fa;--blue:#356df3;--blue2:#2459d6;--green:#16845a;--red:#b83e45;--amber:#9a681e;--white:#fff;--shadow:0 22px 65px #10182717}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select{font:inherit}button{cursor:pointer}
+.layout{min-height:100vh;display:grid;grid-template-columns:minmax(290px,.9fr) minmax(440px,1.1fr)}
+.brand-panel{padding:45px clamp(28px,5vw,76px);background:radial-gradient(circle at 10% 15%,#2b4364 0,transparent 34%),linear-gradient(145deg,var(--navy),#0c1421 80%);color:#fff;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.brand-panel:after{content:"";position:absolute;width:430px;height:430px;border:1px solid #8aace022;border-radius:50%;right:-210px;bottom:6%;box-shadow:0 0 0 45px #8aace208,0 0 0 95px #8aace206}
+.brand,.mobile-brand{display:flex;align-items:center;gap:11px;font-size:19px;font-weight:800;position:relative;z-index:1}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#6493ff,#2b5fdb);display:grid;place-items:center;box-shadow:0 8px 24px #356df344}.logo svg{width:22px}
+.brand-copy{position:relative;z-index:1;margin:auto 0;padding:55px 0;max-width:510px}.eyebrow{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#91b4ff;font-weight:800}.brand-copy h1{font-size:clamp(36px,4.2vw,58px);line-height:1.04;letter-spacing:-2px;margin:17px 0}.brand-copy p{font-size:15px;line-height:1.75;color:#aebbd0;max-width:430px;margin:0}
+.features{display:grid;gap:15px;margin-top:35px}.feature{display:flex;align-items:center;gap:12px;color:#d7e0ee;font-size:13px}.feature i{font-style:normal;width:29px;height:29px;border:1px solid #34465f;border-radius:9px;display:grid;place-items:center;color:#8eb1ff}
+.foot{position:relative;z-index:1;color:#78879d;font-size:11px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.auth-area{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:36px 22px}.card{width:min(100%,490px);padding:clamp(23px,4vw,38px);background:var(--white);border:1px solid #e8edf4;border-radius:21px;box-shadow:var(--shadow)}
+.mobile-brand{display:none;margin-bottom:25px}.heading{margin-bottom:23px}.heading h2{font-size:25px;letter-spacing:-.7px;margin:0 0 7px}.heading p{font-size:13px;color:var(--muted);line-height:1.55;margin:0}
+.tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:10px;background:#f0f3f7;margin-bottom:23px}.tab{border:0;background:transparent;color:#68778b;border-radius:7px;padding:10px;font-size:13px;font-weight:750}.tab[aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 1px 5px #18263a17}
+.form{display:grid;gap:15px}.field{display:grid;gap:7px}.field label,.label{font-size:12px;font-weight:750;color:#34445a}input,select{width:100%;height:45px;border:1px solid #dce4ed;border-radius:9px;padding:0 12px;background:#fff;color:var(--ink);outline:none;transition:.15s}input::placeholder{color:#a3adba}input:focus,select:focus{border-color:#7097fa;box-shadow:0 0 0 3px #356df31a}
+.pw-wrap{position:relative}.pw-wrap input{padding-right:70px}.toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#66758a;font-size:11px;font-weight:750;padding:7px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.full{grid-column:1/-1}.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.check{display:flex;align-items:flex-start;gap:9px;color:#607086;font-size:12px;line-height:1.5}.check input{width:15px;height:15px;min-width:15px;height:15px;margin:1px 0 0;accent-color:var(--blue)}
+.link{border:0;background:none;color:var(--blue);font-size:12px;font-weight:750;padding:0}.primary{width:100%;height:46px;border:0;border-radius:9px;background:var(--blue);color:white;font-size:13px;font-weight:800;box-shadow:0 6px 14px #356df32b}.primary:hover{background:var(--blue2)}.primary:disabled{opacity:.55;cursor:not-allowed}
+.note{display:flex;gap:10px;padding:12px;border:1px solid #e8eef6;background:#f6f9fd;border-radius:10px;color:#6b788b;font-size:11px;line-height:1.55}.note b{display:block;color:#34445a;margin-bottom:2px}.note .glyph{color:#527bd5}
+.hint{font-size:10px;color:#8793a3;line-height:1.5}.strength{display:grid;gap:7px}.strength-top{display:flex;justify-content:space-between;font-size:10px;color:#8390a0}.bars{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.bars span{height:4px;border-radius:8px;background:#e8edf3}.bars .on.weak{background:#d65b5b}.bars .on.fair{background:#d79a3e}.bars .on.good{background:#4a9b75}.bars .on.strong{background:#16845a}
+.alert{display:none;border-radius:9px;padding:10px 12px;font-size:12px;line-height:1.5}.alert.show{display:block}.alert.error{background:#fff4f3;border:1px solid #f2d5d2;color:#a33e3e}.alert.ok{background:#effaf5;border:1px solid #cdebdc;color:#176b49}.alert.warn{background:#fff9ef;border:1px solid #f1dfc2;color:#80561d}
+.smallprint{text-align:center;color:#9aa5b3;font-size:10px;line-height:1.5}
+.code-input{font-size:23px;letter-spacing:9px;text-align:center;font-weight:800;padding-left:18px}.otp-meta{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#77869a}.subtle-btn{border:0;background:none;color:var(--blue);font-size:11px;font-weight:750;padding:0}.subtle-btn:disabled{color:#a6afbb;cursor:not-allowed}
+.view{display:none}.view.active{display:block}.hide{display:none!important}
+.state-icon{width:56px;height:56px;border-radius:17px;background:#eaf7f0;color:var(--green);display:grid;place-items:center;font-size:24px;margin:0 auto 16px}.state{text-align:center;padding:9px 0}.state h3{font-size:20px;margin:0 0 8px}.state p{font-size:13px;line-height:1.6;color:var(--muted);margin:0 0 18px}
+.status-pill{display:inline-flex;align-items:center;gap:7px;padding:6px 9px;border-radius:30px;font-size:10px;font-weight:800;background:#fff5e8;color:#936018}.status-pill:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}.status-pill.active{background:#eaf7f0;color:#16764f}.status-pill.suspended{background:#fff0f0;color:#b83e45}
+.dashboard-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:19px}.dashboard-head h2{font-size:21px;margin:0}.security-box{border:1px solid var(--line);border-radius:12px;padding:14px;margin:15px 0}.security-box h4{font-size:12px;margin:0 0 9px}.session-line{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;color:#64748b}.dot{width:7px;height:7px;border-radius:50%;display:inline-block;background:#1ca36e;margin-right:6px}.secondary{height:39px;border:1px solid #dce4ed;border-radius:8px;background:white;color:#42536a;font-size:11px;font-weight:750;padding:0 12px}.danger{border-color:#f0d3d3;color:#ad3d43}.modal-backdrop{display:none;position:fixed;inset:0;background:#0b1424a6;z-index:10;align-items:center;justify-content:center;padding:18px}.modal-backdrop.show{display:flex}.modal{width:min(100%,420px);background:#fff;border-radius:16px;padding:24px;box-shadow:0 25px 80px #0004}.modal h3{margin:0 0 8px;font-size:19px}.modal p{font-size:13px;line-height:1.55;color:#69788d}.modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}.modal-actions .primary{width:auto;padding:0 17px;height:40px}.session-warning{font-size:11px;color:#9a681e;background:#fff8ec;border-radius:8px;padding:9px 11px;margin:12px 0}
+
+.demo-shell{width:min(100%,900px);max-height:calc(100vh - 48px);overflow:auto;background:#fff;border:1px solid #e5ebf3;border-radius:18px;padding:22px;box-shadow:var(--shadow)}
+.demo-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.demo-top h2{margin:3px 0;font-size:22px}.demo-tag{font-size:10px;font-weight:850;letter-spacing:.6px;color:#8a5b11;background:#fff4dd;border:1px solid #f1dfbd;border-radius:30px;padding:7px 10px}
+.demo-nav{display:flex;gap:7px;overflow:auto;padding:4px 0 14px;margin-bottom:15px;border-bottom:1px solid var(--line)}
+.demo-nav button{white-space:nowrap;border:1px solid #e1e8f1;background:#f8fafc;color:#53647a;border-radius:8px;padding:9px 12px;font-size:11px;font-weight:750}
+.demo-nav button.active{background:#eaf0ff;border-color:#cbd9ff;color:#2459d6}
+.demo-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.demo-kpi{padding:14px;border:1px solid var(--line);border-radius:11px}.demo-kpi small{color:#7b899b;font-size:10px}.demo-kpi strong{display:block;font-size:23px;margin-top:6px}
+.demo-panel{border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:12px}.demo-panel h3{font-size:14px;margin:0 0 12px}
+.demo-list{display:grid;gap:9px}.demo-item{display:flex;justify-content:space-between;gap:12px;padding:10px;background:#f8fafc;border-radius:8px;font-size:11px}.demo-item span:last-child{color:#64748b;text-align:right}
+.demo-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+@media(max-width:600px){.demo-shell{padding:16px;max-height:calc(100vh - 20px)}.demo-kpis{grid-template-columns:repeat(2,1fr)}.demo-top h2{font-size:19px}}
+\n@media(max-width:850px){.layout{grid-template-columns:1fr}.brand-panel{display:none}.auth-area{align-items:flex-start;padding:22px 14px}.card{margin:auto 0}.mobile-brand{display:flex}}
+@media(max-width:480px){.auth-area{padding:12px}.card{padding:22px 18px;border-radius:17px}.grid2{grid-template-columns:1fr}.full{grid-column:auto}.row{align-items:flex-start}.heading h2{font-size:23px}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="brand-panel">
+  <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><path d="M4 18 12 4l8 14H4Z"/><path d="m8 18 4-7 4 7"/></svg></span>OrbitOps</div>
+  <div class="brand-copy"><div class="eyebrow">Operations command center</div><h1>Every zone.<br>In sync.</h1><p>A secure workspace for city operations, dispatch performance, field teams and merchant networks.</p><div class="features"><div class="feature"><i>⌖</i> Zone-scoped operational visibility</div><div class="feature"><i>↗</i> Dispatch and SLA workflows</div><div class="feature"><i>◈</i> Verified, role-based team access</div></div></div>
+  <div class="foot"><span>© 2026 OrbitOps Operations</span><span>Privacy-first access</span></div>
+</aside>
+<main class="auth-area"><section class="card" aria-label="OrbitOps secure access">
+<div class="mobile-brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M4 18 12 4l8 14H4Z"/><path d="m8 18 4-7 4 7"/></svg></span>OrbitOps</div>
+
+<div id="authShell" class="view active">
+  <div class="heading"><h2>Welcome to OrbitOps</h2><p>Sign in to your workspace or request team access.</p></div>
+  <div class="tabs" role="tablist"><button class="tab" id="tabLogin" role="tab" aria-selected="true">Sign in</button><button class="tab" id="tabRegister" role="tab" aria-selected="false">Sign up</button></div>
+  <div id="loginPanel">
+    <form class="form" id="loginForm" novalidate>
+      <div class="field"><label for="loginEmail">Work email</label><input id="loginEmail" type="email" autocomplete="username" placeholder="name@company.com" maxlength="150" required></div>
+      <div class="field"><label for="loginPassword">Password</label><div class="pw-wrap"><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter your password" maxlength="128" required><button class="toggle" type="button" data-toggle="loginPassword">Show</button></div></div>
+      <div class="row"><label class="check"><input id="rememberDevice" type="checkbox" autocomplete="off">Remember this device</label><button class="link" type="button" id="forgotLink">Forgot password?</button></div>
+      <div id="loginAlert" class="alert" role="alert"></div><button class="primary" id="loginButton" type="submit">Continue securely</button><button class="secondary" id="demoEntry" type="button" style="width:100%;height:46px;border-color:#cbd8f0;color:#2459d6;background:#f7f9ff;font-weight:800">Open Demo Workspace · Test Mode</button><div class="hint" style="text-align:center">Demo mode uses sample data only. No real sign-in or account access.</div>
+      <div class="note"><span class="glyph">◈</span><div><b>Protected workspace</b>Passwords and verification codes are sent only to the authentication service. This interface does not save credentials in browser storage.</div></div>
+      <div class="smallprint">Multi-factor verification is required for protected accounts.</div>
+    </form>
+  </div>
+  <div id="registerPanel" class="hide">
+    <form class="form" id="registerForm" novalidate>
+      <div class="grid2">
+        <div class="field full"><label for="regName">Full name</label><input id="regName" autocomplete="name" maxlength="100" placeholder="Your full name" required></div>
+        <div class="field full"><label for="regEmail">Work email</label><input id="regEmail" type="email" autocomplete="email" maxlength="150" placeholder="name@company.com" required></div>
+        <div class="field"><label for="regRole">Requested role</label><select id="regRole" required><option value="">Select role</option><option>Area Manager</option><option>City Operations Lead</option><option>Viewer</option></select></div>
+        <div class="field"><label for="regZone">Requested zone</label><select id="regZone" required><option value="">Select zone</option><option>Bengaluru · North</option><option>Bengaluru · Central</option><option>Bengaluru · East</option><option>Bengaluru · South</option></select></div>
+        <div class="field full"><label for="regPassword">Create password</label><div class="pw-wrap"><input id="regPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" placeholder="At least 12 characters" required><button class="toggle" type="button" data-toggle="regPassword">Show</button></div><div class="strength"><div class="strength-top"><span>Password strength</span><span id="strengthText">Not entered</span></div><div class="bars" id="strengthBars"><span></span><span></span><span></span><span></span></div><div class="hint">Use 12+ characters with mixed case, numbers and symbols. Avoid reused passwords.</div></div></div>
+      </div>
+      <label class="check" style="padding:11px;background:#f8fafc;border:1px solid var(--line);border-radius:9px"><input id="privacyConsent" type="checkbox" required><span>I have read the privacy notice and consent to use of my work details for access management, security and operational administration. <b style="color:#b83e45">*</b></span></label>
+      <div id="registerAlert" class="alert" role="alert"></div><button class="primary" type="submit">Request access</button>
+      <div class="note"><span class="glyph">◈</span><div><b>Least-privilege by default</b>New accounts remain Pending Approval. Requested role and zone do not grant access until an authorised administrator approves them.</div></div>
+    </form>
+  </div>
+</div>
+
+<div id="otpView" class="view">
+  <div class="heading"><h2>Verify it’s you</h2><p>Enter the 6-digit verification code from your registered authenticator or approved delivery channel.</p></div>
+  <form class="form" id="otpForm" novalidate>
+    <div class="field"><label for="otpCode">6-digit verification code</label><input id="otpCode" class="code-input" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="••••••" required></div>
+    <div class="otp-meta"><span id="resendLabel">Resend available in 30s</span><button type="button" id="resendOtp" class="subtle-btn" disabled>Resend code</button></div>
+    <div id="otpAlert" class="alert" role="alert"></div><button class="primary" type="submit">Verify and sign in</button>
+    <div class="row"><span class="hint">Can't access your authenticator?</span><button type="button" class="link" id="useRecovery">Use a recovery code</button></div>
+    <div id="recoveryBox" class="field hide"><label for="recoveryCode">Backup recovery code</label><input id="recoveryCode" autocomplete="off" maxlength="64" placeholder="Enter one unused recovery code"><div class="hint">Recovery codes are single-use. Store them offline in a secure place.</div><button class="secondary" type="button" id="verifyRecovery">Verify recovery code</button></div>
+    <div class="note"><span class="glyph">◈</span><div><b>Verification privacy</b>Codes are never stored locally or included in URLs. Keep them private and never share them with support staff.</div></div>
+  </form>
+</div>
+
+<div id="resetView" class="view">
+  <button class="link" id="backLogin" style="margin-bottom:18px">← Back to sign in</button>
+  <div class="heading"><h2>Reset password</h2><p>Enter your work email. If eligible, your organisation’s reset process will send instructions.</p></div>
+  <form class="form" id="resetForm" novalidate><div class="field"><label for="resetEmail">Work email</label><input id="resetEmail" type="email" autocomplete="email" placeholder="name@company.com" required></div><div id="resetAlert" class="alert" role="status"></div><button class="primary" type="submit">Send reset instructions</button><div class="note"><span class="glyph">◈</span><div><b>Account privacy</b>This response does not reveal whether an account exists.</div></div></form>
+</div>
+
+<div id="pendingView" class="view state">
+  <div class="state-icon">✓</div><span class="status-pill">Pending Approval</span><h3>Request received</h3><p>Your account request is awaiting review. Access remains restricted until an authorised administrator approves your role and assigns an allowed zone.</p><button class="primary" id="pendingBack">Return to sign in</button>
+</div>
+<div id="accessView" class="view state">
+  <div class="state-icon">!</div><span id="accessStatusPill" class="status-pill">Access restricted</span><h3 id="accessTitle">Access not available</h3><p id="accessMessage">Your account does not currently have permission to enter the workspace. Contact your organisation’s administrator.</p><button class="primary" id="accessBack">Return to sign in</button>
+</div>
+
+<div id="dashboardView" class="view">
+  <div class="dashboard-head"><div><div class="eyebrow" style="color:#527bd5">ORBITOPS WORKSPACE</div><h2>Account security</h2></div><span id="accountStatus" class="status-pill active">Active</span></div>
+  <div class="note"><span class="glyph">✓</span><div><b>Authenticated session</b>You have completed multi-factor verification. Your actual dashboard content should load from authorised APIs using server-enforced role and zone scope.</div></div>
+  <div class="security-box"><h4>Current session</h4><div class="session-line"><span><i class="dot"></i><span id="sessionState">Session active on this device</span></span><span id="sessionExpiry">Idle timeout: 15 min</span></div><div id="idleInline" class="session-warning hide">You’ll be signed out soon due to inactivity.</div></div>
+  <div class="security-box"><h4>Session & device controls</h4><p class="hint">End your other active sessions if a device is lost or no longer trusted.</p><button class="secondary danger" id="signOutAll">Sign out of all devices</button></div>
+  <div class="row"><button class="secondary" id="signOut">Sign out</button><span class="smallprint">Role and zone changes are audit logged server-side.</span></div>
+</div>
+
+<div id="demoView" class="view">
+ <div class="demo-shell">
+  <div class="demo-top"><div><div class="eyebrow" style="color:#527bd5">ORBITOPS · PREVIEW</div><h2>City Operations Dashboard</h2><div class="hint">Bengaluru sample workspace · simulated data</div></div><span class="demo-tag">DEMO MODE · NO REAL ACCESS</span></div>
+  <div class="demo-nav" role="tablist">
+   <button class="active" data-demo-tab="overview">Overview</button><button data-demo-tab="orders">Orders & Dispatch</button><button data-demo-tab="riders">Fleet & Riders</button><button data-demo-tab="zones">Zones & SLA</button><button data-demo-tab="settlements">COD & Settlements</button>
+  </div>
+  <div id="demoContent">
+   <div class="demo-kpis"><div class="demo-kpi"><small>Active orders</small><strong>1,284</strong></div><div class="demo-kpi"><small>On-time delivery</small><strong>96.8%</strong></div><div class="demo-kpi"><small>Riders online</small><strong>342</strong></div><div class="demo-kpi"><small>Open exceptions</small><strong>18</strong></div></div>
+   <div class="demo-panel"><h3>Live operations snapshot</h3><div class="demo-list"><div class="demo-item"><span>Indiranagar · Delivery SLA</span><span>98.2% · Normal</span></div><div class="demo-item"><span>Whitefield · Demand</span><span>High · Surge watch</span></div><div class="demo-item"><span>Koramangala · Rider supply</span><span>Healthy · 84 online</span></div><div class="demo-item"><span>Electronic City · Exceptions</span><span>5 requiring review</span></div></div></div>
+   <div class="demo-panel"><h3>Priority exception queue</h3><div class="demo-list"><div class="demo-item"><span>ORD-80421 · Delayed pickup</span><span>12 min · Assigned</span></div><div class="demo-item"><span>ORD-80437 · Customer unreachable</span><span>8 min · Review</span></div><div class="demo-item"><span>COD-11902 · Settlement mismatch</span><span>₹2,450 · Open</span></div></div></div>
+  </div>
+  <div class="demo-actions"><button class="secondary" id="exitDemo">Back to sign in</button><button class="primary" id="demoReset" style="width:auto;padding:0 16px">Reset demo view</button></div>
+  <p class="smallprint" style="margin-top:14px">All names, orders, metrics and events shown here are fictional sample data. Demo mode does not create a Firebase session or call authentication APIs.</p>
+ </div>
+</div>
+</section></main></div>
+
+<div class="modal-backdrop" id="idleModal" role="dialog" aria-modal="true" aria-labelledby="idleTitle">
+ <div class="modal"><h3 id="idleTitle">Session about to expire</h3><p>Your session is nearing its inactivity limit. Continue working to keep this session active, or sign out now.</p><div class="session-warning" id="idleCountdown">Signing out soon due to inactivity.</div><div class="modal-actions"><button class="secondary" id="idleLogout">Sign out</button><button class="primary" id="staySignedIn">Stay signed in</button></div></div>
+</div>
+<div class="modal-backdrop" id="confirmAllModal" role="dialog" aria-modal="true" aria-labelledby="allTitle">
+ <div class="modal"><h3 id="allTitle">Sign out of all devices?</h3><p>This will revoke all active sessions for your account, including this device. You’ll need to sign in again.</p><div class="modal-actions"><button class="secondary" id="cancelAll">Cancel</button><button class="primary" id="confirmAll">Sign out everywhere</button></div></div>
+</div>
+
+
+<!-- Firebase Web SDK (modular). Serve over HTTPS or localhost, not file://. -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+  import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-analytics.js";
+  import { getAuth } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+  // Firebase web config is public client configuration, not a server secret.
+  // Restrict this API key in Google Cloud and configure Firebase Auth authorized domains.
+  const firebaseConfig = {
+    apiKey: "AIzaSyAziygmx13jI64yhDNwCoZ-NH1syFkaU2o",
+    authDomain: "ordertho-b60f5.firebaseapp.com",
+    projectId: "ordertho-b60f5",
+    storageBucket: "ordertho-b60f5.firebasestorage.app",
+    messagingSenderId: "452885175704",
+    appId: "1:452885175704:web:120e02b8804ba286f05fed",
+    measurementId: "G-ZJY6GYM9QE"
+  };
+
+  try {
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    // Publish core Firebase services before optional Analytics initialization.
+    // A blocked/unsupported Analytics environment must never break Firebase Auth.
+    window.orbitOpsFirebase = Object.freeze({ app, auth });
+    window.dispatchEvent(new Event("orbitops-firebase-ready"));
+
+    // Analytics is optional. Never send passwords, OTPs, recovery codes,
+    // tokens, email addresses, or other personal data to Analytics.
+    try {
+      if (await isSupported()) getAnalytics(app);
+    } catch (analyticsError) {
+      console.warn("Firebase Analytics is unavailable; authentication remains available.");
+    }
+
+    // Existing /api/auth/* endpoints still own MFA and session issuance.
+    // Do not create a parallel Firebase password session until Firebase MFA
+    // is wired end-to-end, or the second-factor gate could be bypassed.
+  } catch (error) {
+    console.error("Firebase initialization failed.");
+    window.dispatchEvent(new CustomEvent("orbitops-firebase-error"));
+  }
+</script>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const API = '/api/auth';
+const IDLE_MS = 15 * 60 * 1000;
+const WARN_MS = 60 * 1000;
+let challengeId = null;       // Short-lived challenge handle; memory only, never localStorage/sessionStorage.
+let resendAt = 0, resendTimer = null, lastActivity = Date.now(), warningShown = false;
+let idleTimer = null, warningTimer = null, countdownTimer = null, sessionActive = false;
+let loginInFlight = false, verifyInFlight = false;
+
+/* Only allowlisted, non-secret metadata is sent to the audit endpoint.
+   Credential, OTP, recovery code, session ID and tokens are never accepted here.
+   Critical auth events must also be recorded by the backend at the point of decision. */
+async function auditEvent(eventType, metadata={}) {
+  const allowed = new Set(['password_reset_requested','registration_requested','local_signout','signout_all_requested']);
+  if (!allowed.has(eventType)) return;
+  const safeMeta = {};
+  if (typeof metadata.channel === 'string') safeMeta.channel = metadata.channel.slice(0,24);
+  if (typeof metadata.role === 'string') safeMeta.role = metadata.role.slice(0,40);
+  if (typeof metadata.zone === 'string') safeMeta.zone = metadata.zone.slice(0,60);
+  try { await fetch(`${API}/audit-event`, {method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({eventType,metadata:safeMeta})}); } catch (_) { /* Audit transport failure must not leak details to the UI. */ }
+}
+function alertBox(id,msg,type='error'){const el=$(id);el.textContent=msg;el.className='alert show '+type;}
+function clearAlert(id){const el=$(id);el.textContent='';el.className='alert';}
+function showView(id){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));$(id).classList.add('active');}
+function tab(which){$('tabLogin').setAttribute('aria-selected',String(which==='login'));$('tabRegister').setAttribute('aria-selected',String(which==='register'));$('loginPanel').classList.toggle('hide',which!=='login');$('registerPanel').classList.toggle('hide',which!=='register');clearAlert('loginAlert');clearAlert('registerAlert');}
+$('tabLogin').addEventListener('click',()=>tab('login'));$('tabRegister').addEventListener('click',()=>tab('register'));
+$('demoEntry').addEventListener('click',()=>{showView('demoView');});
+$('exitDemo').addEventListener('click',()=>{showView('authShell');tab('login');});
+const demoPanels={
+ overview:`<div class="demo-kpis"><div class="demo-kpi"><small>Active orders</small><strong>1,284</strong></div><div class="demo-kpi"><small>On-time delivery</small><strong>96.8%</strong></div><div class="demo-kpi"><small>Riders online</small><strong>342</strong></div><div class="demo-kpi"><small>Open exceptions</small><strong>18</strong></div></div><div class="demo-panel"><h3>Live operations snapshot</h3><div class="demo-list"><div class="demo-item"><span>Indiranagar · Delivery SLA</span><span>98.2% · Normal</span></div><div class="demo-item"><span>Whitefield · Demand</span><span>High · Surge watch</span></div><div class="demo-item"><span>Koramangala · Rider supply</span><span>Healthy · 84 online</span></div><div class="demo-item"><span>Electronic City · Exceptions</span><span>5 requiring review</span></div></div></div><div class="demo-panel"><h3>Priority exception queue</h3><div class="demo-list"><div class="demo-item"><span>ORD-80421 · Delayed pickup</span><span>12 min · Assigned</span></div><div class="demo-item"><span>ORD-80437 · Customer unreachable</span><span>8 min · Review</span></div><div class="demo-item"><span>COD-11902 · Settlement mismatch</span><span>₹2,450 · Open</span></div></div></div>`,
+ orders:`<div class="demo-panel"><h3>Orders & Dispatch</h3><div class="demo-list"><div class="demo-item"><span>ORD-80421 · Grocery · Indiranagar</span><span>Out for pickup</span></div><div class="demo-item"><span>ORD-80437 · Pharmacy · Whitefield</span><span>Exception review</span></div><div class="demo-item"><span>ORD-80452 · Food · Koramangala</span><span>Delivered</span></div></div></div>`,
+ riders:`<div class="demo-kpis"><div class="demo-kpi"><small>Online</small><strong>342</strong></div><div class="demo-kpi"><small>On delivery</small><strong>219</strong></div><div class="demo-kpi"><small>Available</small><strong>103</strong></div><div class="demo-kpi"><small>Offline</small><strong>27</strong></div></div><div class="demo-panel"><h3>Fleet status</h3><div class="demo-list"><div class="demo-item"><span>Rider R-104 · North zone</span><span>Available</span></div><div class="demo-item"><span>Rider R-208 · Central zone</span><span>On delivery</span></div><div class="demo-item"><span>Rider R-319 · East zone</span><span>Break</span></div></div></div>`,
+ zones:`<div class="demo-panel"><h3>Zone health & SLA</h3><div class="demo-list"><div class="demo-item"><span>North Bengaluru</span><span>97.4% · Healthy</span></div><div class="demo-item"><span>Central Bengaluru</span><span>98.1% · Healthy</span></div><div class="demo-item"><span>East Bengaluru</span><span>92.6% · Surge watch</span></div><div class="demo-item"><span>South Bengaluru</span><span>95.8% · Normal</span></div></div></div>`,
+ settlements:`<div class="demo-kpis"><div class="demo-kpi"><small>COD collected</small><strong>₹4.82L</strong></div><div class="demo-kpi"><small>Pending</small><strong>₹38.4K</strong></div></div><div class="demo-panel"><h3>Settlement queue</h3><div class="demo-list"><div class="demo-item"><span>SET-2108 · North cluster</span><span>Reconciled</span></div><div class="demo-item"><span>SET-2112 · East cluster</span><span>Pending review</span></div><div class="demo-item"><span>SET-2116 · Central cluster</span><span>Processing</span></div></div></div>`
+};
+document.querySelectorAll('[data-demo-tab]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-demo-tab]').forEach(b=>b.classList.toggle('active',b===btn));$('demoContent').innerHTML=demoPanels[btn.dataset.demoTab]||demoPanels.overview;}));
+$('demoReset').addEventListener('click',()=>{document.querySelector('[data-demo-tab="overview"]').click();});
+
+document.querySelectorAll('[data-toggle]').forEach(btn=>btn.addEventListener('click',()=>{const input=$(btn.dataset.toggle),show=input.type==='password';input.type=show?'text':'password';btn.textContent=show?'Hide':'Show';btn.setAttribute('aria-label',show?'Hide password':'Show password');}));
+function scorePassword(p){let n=0;if(p.length>=12)n++;if(/[a-z]/.test(p)&&/[A-Z]/.test(p))n++;if(/\d/.test(p))n++;if(/[^A-Za-z0-9]/.test(p))n++;return n;}
+$('regPassword').addEventListener('input',e=>{const p=e.target.value,s=scorePassword(p),labels=['Not entered','Weak','Fair','Good','Strong'];$('strengthText').textContent=p?labels[s]:'Not entered';[...$('strengthBars').children].forEach((b,i)=>b.className=i<s?'on '+(s<2?'weak':s===2?'fair':s===3?'good':'strong'):'');});
+const validEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+function genericAuthError(){return 'Unable to sign in with those details. Check your credentials or reset your password.';}
+
+/* Password authentication: server validates credentials and records success/failure audit events.
+   A successful password check must return a short-lived MFA challenge, not an access token. */
+$('loginForm').addEventListener('submit',async e=>{
+ e.preventDefault();clearAlert('loginAlert');if(loginInFlight)return;
+ const email=$('loginEmail').value.trim(),password=$('loginPassword').value;
+ if(!validEmail(email)||!password){alertBox('loginAlert','Enter a valid work email and password.');return;}
+ loginInFlight=true;$('loginButton').disabled=true;
+ try{
+   const r=await fetch(`${API}/login`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,rememberDevice:$('rememberDevice').checked})});
+   const d=await r.json().catch(()=>({}));
+   if(r.ok&&d.mfaRequired===true&&typeof d.challengeId==='string'){
+     challengeId=d.challengeId;resendAt=Date.now()+30000;$('otpCode').value='';$('recoveryCode').value='';$('recoveryBox').classList.add('hide');clearAlert('otpAlert');showView('otpView');startResendTimer();$('otpCode').focus();
+   } else { alertBox('loginAlert',genericAuthError()); }
+ }catch(_){alertBox('loginAlert','Sign in is temporarily unavailable. Please try again shortly.');}
+ finally{$('loginPassword').value='';loginInFlight=false;$('loginButton').disabled=false;}
+});
+function startResendTimer(){
+ if(resendTimer)clearInterval(resendTimer);
+ const tick=()=>{const left=Math.max(0,Math.ceil((resendAt-Date.now())/1000));$('resendLabel').textContent=left?`Resend available in ${left}s`:'You can request a new code';$('resendOtp').disabled=left>0;if(!left)clearInterval(resendTimer);};
+ tick();resendTimer=setInterval(tick,500);
+}
+async function verifyMfa(payload){
+ if(verifyInFlight)return;
+ if(!challengeId){showView('authShell');tab('login');alertBox('loginAlert','Your verification session expired. Please sign in again.');return;}
+ clearAlert('otpAlert');verifyInFlight=true;
+ const verifyButtons=[$('otpForm').querySelector('button[type="submit"]'),$('verifyRecovery')];
+ verifyButtons.forEach(b=>b.disabled=true);
+ try{
+  const r=await fetch(`${API}/mfa/verify`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({challengeId,...payload})});
+  const d=await r.json().catch(()=>({}));
+  if(r.ok&&d.authenticated===true){
+    challengeId=null;
+    const accessStatus=typeof d.accessStatus==='string'?d.accessStatus.toLowerCase():'pending';
+    if(accessStatus!=='active'){
+      sessionActive=false;clearSessionTimers();
+      $('accessStatusPill').textContent=accessStatus==='suspended'?'Suspended':'Pending Approval';
+      $('accessStatusPill').className='status-pill '+(accessStatus==='suspended'?'suspended':'');
+      $('accessTitle').textContent=accessStatus==='suspended'?'Account suspended':'Approval pending';
+      $('accessMessage').textContent=accessStatus==='suspended'?'This account is currently suspended. Contact your organisation’s administrator for assistance.':'Your identity was verified, but workspace access is not approved yet. Access remains restricted until an authorised administrator approves your role and zone.';
+      showView('accessView');
+      // Immediately invalidate the just-created server session for non-active users.
+      try{await fetch(`${API}/logout`,{method:'POST',credentials:'same-origin'});}catch(_){}
+      return;
+    }
+    sessionActive=true;$('accountStatus').textContent='Active';$('accountStatus').className='status-pill active';
+    $('sessionState').textContent='Session active on this device';showView('dashboardView');startIdleSession();
+  }else{alertBox('otpAlert','Verification failed. Check the code or use an unused recovery code.');}
+ }catch(_){alertBox('otpAlert','Verification is temporarily unavailable. Please try again.');}
+ finally{verifyInFlight=false;verifyButtons.forEach(b=>b.disabled=false);}
+}
+$('otpForm').addEventListener('submit',e=>{e.preventDefault();const code=$('otpCode').value.trim();if(!/^\d{6}$/.test(code)){alertBox('otpAlert','Enter the 6-digit verification code.');return;}verifyMfa({code});});
+$('useRecovery').addEventListener('click',()=>{$('recoveryBox').classList.toggle('hide');$('recoveryCode').focus();});
+$('verifyRecovery').addEventListener('click',()=>{const code=$('recoveryCode').value.trim();if(code.length<8){alertBox('otpAlert','Enter a valid recovery code.');return;}verifyMfa({recoveryCode:code});});
+$('resendOtp').addEventListener('click',async()=>{
+ if(Date.now()<resendAt||!challengeId)return;
+ $('resendOtp').disabled=true;
+ try{const r=await fetch(`${API}/mfa/resend`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({challengeId})});if(r.ok){resendAt=Date.now()+30000;alertBox('otpAlert','If the challenge is still valid, a new code has been sent.','ok');startResendTimer();}else{alertBox('otpAlert','A new code could not be sent. Please try again later.');}}
+ catch(_){alertBox('otpAlert','A new code could not be sent. Please try again later.');}
+});
+$('forgotLink').addEventListener('click',()=>{showView('resetView');$('resetEmail').value=$('loginEmail').value.trim();clearAlert('resetAlert');});
+$('backLogin').addEventListener('click',()=>{showView('authShell');tab('login');});
+$('resetForm').addEventListener('submit',async e=>{
+ e.preventDefault();clearAlert('resetAlert');const email=$('resetEmail').value.trim();if(!validEmail(email)){alertBox('resetAlert','Enter a valid work email address.');return;}
+ try{await fetch(`${API}/password/reset-request`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});}catch(_){}
+ await auditEvent('password_reset_requested',{channel:'email'});
+ alertBox('resetAlert','If the address is eligible, password reset instructions will be sent.','ok');
+});
+$('registerForm').addEventListener('submit',async e=>{
+ e.preventDefault();clearAlert('registerAlert');
+ const name=$('regName').value.trim(),email=$('regEmail').value.trim(),role=$('regRole').value,zone=$('regZone').value,pw=$('regPassword').value;
+ if(name.length<2||name.length>100){alertBox('registerAlert','Enter a valid full name.');return;}
+ if(!validEmail(email)){alertBox('registerAlert','Enter a valid work email address.');return;}
+ if(!role||!zone){alertBox('registerAlert','Select a requested role and zone.');return;}
+ if(pw.length<12||scorePassword(pw)<3){alertBox('registerAlert','Choose a stronger password with at least 12 characters, mixed case and a number or symbol.');return;}
+ if(!$('privacyConsent').checked){alertBox('registerAlert','Please accept the privacy and data-handling notice to continue.');return;}
+ try{
+  const r=await fetch(`${API}/registration`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({fullName:name,email,requestedRole:role,requestedZone:zone,password:pw,privacyConsent:true})});
+  if(!r.ok){alertBox('registerAlert','We could not submit your request. Please check your details and try again.');return;}
+  await auditEvent('registration_requested',{role,zone});$('registerForm').reset();$('regPassword').dispatchEvent(new Event('input'));showView('pendingView');
+ }catch(_){alertBox('registerAlert','Registration is temporarily unavailable. Please try again shortly.');}
+ finally{$('regPassword').value='';}
+});
+$('pendingBack').addEventListener('click',()=>{showView('authShell');tab('login');});
+$('accessBack').addEventListener('click',()=>{showView('authShell');tab('login');});
+
+/* Session lifetime is enforced by the server. The client timer is only a warning/UX layer.
+   Never put session tokens in JS storage; use Secure, HttpOnly, SameSite cookies server-side. */
+function clearSessionTimers(){[idleTimer,warningTimer,countdownTimer].forEach(t=>{if(t)clearTimeout(t);});idleTimer=warningTimer=countdownTimer=null;}
+function startIdleSession(){clearSessionTimers();lastActivity=Date.now();warningShown=false;sessionActive=true;$('idleInline').classList.add('hide');warningTimer=setTimeout(showIdleWarning,IDLE_MS-WARN_MS);idleTimer=setTimeout(idleSignOut,IDLE_MS);}
+function showIdleWarning(){if(!sessionActive)return;warningShown=true;$('idleModal').classList.add('show');let left=60;$('idleCountdown').textContent=`Automatic sign out in ${left} seconds.`;countdownTimer=setInterval(()=>{left--;if(left<=0){clearInterval(countdownTimer);return;} $('idleCountdown').textContent=`Automatic sign out in ${left} seconds.`;},1000);}
+async function extendSession(){try{const r=await fetch(`${API}/session/extend`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'}});if(!r.ok)throw new Error();$('idleModal').classList.remove('show');startIdleSession();}catch(_){await doSignOut(false);}}
+async function idleSignOut(){if(!sessionActive)return;$('idleModal').classList.remove('show');await doSignOut(true);}
+async function doSignOut(idle=false){
+ sessionActive=false;clearSessionTimers();try{await fetch(`${API}/logout`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({reason:idle?'idle_timeout':'user_initiated'})});}catch(_){}
+ await auditEvent('local_signout',{channel:idle?'idle':'user'});showView('authShell');tab('login');$('loginPassword').value='';$('rememberDevice').checked=false;
+}
+function activity(){if(!sessionActive||warningShown)return;lastActivity=Date.now();clearSessionTimers();warningTimer=setTimeout(showIdleWarning,IDLE_MS-WARN_MS);idleTimer=setTimeout(idleSignOut,IDLE_MS);}
+['pointerdown','keydown','touchstart','mousemove'].forEach(ev=>document.addEventListener(ev,activity,{passive:true}));
+$('staySignedIn').addEventListener('click',extendSession);$('idleLogout').addEventListener('click',()=>doSignOut(false));$('signOut').addEventListener('click',()=>doSignOut(false));
+$('signOutAll').addEventListener('click',()=>$('confirmAllModal').classList.add('show'));
+$('cancelAll').addEventListener('click',()=>$('confirmAllModal').classList.remove('show'));
+$('confirmAll').addEventListener('click',async()=>{
+ $('confirmAll').disabled=true;
+ try{const r=await fetch(`${API}/sessions/revoke-all`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'}});if(!r.ok)throw new Error();await auditEvent('signout_all_requested');$('confirmAllModal').classList.remove('show');await doSignOut(false);}
+ catch(_){$('confirmAllModal').classList.remove('show');alert('Could not sign out other devices. Please try again.');}
+ finally{$('confirmAll').disabled=false;}
+});
+})();
+</script>
+</body>
+</html>

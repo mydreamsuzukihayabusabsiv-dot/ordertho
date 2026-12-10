@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Ordertho · Fleet Dispatch</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: { extend: { colors: { brand: { 500: '#0ea5e9', 600: '#0284c7', 700: '#0369a1' } } } }
+    }
+  </script>
+  <style>
+    html { -webkit-tap-highlight-color: transparent; }
+    .sidebar-transition { transition: transform .25s ease; }
+    .fade-in { animation: fadeIn .2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .bottom-nav { padding-bottom: env(safe-area-inset-bottom, 0); }
+    #toast-box { position: fixed; bottom: 5.5rem; left: 50%; transform: translateX(-50%); z-index: 90; width: min(92vw, 22rem); display: flex; flex-direction: column; gap: .4rem; pointer-events: none; }
+    @media (min-width: 1024px) { #toast-box { bottom: 1.5rem; } }
+    .toast { pointer-events: auto; padding: .7rem 1rem; border-radius: .75rem; font-size: .85rem; font-weight: 500; box-shadow: 0 8px 24px -6px rgb(0 0 0 / .18); animation: fadeIn .2s; }
+    .toast-ok { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .toast-err { background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
+    .toast-info { background: #f0f9ff; color: #0369a1; border: 1px solid #bae6fd; }
+    .radar-cell { min-height: 5.5rem; }
+    .rider-dot { width: 10px; height: 10px; border-radius: 9999px; box-shadow: 0 0 0 2px #fff; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased">
+  <div id="toast-box" aria-live="polite"></div>
+  <div id="overlay" class="fixed inset-0 bg-black/40 z-40 hidden lg:hidden" onclick="closeSidebar()"></div>
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar" class="fixed top-0 left-0 z-50 h-full w-64 bg-slate-900 text-white sidebar-transition -translate-x-full lg:translate-x-0 flex flex-col">
+    <div class="flex items-center gap-3 px-4 py-4 border-b border-slate-700">
+      <div class="w-9 h-9 rounded-lg bg-brand-500 flex items-center justify-center font-bold text-lg">O</div>
+      <div>
+        <div class="font-semibold text-sm">Ordertho</div>
+        <div class="text-[11px] text-slate-400">Fleet & Dispatch</div>
+      </div>
+      <button onclick="closeSidebar()" class="ml-auto lg:hidden text-slate-400">✕</button>
+    </div>
+    <nav class="flex-1 overflow-y-auto no-scrollbar py-3 px-2 space-y-0.5">
+      <p class="px-3 text-[10px] font-semibold text-slate-500 uppercase mb-1">Dispatch</p>
+      <button data-nav="live" onclick="go('live')" class="nav-item w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium bg-brand-600 text-white">🗺 Live Command</button>
+      <button data-nav="riders" onclick="go('riders')" class="nav-item w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800">🛵 Active Riders</button>
+      <button data-nav="batches" onclick="go('batches')" class="nav-item w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800">📦 Route Batching</button>
+      <button data-nav="vehicles" onclick="go('vehicles')" class="nav-item w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800">🔋 Vehicle & Battery</button>
+      <button data-nav="alerts" onclick="go('alerts')" class="nav-item w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800">⚠ Alerts <span id="badge-alerts" class="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500 text-white hidden">0</span></button>
+    </nav>
+    <div class="px-4 py-3 border-t border-slate-700 text-[11px] text-slate-500 flex justify-between">
+      <span>v1.0 · Firebase-ready</span>
+      <button onclick="document.documentElement.classList.toggle('dark');toast('Theme','info')">◐</button>
+    </div>
+  </aside>
+
+  <div class="lg:ml-64 min-h-screen flex flex-col pb-16 lg:pb-0">
+    <!-- TOP BAR -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-3 sm:px-5 py-2.5 flex flex-wrap items-center gap-2">
+      <button onclick="openSidebar()" class="lg:hidden p-2 -ml-1 rounded-lg hover:bg-slate-100">☰</button>
+      <select id="zone-select" onchange="onZone()" class="text-sm font-medium rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 max-w-[10rem]">
+        <option value="all">All Zones</option>
+        <option value="North">North / Kothanur</option>
+        <option value="Central">Central</option>
+        <option value="South">South</option>
+        <option value="East">East</option>
+        <option value="Koramangala">Koramangala Hub</option>
+      </select>
+      <button id="auto-btn" onclick="toggleAuto()" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">Auto-Assign ON</button>
+      <div class="flex items-center gap-1.5 text-xs text-slate-500"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Live</div>
+      <div class="flex-1"></div>
+      <div class="relative w-full sm:w-52 order-last sm:order-none basis-full sm:basis-auto">
+        <input id="global-q" type="search" placeholder="Order / Rider / Vehicle…" class="w-full pl-8 pr-3 py-1.5 text-sm rounded-lg border border-slate-200 bg-slate-50" oninput="onSearch(this.value)"/>
+        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+      </div>
+    </header>
+
+    <main class="flex-1 p-3 sm:p-5 space-y-4">
+      <!-- KPI always visible on live -->
+      <div id="kpi-strip" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3"></div>
+
+      <!-- LIVE DISPATCH -->
+      <section id="view-live" class="view fade-in space-y-4">
+        <div class="grid grid-cols-1 xl:grid-cols-5 gap-4">
+          <!-- Unassigned queue -->
+          <div class="xl:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col max-h-[70vh]">
+            <div class="px-4 py-3 border-b flex justify-between items-center">
+              <h3 class="font-semibold text-sm">Unassigned & At-Risk</h3>
+              <span id="unassigned-count" class="text-xs text-slate-500 tabular">0</span>
+            </div>
+            <div id="dispatch-queue" class="flex-1 overflow-y-auto no-scrollbar divide-y divide-slate-100"></div>
+          </div>
+          <!-- Radar / zone grid -->
+          <div class="xl:col-span-3 bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="font-semibold text-sm">Live Zone Radar</h3>
+              <div class="flex flex-wrap gap-2 text-[10px] text-slate-500">
+                <span class="flex items-center gap-1"><span class="rider-dot bg-emerald-500"></span> Idle</span>
+                <span class="flex items-center gap-1"><span class="rider-dot bg-sky-500"></span> On trip</span>
+                <span class="flex items-center gap-1"><span class="rider-dot bg-amber-500"></span> Low batt / delay</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-violet-400"></span> Merchant</span>
+              </div>
+            </div>
+            <div id="radar-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIDERS -->
+      <section id="view-riders" class="view hidden fade-in space-y-4">
+        <div><h2 class="text-lg font-bold">Active Riders & Shift Roster</h2><p class="text-xs text-slate-500">Online · idle · on-delivery · break</p></div>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3" id="rider-status-kpis"></div>
+        <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
+          <div class="p-3 border-b flex gap-2 flex-wrap">
+            <input id="riders-q" type="search" placeholder="Search riders…" class="flex-1 max-w-xs text-sm rounded-lg border bg-slate-50 px-3 py-2" oninput="renderRiders()"/>
+            <select id="riders-status" onchange="renderRiders()" class="text-sm rounded-lg border bg-slate-50 px-3 py-2">
+              <option value="all">All</option><option>Available</option><option>On Delivery</option><option>Break</option><option>Offline</option>
+            </select>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm min-w-[720px]">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr>
+                <th class="px-3 py-2.5 text-left">Rider</th><th class="px-3 py-2.5 text-left">Phone</th><th class="px-3 py-2.5 text-left">Zone</th>
+                <th class="px-3 py-2.5 text-left">Status</th><th class="px-3 py-2.5 text-left">Vehicle</th><th class="px-3 py-2.5 text-left">Battery</th>
+                <th class="px-3 py-2.5 text-left">Shift</th><th class="px-3 py-2.5 text-left">Trips</th><th class="px-3 py-2.5 text-left">COD</th><th class="px-3 py-2.5 text-right">Actions</th>
+              </tr></thead>
+              <tbody id="riders-tbody" class="divide-y"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- BATCHING -->
+      <section id="view-batches" class="view hidden fade-in space-y-4">
+        <div><h2 class="text-lg font-bold">Route & Order Batching</h2><p class="text-xs text-slate-500">Club nearby same-direction orders</p></div>
+        <div id="batch-suggestions" class="grid grid-cols-1 lg:grid-cols-2 gap-3"></div>
+      </section>
+
+      <!-- VEHICLES -->
+      <section id="view-vehicles" class="view hidden fade-in space-y-4">
+        <div><h2 class="text-lg font-bold">Vehicle, EV & Battery Ops</h2><p class="text-xs text-slate-500">EV · petrol · hub status</p></div>
+        <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm min-w-[640px]">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr>
+                <th class="px-3 py-2.5 text-left">Vehicle</th><th class="px-3 py-2.5 text-left">Type</th><th class="px-3 py-2.5 text-left">Rider</th>
+                <th class="px-3 py-2.5 text-left">Battery / Fuel</th><th class="px-3 py-2.5 text-left">Hub</th><th class="px-3 py-2.5 text-left">Status</th><th class="px-3 py-2.5 text-right">Action</th>
+              </tr></thead>
+              <tbody id="vehicles-tbody" class="divide-y"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ALERTS -->
+      <section id="view-alerts" class="view hidden fade-in space-y-4">
+        <div><h2 class="text-lg font-bold">Dispatch Alerts & Reassignments</h2><p class="text-xs text-slate-500">Delayed pickups · SOS · cancellations</p></div>
+        <div id="alerts-list" class="bg-white rounded-xl border shadow-sm divide-y overflow-hidden"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t bottom-nav flex justify-around py-1.5">
+    <button onclick="go('live')" data-bnav="live" class="bnav flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] text-brand-600 font-semibold">🗺 Live</button>
+    <button onclick="go('riders')" data-bnav="riders" class="bnav flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] text-slate-500">🛵 Riders</button>
+    <button onclick="go('batches')" data-bnav="batches" class="bnav flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] text-slate-500">📦 Batches</button>
+    <button onclick="go('vehicles')" data-bnav="vehicles" class="bnav flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] text-slate-500">🔋 Fleet</button>
+    <button onclick="go('alerts')" data-bnav="alerts" class="bnav flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] text-slate-500">⚠ Alerts</button>
+  </nav>
+
+  <!-- DRAWER -->
+  <div id="drawer" class="fixed inset-0 z-[70] hidden items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4" onclick="if(event.target===this)closeDrawer()">
+    <div class="bg-white w-full sm:max-w-md sm:rounded-xl rounded-t-2xl shadow-xl max-h-[85vh] overflow-y-auto">
+      <div class="sticky top-0 bg-white border-b px-4 py-3 flex justify-between"><h3 id="drawer-title" class="font-semibold">Details</h3><button onclick="closeDrawer()">✕</button></div>
+      <div id="drawer-body" class="p-4 text-sm space-y-2"></div>
+      <div id="drawer-actions" class="p-4 pt-0 flex flex-wrap gap-2"></div>
+    </div>
+  </div>
+
+  <script type="module">
+  /* === FIREBASE CONFIG (Ordertho) === */
+  const firebaseConfig = {
+    apiKey: "AIzaSyAziygmx13jI64yhDNwCoZ-NH1syFkaU2o",
+    authDomain: "ordertho-b60f5.firebaseapp.com",
+    projectId: "ordertho-b60f5",
+    storageBucket: "ordertho-b60f5.firebasestorage.app",
+    messagingSenderId: "452885175704",
+    appId: "1:452885175704:web:120e02b8804ba286f05fed",
+    measurementId: "G-ZJY6GYM9QE"
+  };
+  window.firebaseConfig = firebaseConfig;
+  const isConfigured = !!(firebaseConfig.apiKey && !String(firebaseConfig.apiKey).includes('YOUR_'));
+  /**
+   * dataService — mock now; swap with Firestore onSnapshot later:
+   *   onSnapshot(collection(db,'dispatchOrders'), snap => { ... refresh })
+   */
+  window.dataService = {
+    mode: isConfigured ? 'config-ready-mock' : 'mock',
+    subscribe: (col, cb) => { console.log('[Fleet] subscribe', col, '→ mock'); cb(); return () => {}; }
+  };
+  console.log('[Fleet Dispatch] Firebase', isConfigured ? 'config loaded' : 'placeholder', '· mock data active');
+  </script>
+
+  <script>
+  /* ========== MOCK DATA ========== */
+  const mock = {
+    kpis: { unassigned: 7, available: 12, onTrip: 34, avgPickupDrop: 26, utilization: 78 },
+    autoAssign: true,
+    zone: 'all',
+    orders: [
+      { id: 'ORD-3101', zone: 'South', merchant: 'Tandoori Nights', drop: 'HSR', km: 2.4, prep: 'Ready', surge: true, payout: 45, urgency: 4, status: 'Unassigned' },
+      { id: 'ORD-3102', zone: 'East', merchant: 'Burger Hub', drop: 'Indiranagar', km: 1.8, prep: 'Ready in 3m', surge: false, payout: 35, urgency: 8, status: 'Unassigned' },
+      { id: 'ORD-3103', zone: 'North', merchant: 'Spice Route', drop: 'Kothanur', km: 3.1, prep: 'Ready', surge: true, payout: 52, urgency: 2, status: 'Unassigned' },
+      { id: 'ORD-3104', zone: 'Central', merchant: 'Cafe Mocha', drop: 'MG Road', km: 1.2, prep: 'Ready', surge: false, payout: 30, urgency: 12, status: 'Unassigned' },
+      { id: 'ORD-3105', zone: 'Koramangala', merchant: 'Cloud Kitchen X', drop: 'Koramangala 5th', km: 0.9, prep: 'Ready', surge: false, payout: 28, urgency: 6, status: 'Unassigned' },
+      { id: 'ORD-3106', zone: 'South', merchant: 'Green Bowl', drop: 'BTM', km: 2.0, prep: 'Ready in 3m', surge: true, payout: 48, urgency: 3, status: 'At-Risk' },
+      { id: 'ORD-3107', zone: 'West', merchant: 'Dosa Corner', drop: 'Rajajinagar', km: 4.2, prep: 'Ready', surge: false, payout: 55, urgency: 15, status: 'Unassigned' },
+      { id: 'ORD-3108', zone: 'South', merchant: 'Tandoori Nights', drop: 'JP Nagar', km: 3.5, prep: 'Ready', surge: false, payout: 42, urgency: 9, status: 'Assigned', rider: 'Ravi Kumar' },
+    ],
+    riders: [
+      { name: 'Ravi Kumar', phone: '98765 43210', zone: 'South', status: 'On Delivery', vehicle: 'EV', battery: 62, shift: '6h 20m / 12h', trips: 11, cod: 420, codLimit: 2000, vehicleNo: 'KA-01-EV-102' },
+      { name: 'Suresh N', phone: '91234 56789', zone: 'East', status: 'Available', vehicle: 'Bike', battery: 100, shift: '3h 10m / 10h', trips: 6, cod: 150, codLimit: 1500, vehicleNo: 'KA-03-AB-441' },
+      { name: 'Mohammed Ali', phone: '99887 76655', zone: 'North', status: 'On Delivery', vehicle: 'EV', battery: 28, shift: '7h 05m / 12h', trips: 14, cod: 890, codLimit: 2000, vehicleNo: 'KA-01-EV-088' },
+      { name: 'Lakshmi P', phone: '97654 32109', zone: 'West', status: 'Available', vehicle: 'Bike', battery: 100, shift: '4h 40m / 10h', trips: 9, cod: 0, codLimit: 1500, vehicleNo: 'KA-02-CD-219' },
+      { name: 'Arjun Reddy', phone: '96543 21098', zone: 'Central', status: 'Break', vehicle: 'EV', battery: 45, shift: '2h 50m / 8h', trips: 5, cod: 200, codLimit: 1500, vehicleNo: 'KA-01-EV-155' },
+      { name: 'Deepak S', phone: '95432 10987', zone: 'South', status: 'On Delivery', vehicle: 'Bike', battery: 100, shift: '5h 55m / 12h', trips: 12, cod: 610, codLimit: 2000, vehicleNo: 'KA-05-EF-330' },
+      { name: 'Priya M', phone: '93210 98765', zone: 'North', status: 'Available', vehicle: 'EV', battery: 81, shift: '1h 30m / 8h', trips: 3, cod: 80, codLimit: 1000, vehicleNo: 'KA-01-EV-201' },
+      { name: 'Imran Q', phone: '94321 09876', zone: 'East', status: 'Offline', vehicle: 'Bike', battery: 0, shift: '0h / 10h', trips: 0, cod: 0, codLimit: 1500, vehicleNo: 'KA-03-GH-112' },
+    ],
+    vehicles: [
+      { no: 'KA-01-EV-102', type: 'EV', rider: 'Ravi Kumar', battery: 62, hub: 'South Hub', status: 'On road' },
+      { no: 'KA-01-EV-088', type: 'EV', rider: 'Mohammed Ali', battery: 28, hub: 'North Hub', status: 'Low battery' },
+      { no: 'KA-01-EV-155', type: 'EV', rider: 'Arjun Reddy', battery: 45, hub: 'Central Hub', status: 'On break' },
+      { no: 'KA-01-EV-201', type: 'EV', rider: 'Priya M', battery: 81, hub: 'North Hub', status: 'Idle' },
+      { no: 'KA-03-AB-441', type: 'Petrol', rider: 'Suresh N', battery: 100, hub: 'East Hub', status: 'Idle' },
+      { no: 'KA-05-EF-330', type: 'Petrol', rider: 'Deepak S', battery: 100, hub: 'South Hub', status: 'On road' },
+      { no: 'KA-02-CD-219', type: 'Petrol', rider: 'Lakshmi P', battery: 100, hub: 'West Hub', status: 'Idle' },
+      { no: 'KA-01-EV-077', type: 'EV', rider: '—', battery: 15, hub: 'Koramangala Hub', status: 'Charging' },
+    ],
+    alerts: [
+      { id: 'DA1', sev: 'critical', text: 'ORD-3106 delayed pickup · South · 18 min wait', action: 'reassign' },
+      { id: 'DA2', sev: 'high', text: 'Mohammed Ali battery 28% · suggest swap', action: 'battery' },
+      { id: 'DA3', sev: 'high', text: 'Rider cancellation · ORD-3099 · East', action: 'reassign' },
+      { id: 'DA4', sev: 'medium', text: 'SOS ping resolved · Central (false alarm)', action: 'ack' },
+      { id: 'DA5', sev: 'medium', text: 'COD near limit · Ravi Kumar ₹420 / ₹2000', action: 'cod' },
+    ],
+    zones: [
+      { id: 'North', demand: 8, idle: 2, trip: 6, merchants: 4 },
+      { id: 'Central', demand: 5, idle: 1, trip: 4, merchants: 3 },
+      { id: 'South', demand: 11, idle: 1, trip: 9, merchants: 5 },
+      { id: 'East', demand: 7, idle: 2, trip: 5, merchants: 3 },
+      { id: 'West', demand: 4, idle: 1, trip: 3, merchants: 2 },
+      { id: 'Koramangala', demand: 6, idle: 1, trip: 4, merchants: 4 },
+    ]
+  };
+
+  /* ========== UI HELPERS ========== */
+  function toast(msg, type = 'ok') {
+    const box = document.getElementById('toast-box');
+    const el = document.createElement('div');
+    el.className = 'toast toast-' + (type === 'err' ? 'err' : type === 'info' ? 'info' : 'ok');
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 200); }, 2800);
+  }
+  function pill(s) {
+    const m = {
+      Available: 'bg-emerald-50 text-emerald-700', 'On Delivery': 'bg-sky-50 text-sky-700', Break: 'bg-amber-50 text-amber-700', Offline: 'bg-slate-100 text-slate-600',
+      Unassigned: 'bg-orange-50 text-orange-700', 'At-Risk': 'bg-rose-50 text-rose-700', Assigned: 'bg-sky-50 text-sky-700',
+      'On road': 'bg-sky-50 text-sky-700', Idle: 'bg-emerald-50 text-emerald-700', 'Low battery': 'bg-amber-50 text-amber-800', Charging: 'bg-violet-50 text-violet-700', 'On break': 'bg-amber-50 text-amber-700'
+    };
+    return `<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium ring-1 ring-inset ring-black/5 ${m[s] || 'bg-slate-50'}">${s}</span>`;
+  }
+  function openSidebar() { document.getElementById('sidebar').classList.remove('-translate-x-full'); document.getElementById('overlay').classList.remove('hidden'); }
+  function closeSidebar() { document.getElementById('sidebar').classList.add('-translate-x-full'); document.getElementById('overlay').classList.add('hidden'); }
+  function go(id) {
+    document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+    document.getElementById('view-' + id)?.classList.remove('hidden');
+    document.querySelectorAll('.nav-item').forEach(b => { b.classList.remove('bg-brand-600', 'text-white'); b.classList.add('text-slate-300'); });
+    const n = document.querySelector(`[data-nav="${id}"]`);
+    if (n) { n.classList.add('bg-brand-600', 'text-white'); n.classList.remove('text-slate-300'); }
+    document.querySelectorAll('.bnav').forEach(b => { b.classList.remove('text-brand-600', 'font-semibold'); b.classList.add('text-slate-500'); });
+    const bn = document.querySelector(`[data-bnav="${id}"]`);
+    if (bn) { bn.classList.add('text-brand-600', 'font-semibold'); bn.classList.remove('text-slate-500'); }
+    if (window.innerWidth < 1024) closeSidebar();
+  }
+  function zf(list, key = 'zone') {
+    if (mock.zone === 'all') return list;
+    return list.filter(x => x[key] === mock.zone);
+  }
+  function onZone() { mock.zone = document.getElementById('zone-select').value; refreshAll(); toast(mock.zone === 'all' ? 'All zones' : 'Zone: ' + mock.zone, 'info'); }
+  function toggleAuto() {
+    mock.autoAssign = !mock.autoAssign;
+    const btn = document.getElementById('auto-btn');
+    if (mock.autoAssign) {
+      btn.textContent = 'Auto-Assign ON';
+      btn.className = 'text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200';
+      toast('Auto-assign enabled', 'info');
+    } else {
+      btn.textContent = 'Manual Control';
+      btn.className = 'text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200';
+      toast('Manual control', 'info');
+    }
+  }
+
+  /* ========== KPIs ========== */
+  function renderKpis() {
+    const un = zf(mock.orders).filter(o => o.status === 'Unassigned' || o.status === 'At-Risk').length;
+    const avail = zf(mock.riders).filter(r => r.status === 'Available').length;
+    const trip = zf(mock.riders).filter(r => r.status === 'On Delivery').length;
+    const total = zf(mock.riders).filter(r => r.status !== 'Offline').length;
+    const util = total ? Math.round((trip / total) * 100) : 0;
+    mock.kpis = { unassigned: un, available: avail, onTrip: trip, avgPickupDrop: 26, utilization: util };
+    const cards = [
+      { l: 'Unassigned', v: un, s: 'Urgency queue' },
+      { l: 'Available / Idle', v: avail, s: 'Ready < 2 km' },
+      { l: 'On-Trip', v: trip, s: 'Active deliveries' },
+      { l: 'Avg Pickup→Drop', v: mock.kpis.avgPickupDrop + 'm', s: 'Fulfillment' },
+      { l: 'Fleet Utilization', v: util + '%', s: 'On-trip / online' },
+    ];
+    document.getElementById('kpi-strip').innerHTML = cards.map(c => `
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+        <p class="text-[10px] font-semibold text-slate-500 uppercase">${c.l}</p>
+        <p class="text-xl font-bold tabular mt-0.5">${c.v}</p>
+        <p class="text-[11px] text-slate-500 mt-1">${c.s}</p>
+      </div>`).join('');
+  }
+
+  /* ========== DISPATCH QUEUE ========== */
+  function renderQueue() {
+    let list = zf(mock.orders).filter(o => o.status === 'Unassigned' || o.status === 'At-Risk');
+    list.sort((a, b) => a.urgency - b.urgency);
+    document.getElementById('unassigned-count').textContent = list.length;
+    document.getElementById('dispatch-queue').innerHTML = list.map(o => `
+      <div class="px-4 py-3 hover:bg-slate-50/80">
+        <div class="flex justify-between gap-2">
+          <span class="font-medium text-sm tabular">${o.id}</span>
+          ${pill(o.status)}
+        </div>
+        <div class="text-xs text-slate-500 mt-1">${o.merchant} → ${o.drop} · ${o.zone}</div>
+        <div class="flex flex-wrap gap-2 mt-1.5 text-[11px]">
+          <span class="tabular">${o.km} km</span>
+          <span class="${o.prep === 'Ready' ? 'text-emerald-600 font-medium' : 'text-amber-600'}">${o.prep}</span>
+          ${o.surge ? '<span class="text-rose-600 font-semibold">SURGE</span>' : ''}
+          <span class="text-slate-500">₹${o.payout}</span>
+          <span class="text-slate-400">⏱ ${o.urgency}m</span>
+        </div>
+        <div class="mt-2 flex gap-2">
+          <button onclick="smartAssign('${o.id}')" class="px-2.5 py-1 text-xs font-medium rounded-md bg-brand-600 text-white hover:bg-brand-700">Smart Assign</button>
+          <button onclick="openAssignDrawer('${o.id}')" class="px-2.5 py-1 text-xs font-medium rounded-md bg-slate-100 hover:bg-slate-200">Select Rider</button>
+        </div>
+      </div>`).join('') || '<div class="p-8 text-center text-sm text-slate-400">Queue clear 🎉</div>';
+  }
+
+  function smartAssign(orderId) {
+    const o = mock.orders.find(x => x.id === orderId);
+    if (!o) return;
+    const free = zf(mock.riders).find(r => r.status === 'Available');
+    if (!free) { toast('No available riders nearby', 'err'); return; }
+    o.status = 'Assigned';
+    o.rider = free.name;
+    free.status = 'On Delivery';
+    free.trips += 1;
+    toast(`Smart assign ${orderId} → ${free.name}`);
+    refreshAll();
+  }
+
+  function openAssignDrawer(orderId) {
+    const o = mock.orders.find(x => x.id === orderId);
+    if (!o) return;
+    const free = zf(mock.riders).filter(r => r.status === 'Available' || r.status === 'Break');
+    document.getElementById('drawer-title').textContent = 'Assign ' + o.id;
+    document.getElementById('drawer-body').innerHTML = `
+      <div class="text-slate-500 text-xs mb-2">${o.merchant} → ${o.drop} · ${o.km} km</div>
+      ${free.length ? free.map(r => `
+        <button onclick="assignTo('${orderId}','${r.name}')" class="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 mb-2">
+          <div class="font-medium text-sm">${r.name}</div>
+          <div class="text-xs text-slate-500">${r.zone} · ${r.vehicle} · Batt ${r.battery}%</div>
+        </button>`).join('') : '<p class="text-sm text-slate-400">No free riders in zone</p>'}`;
+    document.getElementById('drawer-actions').innerHTML = '';
+    openDrawer();
+  }
+
+  function assignTo(orderId, riderName) {
+    const o = mock.orders.find(x => x.id === orderId);
+    const r = mock.riders.find(x => x.name === riderName);
+    if (!o || !r) return;
+    o.status = 'Assigned'; o.rider = r.name;
+    r.status = 'On Delivery'; r.trips += 1;
+    toast(`${orderId} → ${r.name}`);
+    closeDrawer();
+    refreshAll();
+  }
+
+  /* ========== RADAR ========== */
+  function renderRadar() {
+    const zones = mock.zone === 'all' ? mock.zones : mock.zones.filter(z => z.id === mock.zone);
+    document.getElementById('radar-grid').innerHTML = zones.map(z => {
+      const idle = mock.riders.filter(r => r.zone === z.id && r.status === 'Available');
+      const trip = mock.riders.filter(r => r.zone === z.id && r.status === 'On Delivery');
+      const low = mock.riders.filter(r => r.zone === z.id && r.battery < 35 && r.vehicle === 'EV');
+      const load = z.demand / Math.max(z.idle + z.trip, 1);
+      const bg = load > 1.3 ? 'bg-rose-50 border-rose-200' : load > 0.9 ? 'bg-amber-50 border-amber-200' : 'bg-emerald-50 border-emerald-200';
+      return `<div class="radar-cell rounded-xl border ${bg} p-3 cursor-pointer" onclick="document.getElementById('zone-select').value='${z.id}';onZone()">
+        <div class="font-semibold text-sm">${z.id}</div>
+        <div class="text-[11px] text-slate-600 mt-1">Demand ${z.demand} · Merchants ${z.merchants}</div>
+        <div class="flex flex-wrap gap-1.5 mt-2">
+          ${idle.slice(0, 4).map(() => '<span class="rider-dot bg-emerald-500" title="Idle"></span>').join('')}
+          ${trip.slice(0, 5).map(() => '<span class="rider-dot bg-sky-500" title="On trip"></span>').join('')}
+          ${low.slice(0, 2).map(() => '<span class="rider-dot bg-amber-500" title="Low batt"></span>').join('')}
+          ${Array.from({ length: Math.min(z.merchants, 3) }).map(() => '<span class="w-2.5 h-2.5 rounded-sm bg-violet-400"></span>').join('')}
+        </div>
+        <div class="text-[10px] text-slate-500 mt-2">${idle.length} idle · ${trip.length} on trip</div>
+      </div>`;
+    }).join('');
+  }
+
+  /* ========== RIDERS ========== */
+  function renderRiders() {
+    const riders = zf(mock.riders);
+    const counts = { Available: 0, 'On Delivery': 0, Break: 0, Offline: 0 };
+    riders.forEach(r => { counts[r.status] = (counts[r.status] || 0) + 1; });
+    document.getElementById('rider-status-kpis').innerHTML = Object.entries(counts).map(([s, n]) =>
+      `<div class="bg-white rounded-xl border p-3 shadow-sm"><p class="text-[10px] font-semibold text-slate-500 uppercase">${s}</p><p class="text-2xl font-bold tabular">${n}</p></div>`
+    ).join('');
+
+    let list = riders;
+    const q = (document.getElementById('riders-q')?.value || '').toLowerCase();
+    const st = document.getElementById('riders-status')?.value || 'all';
+    if (st !== 'all') list = list.filter(r => r.status === st);
+    if (q) list = list.filter(r => Object.values(r).join(' ').toLowerCase().includes(q));
+
+    document.getElementById('riders-tbody').innerHTML = list.map(r => `
+      <tr class="hover:bg-slate-50/80">
+        <td class="px-3 py-2.5 font-medium">${r.name}</td>
+        <td class="px-3 py-2.5 tabular text-slate-600">${r.phone}</td>
+        <td class="px-3 py-2.5">${r.zone}</td>
+        <td class="px-3 py-2.5">${pill(r.status)}</td>
+        <td class="px-3 py-2.5">${r.vehicle}</td>
+        <td class="px-3 py-2.5 tabular ${r.battery < 30 ? 'text-rose-600 font-semibold' : ''}">${r.vehicle === 'EV' ? r.battery + '%' : '—'}</td>
+        <td class="px-3 py-2.5 text-xs tabular">${r.shift}</td>
+        <td class="px-3 py-2.5 tabular">${r.trips}</td>
+        <td class="px-3 py-2.5">
+          <div class="text-xs tabular">₹${r.cod}</div>
+          <div class="h-1.5 bg-slate-100 rounded-full mt-0.5 w-16"><div class="h-full rounded-full ${r.cod / r.codLimit > 0.8 ? 'bg-rose-500' : 'bg-brand-500'}" style="width:${Math.min(100, (r.cod / r.codLimit) * 100)}%"></div></div>
+        </td>
+        <td class="px-3 py-2.5 text-right space-x-1">
+          <button onclick="toast('Calling ${r.name}…','info')" class="px-2 py-1 text-xs rounded-md bg-slate-100">Call</button>
+          <button onclick="openRiderDrawer('${r.name}')" class="px-2 py-1 text-xs rounded-md bg-slate-100">More</button>
+        </td>
+      </tr>`).join('');
+  }
+
+  function openRiderDrawer(name) {
+    const r = mock.riders.find(x => x.name === name);
+    if (!r) return;
+    document.getElementById('drawer-title').textContent = r.name;
+    document.getElementById('drawer-body').innerHTML = Object.entries(r).map(([k, v]) =>
+      `<div class="flex justify-between gap-3"><span class="text-slate-500">${k}</span><span class="font-medium">${v}</span></div>`
+    ).join('');
+    document.getElementById('drawer-actions').innerHTML = `
+      <button onclick="toast('Push sent to ${r.name}','info');closeDrawer()" class="px-3 py-2 text-xs rounded-lg bg-sky-50 text-sky-800">Send push</button>
+      <button onclick="r.status='Offline';toast('${r.name} offline');closeDrawer();refreshAll()" class="px-3 py-2 text-xs rounded-lg bg-rose-50 text-rose-700">Force offline</button>
+      <button onclick="r.cod=0;toast('COD cleared');closeDrawer();refreshAll()" class="px-3 py-2 text-xs rounded-lg bg-emerald-50 text-emerald-700">Mark COD collected</button>
+    `;
+    openDrawer();
+  }
+
+  /* ========== BATCHING ========== */
+  function renderBatches() {
+    // Simple clubbing: same zone unassigned pairs
+    const un = zf(mock.orders).filter(o => o.status === 'Unassigned' || o.status === 'At-Risk');
+    const byZone = {};
+    un.forEach(o => { (byZone[o.zone] = byZone[o.zone] || []).push(o); });
+    const cards = [];
+    Object.entries(byZone).forEach(([zone, arr]) => {
+      if (arr.length < 2) return;
+      for (let i = 0; i < arr.length - 1; i += 2) {
+        const a = arr[i], b = arr[i + 1];
+        if (!b) break;
+        const combinedKm = +(a.km + b.km * 0.6).toFixed(1);
+        const extra = Math.round((a.payout + b.payout) * 0.15);
+        cards.push({ zone, a, b, combinedKm, extra, totalPay: a.payout + b.payout + extra });
+      }
+    });
+    document.getElementById('batch-suggestions').innerHTML = cards.length ? cards.map((c, idx) => `
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+        <div class="flex justify-between mb-2"><span class="font-semibold text-sm">${c.zone} club</span><span class="text-xs text-slate-500">+₹${c.extra} batch bonus</span></div>
+        <div class="text-sm space-y-1">
+          <div class="flex justify-between"><span class="tabular font-medium">${c.a.id}</span><span class="text-slate-500">${c.a.merchant} → ${c.a.drop}</span></div>
+          <div class="flex justify-between"><span class="tabular font-medium">${c.b.id}</span><span class="text-slate-500">${c.b.merchant} → ${c.b.drop}</span></div>
+        </div>
+        <div class="mt-3 flex justify-between text-xs text-slate-500">
+          <span>~${c.combinedKm} km combined</span>
+          <span class="font-semibold text-slate-800">₹${c.totalPay} total</span>
+        </div>
+        <button onclick="clubBatch('${c.a.id}','${c.b.id}')" class="mt-3 w-full py-2 text-xs font-medium rounded-lg bg-brand-600 text-white hover:bg-brand-700">Club & Smart Assign</button>
+      </div>`).join('') : '<div class="col-span-full p-10 text-center text-sm text-slate-400 bg-white rounded-xl border">No clubbing opportunities in current zone filter.</div>';
+  }
+
+  function clubBatch(id1, id2) {
+    const free = zf(mock.riders).find(r => r.status === 'Available');
+    if (!free) { toast('No free rider for batch', 'err'); return; }
+    [id1, id2].forEach(id => {
+      const o = mock.orders.find(x => x.id === id);
+      if (o) { o.status = 'Assigned'; o.rider = free.name; }
+    });
+    free.status = 'On Delivery'; free.trips += 2;
+    toast(`Batched ${id1}+${id2} → ${free.name}`);
+    refreshAll();
+  }
+
+  /* ========== VEHICLES ========== */
+  function renderVehicles() {
+    document.getElementById('vehicles-tbody').innerHTML = mock.vehicles.map(v => `
+      <tr class="hover:bg-slate-50/80">
+        <td class="px-3 py-2.5 font-medium tabular">${v.no}</td>
+        <td class="px-3 py-2.5">${v.type}</td>
+        <td class="px-3 py-2.5">${v.rider}</td>
+        <td class="px-3 py-2.5 tabular ${v.type === 'EV' && v.battery < 30 ? 'text-rose-600 font-semibold' : ''}">${v.type === 'EV' ? v.battery + '%' : 'Fuel OK'}</td>
+        <td class="px-3 py-2.5">${v.hub}</td>
+        <td class="px-3 py-2.5">${pill(v.status)}</td>
+        <td class="px-3 py-2.5 text-right">
+          ${v.type === 'EV' && v.battery < 35 ? `<button onclick="toast('Battery swap queued · ${v.no}','info')" class="px-2 py-1 text-xs rounded-md bg-amber-50 text-amber-800">Queue swap</button>` : ''}
+          <button onclick="toast('${v.no} details','info')" class="px-2 py-1 text-xs rounded-md bg-slate-100">View</button>
+        </td>
+      </tr>`).join('');
+  }
+
+  /* ========== ALERTS ========== */
+  function renderAlerts() {
+    const list = mock.alerts;
+    const badge = document.getElementById('badge-alerts');
+    if (list.length) { badge.textContent = list.length; badge.classList.remove('hidden'); }
+    else badge.classList.add('hidden');
+    const sev = { critical: 'border-l-rose-500', high: 'border-l-amber-500', medium: 'border-l-sky-400' };
+    document.getElementById('alerts-list').innerHTML = list.map(a => `
+      <div class="px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-2 border-l-4 ${sev[a.sev] || ''}">
+        <div class="flex-1 text-sm"><span class="text-[10px] uppercase font-bold text-slate-400 mr-1">${a.sev}</span>${a.text}</div>
+        <button onclick="ackAlert('${a.id}')" class="shrink-0 px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-900 text-white">Handle</button>
+      </div>`).join('') || '<div class="p-10 text-center text-sm text-slate-400">No open alerts</div>';
+  }
+  function ackAlert(id) {
+    const a = mock.alerts.find(x => x.id === id);
+    if (!a) return;
+    if (a.action === 'reassign') toast('Opening reassignment…', 'info');
+    else if (a.action === 'battery') toast('Battery swap notified', 'info');
+    else toast('Acknowledged');
+    mock.alerts = mock.alerts.filter(x => x.id !== id);
+    renderAlerts();
+  }
+
+  /* ========== DRAWER / SEARCH ========== */
+  function openDrawer() { const d = document.getElementById('drawer'); d.classList.remove('hidden'); d.classList.add('flex'); }
+  function closeDrawer() { const d = document.getElementById('drawer'); d.classList.add('hidden'); d.classList.remove('flex'); }
+
+  function onSearch(q) {
+    q = (q || '').trim().toLowerCase();
+    if (q.length < 2) return;
+    if (q.startsWith('ord') || q.startsWith('ka-')) {
+      if (q.startsWith('ord')) { go('live'); }
+      else { go('vehicles'); }
+    } else if (mock.riders.some(r => r.name.toLowerCase().includes(q) || r.phone.includes(q))) {
+      go('riders'); document.getElementById('riders-q').value = q; renderRiders();
+    }
+  }
+
+  function refreshAll() {
+    renderKpis();
+    renderQueue();
+    renderRadar();
+    renderRiders();
+    renderBatches();
+    renderVehicles();
+    renderAlerts();
+  }
+
+  // Auto-assign simulation tick
+  setInterval(() => {
+    if (!mock.autoAssign) return;
+    const pending = mock.orders.filter(o => o.status === 'Unassigned' && o.urgency <= 5);
+    if (!pending.length) return;
+    const o = pending[0];
+    const free = zf(mock.riders).find(r => r.status === 'Available');
+    if (free) {
+      o.status = 'Assigned'; o.rider = free.name;
+      free.status = 'On Delivery'; free.trips += 1;
+      toast(`Auto: ${o.id} → ${free.name}`, 'info');
+      refreshAll();
+    }
+  }, 20000);
+
+  // Urgency tick
+  setInterval(() => {
+    mock.orders.forEach(o => { if (o.status === 'Unassigned' || o.status === 'At-Risk') o.urgency = Math.max(0, o.urgency - 1); });
+    if (document.getElementById('view-live') && !document.getElementById('view-live').classList.contains('hidden')) renderQueue();
+  }, 30000);
+
+  document.addEventListener('DOMContentLoaded', () => {
+    refreshAll();
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+  });
+  </script>
+</body>
+</html>
