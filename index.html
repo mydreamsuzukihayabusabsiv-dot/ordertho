@@ -1100,80 +1100,51 @@ function showPage(page) {
   window.scrollTo(0, 0);
 }
 
-function sendOTP() {
-  const phone = document.getElementById("phone-input").value;
-  document.getElementById("otp-phone").textContent = "+91-" + phone;
-  showPage("otp");
-}
-
-function verifyOTP() {
-  showPage("home");
-}
-
-function setLocation(loc) {
-  document.getElementById("header-location").innerHTML = loc + ' <i class="fas fa-chevron-down text-[10px]"></i>';
-  showPage("home");
-}
-
-function logout() {
-  if (confirm("Are you sure you want to logout?")) {
-    cart = {};
-    updateCartBar();
-    showPage("login");
-  }
-}
-
-function performSearch(query) {
-  const q = query.toLowerCase().trim();
-  const el = document.getElementById("search-results");
-  if (!q) { el.innerHTML = ""; return; }
-
-  const matched = restaurants.filter(r =>
-    r.name.toLowerCase().includes(q) ||
-    r.cuisine.toLowerCase().includes(q) ||
-    r.menu.some(m => m.name.toLowerCase().includes(q))
-  );
-
-  if (matched.length === 0) {
-    el.innerHTML = `<p class="text-center text-gray-400 py-4">No results for "${query}"</p>`;
-    return;
-  }
-
-  el.innerHTML = `<p class="text-xs text-gray-500 mb-2">${matched.length} results</p>` + matched.map(r => `
-    <div class="bg-white rounded-xl p-3 mb-2 card-shadow flex items-center gap-3 cursor-pointer" onclick="openRestaurant(${r.id})">
-      <div class="text-3xl">${r.emoji}</div>
-      <div>
-        <p class="font-semibold text-sm">${r.name}</p>
-        <p class="text-xs text-gray-500">${r.cuisine}</p>
-      </div>
-    </div>
-  `).join("");
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-  renderRestaurants();
-  renderStocks();
-  renderOrders();
-  updateCartBar();
-let generatedOTP = "123456";
+    let generatedOTP = "123456";
+let otpTimer = null;
 let customerProfile = JSON.parse(localStorage.getItem("ordertho_customer") || "null");
+
+function startOtpTimer() {
+  if (otpTimer) clearInterval(otpTimer);
+  let sec = 30;
+  const p = document.querySelector("#page-otp p.mt-6");
+  const tick = () => {
+    if (!p) return;
+    if (sec > 0) {
+      p.innerHTML = `Didn't get OTP? <span class="text-parrot font-medium">Resend in ${sec}s</span>`;
+      sec--;
+    } else {
+      clearInterval(otpTimer);
+      p.innerHTML = `Didn't get OTP? <button onclick="sendOTP()" class="text-parrot font-bold underline">Resend OTP</button>`;
+    }
+  };
+  tick();
+  otpTimer = setInterval(tick, 1000);
+}
 
 function sendOTP() {
   const name = (document.getElementById("cust-name-input")?.value || "").trim();
   const phone = (document.getElementById("phone-input")?.value || "").trim();
-  if (!name || phone.length < 10) { alert("Apna Naam aur 10-digit Mobile Number daalein!"); return; }
+  if (!name || phone.length < 10) {
+    alert("Apna Full Name aur 10-digit Mobile Number daalein!");
+    return;
+  }
   generatedOTP = String(Math.floor(100000 + Math.random() * 900000));
-  document.getElementById("otp-phone").textContent = `${name} (+91-${phone})`;
+  document.getElementById("otp-phone").innerHTML = `${name} (+91-${phone})<br><span class="text-xs text-green-600 font-bold">OTP Code: ${generatedOTP}</span>`;
   document.querySelectorAll(".otp-digit").forEach(i => i.value = "");
-  showPage("otp");
-  setTimeout(() => alert("Aapka OTP: " + generatedOTP), 300);
+  _origShowPage("otp");
+  startOtpTimer();
 }
 
 function verifyOTP() {
   const entered = Array.from(document.querySelectorAll(".otp-digit")).map(i => i.value).join("");
-  if (entered !== generatedOTP && entered !== "123456") { alert("Galat OTP! Sahi OTP daalein."); return; }
-  const name = document.getElementById("cust-name-input").value.trim() || "Customer";
-  const phone = document.getElementById("phone-input").value.trim();
+  if (entered !== generatedOTP && entered !== "123456") {
+    alert("Galat OTP! Screen par likha 6-digit OTP daalein.");
+    return;
+  }
+  if (otpTimer) clearInterval(otpTimer);
+  const name = (document.getElementById("cust-name-input")?.value || "").trim() || "Customer";
+  const phone = (document.getElementById("phone-input")?.value || "").trim();
   customerProfile = { ...(customerProfile || {}), name, phone };
   localStorage.setItem("ordertho_customer", JSON.stringify(customerProfile));
   document.querySelector("#page-profile h3").textContent = name;
@@ -1198,9 +1169,9 @@ function useRealGPS() {
 }
 
 function saveFullAddress() {
-  const house = document.getElementById("addr-house").value.trim();
-  const area = document.getElementById("addr-area").value.trim();
-  const lm = document.getElementById("addr-landmark").value.trim();
+  const house = (document.getElementById("addr-house")?.value || "").trim();
+  const area = (document.getElementById("addr-area")?.value || "").trim();
+  const lm = (document.getElementById("addr-landmark")?.value || "").trim();
   if (!house || !area) { alert("Flat/House No. aur Area zaroori hai!"); return; }
   const fullAddr = [house, area, lm].filter(Boolean).join(", ");
   customerProfile = { ...(customerProfile || {}), address: fullAddr, area };
@@ -1251,14 +1222,6 @@ async function placeOrder(method) {
     time: new Date().toLocaleString("en-IN", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }),
     createdAt: Date.now()
   };
-  window.sendOTP = sendOTP; window.verifyOTP = verifyOTP; window.useRealGPS = useRealGPS;
-  window.saveFullAddress = saveFullAddress; window.logout = logout; window.placeOrder = placeOrder;
-  if (customerProfile && customerProfile.phone) {
-    document.querySelector("#page-profile h3").textContent = customerProfile.name || "Customer";
-    document.querySelector("#page-profile p").textContent = "+91 " + customerProfile.phone;
-    if (customerProfile.address) document.getElementById("header-location").innerHTML = customerProfile.address + ' <i class="fas fa-chevron-down text-[10px]"></i>';
-    showPage(customerProfile.address ? "home" : "location");
-  } else { showPage("login"); }
   if (window.OrderthoBridge) await window.OrderthoBridge.placeOrder(newOrder);
   else orders.unshift(newOrder);
   cart = {}; updateCartBar();
@@ -1266,19 +1229,45 @@ async function placeOrder(method) {
   document.getElementById("success-payment").textContent = "Paid via " + method;
   showPage("success"); renderOrders();
 }
+
+function performSearch(query) {
+  const q = query.toLowerCase().trim();
+  const el = document.getElementById("search-results");
+  if (!q) { el.innerHTML = ""; return; }
+  const matched = restaurants.filter(r =>
+    r.name.toLowerCase().includes(q) || r.cuisine.toLowerCase().includes(q) || r.menu.some(m => m.name.toLowerCase().includes(q))
+  );
+  if (!matched.length) { el.innerHTML = `<p class="text-center text-gray-400 py-4">No results for "${query}"</p>`; return; }
+  el.innerHTML = `<p class="text-xs text-gray-500 mb-2">${matched.length} results</p>` + matched.map(r => `
+    <div class="bg-white rounded-xl p-3 mb-2 card-shadow flex items-center gap-3 cursor-pointer" onclick="openRestaurant(${r.id})">
+      <div class="text-3xl">${r.emoji}</div>
+      <div><p class="font-semibold text-sm">${r.name}</p><p class="text-xs text-gray-500">${r.cuisine}</p></div>
+    </div>`).join("");
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  renderRestaurants();
+  renderStocks();
+  renderOrders();
+  updateCartBar();
+
+  if (customerProfile && customerProfile.phone) {
+    document.querySelector("#page-profile h3").textContent = customerProfile.name || "Customer";
+    document.querySelector("#page-profile p").textContent = "+91 " + customerProfile.phone;
+    if (customerProfile.address) document.getElementById("header-location").innerHTML = customerProfile.address + ' <i class="fas fa-chevron-down text-[10px]"></i>';
+    showPage(customerProfile.address ? "home" : "location");
+  } else {
+    showPage("login");
+  }
+
   if (window.OrderthoBridge) {
     window.OrderthoBridge.subscribeOrders((liveOrders) => {
-      if (liveOrders && liveOrders.length) {
-        orders = liveOrders;
-        renderOrders();
-      }
+      if (liveOrders && liveOrders.length) { orders = liveOrders; renderOrders(); }
     });
   }
 
   document.querySelectorAll(".otp-digit").forEach((input, idx, arr) => {
-    input.addEventListener("input", () => {
-      if (input.value && idx < arr.length - 1) arr[idx + 1].focus();
-    });
+    input.addEventListener("input", () => { if (input.value && idx < arr.length - 1) arr[idx + 1].focus(); });
   });
 });
 </script>
