@@ -697,16 +697,12 @@ function renderMenu() {
   }).join("");
 }
 
+  
 function addToCart(itemId) {
   if (!currentRest) return;
   const item = currentRest.menu.find(m => m.id === itemId);
   if (!item) return;
 
-  const existing = Object.values(cart);
-  if (existing.length > 0 && existing[0].restId !== currentRest.id) {
-    if (!confirm("Your cart contains items from another restaurant. Clear cart and add this item?")) return;
-    cart = {};
-  }
 
   cart[itemId] = {
     item: item,
@@ -785,8 +781,7 @@ function renderCart() {
     return;
   }
 
-  document.getElementById("cart-rest-name").textContent = items[0].restName;
-
+  document.getElementById("cart-rest-name").textContent = [...new Set(items.map(c => c.restName))].join(" + ");
   el.innerHTML = items.map(c => `
     <div class="flex items-center justify-between py-1">
       <div class="flex items-center gap-2 flex-1 pr-2">
