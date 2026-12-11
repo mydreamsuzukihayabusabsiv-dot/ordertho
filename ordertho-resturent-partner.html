@@ -435,7 +435,10 @@ try {
   db = firebase.firestore(app);
   if (firebase.analytics) analytics = firebase.analytics();
 } catch (e) { console.warn("Firebase note:", e.message); }
-
+let kitchenLat = null, kitchenLng = null;
+if (navigator.geolocation) {
+  navigator.geolocation.getCurrentPosition(p => { kitchenLat = p.coords.latitude; kitchenLng = p.coords.longitude; });
+}
 const state = {
   status: "online",
   bufferMins: 0,
@@ -696,7 +699,8 @@ async function confirmAccept() {
     await window.OrderthoBridge.updateOrder(order.id, {
       status: "preparing",
       prepMins: state.selectedPrep,
-      acceptedAt: acceptedAt
+      acceptedAt: acceptedAt,restLat: kitchenLat,
+     restLng: kitchenLng
     });
   }
   switchTab("preparing");
