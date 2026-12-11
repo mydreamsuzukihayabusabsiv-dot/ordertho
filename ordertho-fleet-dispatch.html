@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+  <script src="ordertho-bridge.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Ordertho · Fleet Dispatch</title>
@@ -357,7 +360,7 @@
       </div>`).join('') || '<div class="p-8 text-center text-sm text-slate-400">Queue clear 🎉</div>';
   }
 
-  function smartAssign(orderId) {
+  function smartAssign(orderId) { if (window.OrderthoBridge) OrderthoBridge.updateOrder(orderId, { assignedRider: free.name, riderName: free.name, riderStatus: 'pending_rider', needsReassign: false });
     const o = mock.orders.find(x => x.id === orderId);
     if (!o) return;
     const free = zf(mock.riders).find(r => r.status === 'Available');
@@ -386,7 +389,7 @@
     openDrawer();
   }
 
-  function assignTo(orderId, riderName) {
+  function assignTo(orderId, riderName) {if (window.OrderthoBridge) OrderthoBridge.updateOrder(orderId, { assignedRider: r.name, riderName: r.name, riderStatus: 'pending_rider', needsReassign: false });
     const o = mock.orders.find(x => x.id === orderId);
     const r = mock.riders.find(x => x.name === riderName);
     if (!o || !r) return;
@@ -512,7 +515,20 @@
     });
     free.status = 'On Delivery'; free.trips += 2;
     toast(`Batched ${id1}+${id2} → ${free.name}`);
-    refreshAll();
+    refreshAll();if (window.OrderthoBridge) {
+      OrderthoBridge.subscribeOrders((live) => {
+        if (!live.length) return;
+        mock.orders = live.map(o => ({
+          id: o.id, zone: o.zone || 'South', merchant: o.restName || 'Kitchen', drop: o.customer || 'Customer',
+          km: 2.2, prep: o.status === 'ready' ? 'Ready' : o.status, surge: o.riderStatus === 'rejected',
+          payout: 45, urgency: o.riderStatus === 'rejected' ? 1 : 5,
+          status: (o.riderStatus === 'accepted' || o.status === 'in_transit' || o.status === 'delivered') ? 'Assigned' : (o.riderStatus === 'rejected' ? 'At-Risk' : 'Unassigned'),
+          rider: o.riderName || '—'
+        }));
+        refreshAll();
+      });
+    }
+    
   }
 
   /* ========== VEHICLES ========== */
