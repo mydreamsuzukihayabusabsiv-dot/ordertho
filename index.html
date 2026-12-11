@@ -831,8 +831,8 @@ async function placeOrder(method) {
 
   const newOrder = {
     id: orderId,
-    restName: items[0].restName,
-    restaurant: items[0].restName,
+    restName: [...new Set(items.map(c => c.restName))].join(" + "),
+    restaurant: [...new Set(items.map(c => c.restName))].join(" + "),
     customer: "Akram",
     phone: "+91 " + (document.getElementById("phone-input").value || "8250021449"),
     zone: zoneText,
