@@ -213,9 +213,25 @@
         document.getElementById('mapDrop').href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(myAccepted.zone || 'HSR Layout Bengaluru')}`;
 
         const btn = document.getElementById('stepBtn');
-        if (myAccepted.status === 'preparing' || myAccepted.status === 'ready' || myAccepted.status === 'assigned') {
-          btn.textContent = myAccepted.status === 'preparing' ? '⏳ Kitchen Preparing • Tap when Picked Up' : '🛵 Confirm Picked Up (Out for Delivery)';
-        } else if (myAccepted.status === 'in_transit') {
+        if (!myAccepted.riderAtPickup) {
+          btn.disabled = false;
+          btn.className = 'w-full py-3.5 rounded-xl bg-amber-500 text-white font-extrabold text-sm shadow';
+          btn.textContent = '📍 Reached Restaurant (200m GPS Check)';
+        } else if (myAccepted.status === 'preparing') {
+          btn.disabled = true;
+          btn.className = 'w-full py-3.5 rounded-xl bg-slate-300 text-slate-600 font-extrabold text-sm cursor-not-allowed';
+          btn.textContent = '⏳ At Restaurant • Wait for Food Ready';
+        } else if (myAccepted.status === 'ready' || myAccepted.status === 'assigned') {
+          btn.disabled = false;
+          btn.className = 'w-full py-3.5 rounded-xl bg-amber-600 text-white font-extrabold text-sm shadow';
+          btn.textContent = '🛵 Food Ready! Tap to Pick Up';
+        } else if (myAccepted.status === 'in_transit' && !myAccepted.riderAtDrop) {
+          btn.disabled = false;
+          btn.className = 'w-full py-3.5 rounded-xl bg-sky-600 text-white font-extrabold text-sm shadow';
+          btn.textContent = '📍 Reached Customer (100m GPS Check)';
+        } else if (myAccepted.status === 'in_transit' && myAccepted.riderAtDrop) {
+          btn.disabled = false;
+          btn.className = 'w-full py-3.5 rounded-xl bg-green-600 text-white font-extrabold text-sm shadow';
           btn.textContent = '✓ Confirm Delivered to Customer';
         }
         return;
@@ -273,18 +289,58 @@
       toast('❌ Rejected — Sent to Admin for Reassign');
     }
 
+    function getDistanceMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    function getRiderGPS() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) return reject('GPS not supported');
+        navigator.geolocation.getCurrentPosition(p => resolve(p.coords), () => reject('Phone ka GPS ON aur Allow karein!'), { enableHighAccuracy: true, timeout: 10000 });
+      });
+    }
+
     async function nextStep() {
       if (!activeOrder) return;
-      if (activeOrder.status !== 'in_transit') {
-        await OrderthoBridge.updateOrder(activeOrder.id, { status: 'in_transit', riderName });
-        toast('🛵 Out for Delivery!');
-      } else {
-        await OrderthoBridge.updateOrder(activeOrder.id, { status: 'delivered', riderName });
-        trips++; earn += 65;
-        document.getElementById('tripVal').textContent = trips;
-        document.getElementById('earnVal').textContent = '₹' + earn;
-        toast('🎉 Delivered! +₹65');
-      }
+      try {
+        if (!activeOrder.riderAtPickup) {
+          toast('📡 Checking Restaurant GPS...');
+          const pos = await getRiderGPS();
+          if (activeOrder.restLat && activeOrder.restLng) {
+            const dist = getDistanceMeters(pos.latitude, pos.longitude, activeOrder.restLat, activeOrder.restLng);
+            if (dist > 200) { alert(`❌ Aap Restaurant se ${dist} meter door hain!\n200m ke andar pahunch kar hi tap karein.`); return; }
+          }
+          await OrderthoBridge.updateOrder(activeOrder.id, { riderAtPickup: true });
+          toast('✓ Reached Restaurant!');
+          return;
+        }
+        if (activeOrder.status === 'preparing') { toast('⏳ Restaurant ne abhi Food Ready nahi kiya hai!'); return; }
+        if (activeOrder.status === 'ready' || activeOrder.status === 'assigned') {
+          await OrderthoBridge.updateOrder(activeOrder.id, { status: 'in_transit', riderName });
+          toast('🛵 Order Picked Up • Out for Delivery!');
+          return;
+        }
+        if (activeOrder.status === 'in_transit' && !activeOrder.riderAtDrop) {
+          toast('📡 Checking Customer GPS...');
+          const pos = await getRiderGPS();
+          if (activeOrder.lat && activeOrder.lng) {
+            const dist = getDistanceMeters(pos.latitude, pos.longitude, activeOrder.lat, activeOrder.lng);
+            if (dist > 100) { alert(`❌ Aap Customer se ${dist} meter door hain!\n100m ke andar pahunch kar hi tap karein.`); return; }
+          }
+          await OrderthoBridge.updateOrder(activeOrder.id, { riderAtDrop: true });
+          toast('✓ Reached Customer Location!');
+          return;
+        }
+        if (activeOrder.status === 'in_transit' && activeOrder.riderAtDrop) {
+          await OrderthoBridge.updateOrder(activeOrder.id, { status: 'delivered', riderName });
+          trips++; earn += 65;
+          document.getElementById('tripVal').textContent = trips;
+          document.getElementById('earnVal').textContent = '₹' + earn;
+          toast('🎉 Delivered! +₹65');
+        }
+      } catch (err) { alert(err); }
     }
 
     document.addEventListener('DOMContentLoaded', () => {
