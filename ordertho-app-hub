@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ordertho · All 13 Apps Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-white min-h-screen p-5">
+  <div class="max-w-3xl mx-auto">
+    <h1 class="text-xl font-bold mb-1">Ordertho Command Hub</h1>
+    <p class="text-xs text-slate-400 mb-5">Sabhi 13 Applications ek click mein kholein</p>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+      <a href="index.html" target="_blank" class="p-3.5 rounded-xl bg-emerald-600/20 border border-emerald-500/40 font-bold">1. Customer App (index.html)</a>
+      <a href="ordertho-resturent-partner.html" target="_blank" class="p-3.5 rounded-xl bg-amber-600/20 border border-amber-500/40 font-bold">2. Restaurant Partner</a>
+      <a href="delivery-partner-app.html" target="_blank" class="p-3.5 rounded-xl bg-sky-600/20 border border-sky-500/40 font-bold">3. Delivery Partner</a>
+      <a href="ordertho-super-admin.html" target="_blank" class="p-3.5 rounded-xl bg-purple-600/20 border border-purple-500/40 font-bold">4. Super Admin</a>
+      <a href="ordertho-fleet-dispatch.html" target="_blank" class="p-3.5 rounded-xl bg-slate-800 border border-slate-700">5. Fleet Dispatch</a>
+      <a href="ordertho-area-manager.html" target="_blank" class="p-3.5 rounded-xl bg-slate-800 border border-slate-700">6. Area Manager Ops</a>
+      <a href="ordertho-admin.html" target="_blank" class="p-3.5 rounded-xl bg-slate-800 border border-slate-700">7. Admin Finance</a>
+      <a href="Ordertho-Suite.html" target="_blank" class="p-3.5 rounded-xl bg-slate-800 border border-slate-700">8. Partner Suite</a>
+      <a href="fleet-captain-app.html" target="_blank" class="p-3.5 rounded-xl bg-slate-800 border border-slate-700">9. Fleet Captain Ops</a>
+      <a href="ordertho-catalog-moderation.html" target="_blank" class="p-3.5 rounded-xl bg-slate-800 border border-slate-700">10. Catalog Moderation</a>
+      <a href="ordertho-support-crm.html" target="_blank" class="p-3.5 rounded-xl bg-slate-800 border border-slate-700">11. Support CRM</a>
+      <a href="ordertho-support.html" target="_blank" class="p-3.5 rounded-xl bg-slate-800 border border-slate-700">12. Live Support Desk</a>
+      <a href="orbitops_secure_auth_demo_fixed.html" target="_blank" class="p-3.5 rounded-xl bg-slate-800 border border-slate-700">13. OrbitOps Secure Auth</a>
+    </div>
+  </div>
+</body>
+</html>
