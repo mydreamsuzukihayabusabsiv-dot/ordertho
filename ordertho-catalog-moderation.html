@@ -53,11 +53,11 @@
       <button onclick="closeSidebar()" class="ml-auto lg:hidden text-slate-400">✕</button>
     </div>
     <nav class="flex-1 py-3 px-2 space-y-0.5">
-      <button class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium bg-brand-50 text-brand-700">🛡 Moderation Queue</button>
-      <button onclick="toast('Categories · coming soon','info')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50">📂 Categories</button>
-      <button onclick="toast('Vendors · coming soon','info')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50">🏪 Vendors</button>
-      <button onclick="toast('Policy rules · coming soon','info')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50">📋 Policy Rules</button>
-      <button onclick="toast('Audit log · coming soon','info')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50">📜 Audit Log</button>
+      <button onclick="setTab('all');document.getElementById('f-cat').value='all';document.getElementById('f-vendor').value='all';renderTable();closeSidebar()" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium bg-brand-50 text-brand-700">🛡 Moderation Queue</button>
+      <button onclick="openModPanel('cat')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50">📂 Categories</button>
+      <button onclick="openModPanel('ven')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50">🏪 Vendors</button>
+      <button onclick="openModPanel('rules')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50">📋 Policy Rules</button>
+      <button onclick="openModPanel('audit')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50">📜 Audit Log</button>
     </nav>
     <div class="px-4 py-3 border-t text-[11px] text-slate-400">v1.0 · Firebase-ready</div>
   </aside>
