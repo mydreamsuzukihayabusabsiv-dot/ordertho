@@ -695,6 +695,7 @@
       o.rider = free.name.split(' ')[0] + ' ' + (free.name.split(' ')[1]?.[0] || '');
       o.stage = 'In-Transit';
       free.status = 'On Delivery';
+      if (window.OrderthoBridge) OrderthoBridge.updateOrder(id, { assignedRider: free.name, riderName: free.name, riderStatus: 'pending_rider', needsReassign: false });
       toast('Reassigned ' + id + ' → ' + free.name);
     } else {
       toast('No available riders in pool', 'err');
