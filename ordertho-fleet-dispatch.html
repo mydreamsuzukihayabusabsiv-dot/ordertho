@@ -619,6 +619,19 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     refreshAll();
+    if (window.OrderthoBridge) {
+      OrderthoBridge.subscribeOrders((live) => {
+        if (!live.length) return;
+        mock.orders = live.map(o => ({
+          id: o.id, zone: o.zone || 'South', merchant: o.restName || 'Kitchen', drop: o.customer || 'Customer',
+          km: 2.2, prep: o.status === 'ready' ? 'Ready' : o.status, surge: o.riderStatus === 'rejected',
+          payout: 45, urgency: o.riderStatus === 'rejected' ? 1 : 5,
+          status: (o.riderStatus === 'accepted' || o.status === 'in_transit' || o.status === 'delivered') ? 'Assigned' : (o.riderStatus === 'rejected' ? 'At-Risk' : 'Unassigned'),
+          rider: o.riderName || '—'
+        }));
+        refreshAll();
+      });
+    }
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
   });
   </script>
