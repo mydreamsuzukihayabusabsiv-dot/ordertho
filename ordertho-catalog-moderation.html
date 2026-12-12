@@ -279,7 +279,7 @@
     if (risk !== 'all') list = list.filter(i => i.risk === risk);
     if (q) list = list.filter(i => (i.title + i.id + i.vendor + i.city).toLowerCase().includes(q));
     if (sort === 'oldest') list.sort((a, b) => a.submitted.localeCompare(b.submitted));
-    else if (sort === 'risk') list.sort((a, b) => ({ High: 0, Medium: 1, Low: 2 }[a.risk] - ({ High: 0, Medium: 1, Low: 2 }[b.risk]));
+    else if (sort === 'risk') list.sort((a, b) => ({ High: 0, Medium: 1, Low: 2 }[a.risk] - { High: 0, Medium: 1, Low: 2 }[b.risk]));
     else list.sort((a, b) => b.submitted.localeCompare(a.submitted));
     return list;
   }
