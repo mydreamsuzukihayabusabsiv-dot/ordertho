@@ -394,6 +394,7 @@
     const r = mock.riders.find(x => x.name === riderName);
     if (!o || !r) return;
     o.status = 'Assigned'; o.rider = r.name;
+      if (window.OrderthoBridge) OrderthoBridge.updateOrder(orderId, { assignedRider: r.name, riderName: r.name, riderStatus: 'pending_rider', needsReassign: false });                                   
     r.status = 'On Delivery'; r.trips += 1;
     toast(`${orderId} → ${r.name}`);
     closeDrawer();
