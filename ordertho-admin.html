@@ -261,7 +261,28 @@
     if(!c){toast('Enter code','err');return;} data.promos.push({code:c,val:v||'Custom'}); renderPromos(); toast('Promo added'); document.getElementById('promo-code').value='';
   }
 
-  document.addEventListener('DOMContentLoaded',()=>{renderOverview();renderCities();renderMerchants();renderFinance();renderPromos();});
+  document.addEventListener('DOMContentLoaded',()=>{
+    renderOverview();renderCities();renderMerchants();renderFinance();renderPromos();
+    if(window.OrderthoBridge){
+      OrderthoBridge.subscribeOrders((live)=>{
+        if(!live.length) return;
+        const tot=live.reduce((s,o)=>s+Number(o.total||o.amount||0),0);
+        data.kpis.orders=live.length;
+        data.kpis.gmv=+(tot/100000).toFixed(2);
+        data.kpis.netRevenue=+((tot*0.18)/100000).toFixed(2);
+        const byRest={};
+        live.forEach(o=>{
+          const r=o.restName||o.restaurant||'Kitchen';
+          byRest[r]=(byRest[r]||0)+Number(o.total||o.amount||0);
+        });
+        data.settlements=Object.entries(byRest).map(([name,gross])=>{
+          const commission=Math.round(gross*0.18), tax=Math.round(gross*0.03);
+          return {name, gross, commission, tax, net: gross-commission-tax, status:'Pending'};
+        });
+        renderOverview(); renderFinance();
+      });
+    }
+  });
   </script>
 </body>
 </html>
