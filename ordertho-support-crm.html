@@ -530,6 +530,7 @@
     renderInbox();
     selectTicket(id);
     toast('Ticket ' + id + ' created');
+    if (window.firebase && firebase.firestore) firebase.firestore().collection('supportTickets').doc(id).set({ ...t, updatedAt: Date.now() }, { merge: true });
     if (window.__crmFirebase) {
       const res = await window.__crmFirebase.saveTicket(t);
       if (res.ok) toast('Synced to Firestore', 'info');
