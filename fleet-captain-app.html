@@ -1083,6 +1083,16 @@
           let s = parseInt(document.getElementById('stockQR').textContent);
           document.getElementById('stockQR').textContent = Math.max(0, s - 1);
         }
+        if (window.firebase && firebase.firestore) {
+      firebase.firestore().collection('riders').doc('kit-' + Date.now()).set({
+        rider: document.getElementById('issueRider')?.value || '',
+        bag: document.getElementById('itemBag')?.checked || false,
+        shirt: document.getElementById('itemShirt')?.checked || false,
+        coat: document.getElementById('itemCoat')?.checked || false,
+        qr: document.getElementById('itemQR')?.checked || false,
+        issuedAt: Date.now()
+      });
+    }
         showToast('✅ Kit issued successfully! Stock updated.');
         closeIssueOTP();
       } else {
