@@ -283,7 +283,37 @@
   },1000);
 
   document.getElementById('quick-reply').addEventListener('change', function(){ if(this.value){ document.getElementById('chat-input').value=this.value; }});
-  document.addEventListener('DOMContentLoaded',()=>{ filterTickets(); });
+  document.addEventListener('DOMContentLoaded',()=>{
+    filterTickets();
+    if(window.firebase && firebase.firestore){
+      const col=firebase.firestore().collection('supportTickets');
+      const saveT=(t)=>{ if(t) col.doc(t.id).set({...t, notes:t.chat||[], updatedAt:Date.now()},{merge:true}); };
+      const origReply=sendReply;
+      sendReply=function(){ origReply(); saveT(tickets.find(x=>x.id===selectedId)); };
+      const origAct=act;
+      act=function(type){
+        const t=tickets.find(x=>x.id===selectedId);
+        origAct(type);
+        if(t){ saveT(t); if(type==='full-refund' && t.orderId && window.OrderthoBridge) OrderthoBridge.updateOrder(t.orderId,{status:'cancelled',refundStatus:'Refunded'}); }
+      };
+      col.onSnapshot((snap)=>{
+        if(snap.empty) return;
+        const rows=snap.docs.map(doc=>{
+          const d=doc.data();
+          return {
+            id:doc.id, orderId:d.orderId||'', priority:d.priority||'Normal', type:d.type||'General',
+            status:d.status||'Open', customer:d.customer||'Customer', phone:d.phone||'—',
+            merchant:d.merchant||'Kitchen', rider:d.rider||'—', amount:d.amount||0,
+            slaSec:d.slaSec??600, stages:d.stages||['Placed','Accepted','Picked Up','Issue'], stageIdx:d.stageIdx??2,
+            chat:d.chat||d.notes||[]
+          };
+        });
+        tickets.length=0; tickets.push(...rows);
+        filterTickets();
+        if(selectedId && tickets.some(x=>x.id===selectedId)) selectTicket(selectedId);
+      });
+    }
+  });
   </script>
 </body>
 </html>
