@@ -515,19 +515,7 @@
     });
     free.status = 'On Delivery'; free.trips += 2;
     toast(`Batched ${id1}+${id2} → ${free.name}`);
-    refreshAll();if (window.OrderthoBridge) {
-      OrderthoBridge.subscribeOrders((live) => {
-        if (!live.length) return;
-        mock.orders = live.map(o => ({
-          id: o.id, zone: o.zone || 'South', merchant: o.restName || 'Kitchen', drop: o.customer || 'Customer',
-          km: 2.2, prep: o.status === 'ready' ? 'Ready' : o.status, surge: o.riderStatus === 'rejected',
-          payout: 45, urgency: o.riderStatus === 'rejected' ? 1 : 5,
-          status: (o.riderStatus === 'accepted' || o.status === 'in_transit' || o.status === 'delivered') ? 'Assigned' : (o.riderStatus === 'rejected' ? 'At-Risk' : 'Unassigned'),
-          rider: o.riderName || '—'
-        }));
-        refreshAll();
-      });
-    }
+    refreshAll();
     
   }
 
