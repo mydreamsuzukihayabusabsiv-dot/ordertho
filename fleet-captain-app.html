@@ -1031,6 +1031,11 @@
     }
 
     function finishOnboard() {
+      if (window.firebase && firebase.firestore) {
+      const rName = document.getElementById('riderName')?.value?.trim() || 'Rider';
+      const rPhone = document.getElementById('riderPhone')?.value?.trim() || '';
+      firebase.firestore().collection('riders').add({ name: rName, phone: rPhone, status: 'Available', captain: 'ANKIT0482', createdAt: Date.now() });
+    }
       showToast('🎉 Rider onboarded successfully!');
       goKycStep(1);
       document.getElementById('riderName').value = '';
