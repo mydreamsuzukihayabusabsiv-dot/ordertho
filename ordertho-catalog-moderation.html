@@ -552,6 +552,28 @@
       if (e.key === 'Escape') { closeDrawer(); closeLightbox(); }
     });
   });
+    function openModPanel(type) {
+    closeSidebar();
+    const b = document.getElementById('drawer-body');
+    if (type === 'cat') {
+      const cats = [...new Set(items.map(i => i.category))];
+      b.innerHTML = '<h4 class="font-bold text-sm mb-2">📂 Categories (Tap to filter)</h4>' + cats.map(c =>
+        `<button onclick="document.getElementById('f-cat').value='${c}';renderTable();closeDrawer()" class="w-full flex justify-between p-3 rounded-xl border bg-slate-50 hover:bg-brand-50 text-sm"><span>${c}</span><b>${items.filter(i=>i.category===c).length}</b></button>`
+      ).join('');
+    } else if (type === 'ven') {
+      const vens = [...new Set(items.map(i => i.vendor))];
+      b.innerHTML = '<h4 class="font-bold text-sm mb-2">🏪 Vendors (Tap to filter)</h4>' + vens.map(v =>
+        `<button onclick="document.getElementById('f-vendor').value='${v}';renderTable();closeDrawer()" class="w-full flex justify-between p-3 rounded-xl border bg-slate-50 hover:bg-brand-50 text-sm"><span>${v}</span><b>${items.filter(i=>i.vendor===v).length} items</b></button>`
+      ).join('');
+    } else if (type === 'rules') {
+      b.innerHTML = '<h4 class="font-bold text-sm mb-2">📋 Active Policy Rules</h4><div class="space-y-2 text-sm"><div class="p-3 rounded-xl border bg-slate-50">✓ Clear product photo (no blur)</div><div class="p-3 rounded-xl border bg-slate-50">✓ No restricted/alcohol/fake keywords</div><div class="p-3 rounded-xl border bg-slate-50">✓ Valid MRP & Discount pricing</div><div class="p-3 rounded-xl border bg-slate-50">✓ No duplicate SKU listings</div></div>';
+    } else if (type === 'audit') {
+      b.innerHTML = '<h4 class="font-bold text-sm mb-2">📜 Moderation Audit Log</h4>' + items.map(i =>
+        `<div class="p-2.5 rounded-xl border text-xs flex justify-between"><div><b>${i.title}</b><div class="text-slate-400">${i.vendor} • ${i.submitted}</div></div>${statusPill(i.status)}</div>`
+      ).join('');
+    }
+    openDrawer();
+  }
   </script>
 </body>
 </html>
