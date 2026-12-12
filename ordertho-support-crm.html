@@ -495,6 +495,7 @@
     const t = tickets.find(x => x.id === selectedId);
     if (!t) { toast('Select a ticket', 'err'); return; }
     const now = new Date();
+    if (type === 'refund' && t.orderId && window.OrderthoBridge) OrderthoBridge.updateOrder(t.orderId, { status: 'cancelled', refundStatus: 'Refunded' });
     const ts = now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0');
     if (type === 'refund') { t.notes.push({ who: 'System', text: 'Refund initiated', t: ts }); toast('Refund initiated'); }
     else if (type === 'wallet') { t.notes.push({ who: 'System', text: 'Wallet credit sent', t: ts }); toast('Wallet credit sent'); }
