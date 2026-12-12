@@ -215,6 +215,8 @@
       overlay.style.display = 'none';
       const oldGate = document.getElementById('login-gate') || document.getElementById('login-screen');
       if (oldGate) oldGate.classList.add('hidden');
+     if (typeof initDashboard === 'function') initDashboard();
+      if (typeof showApp === 'function') showApp();
       addRoleBar(user, info.role);
     });
   });
