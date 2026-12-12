@@ -360,7 +360,7 @@
       </div>`).join('') || '<div class="p-8 text-center text-sm text-slate-400">Queue clear 🎉</div>';
   }
 
-  function smartAssign(orderId) { if (window.OrderthoBridge) OrderthoBridge.updateOrder(orderId, { assignedRider: free.name, riderName: free.name, riderStatus: 'pending_rider', needsReassign: false });
+  function smartAssign(orderId) {
     const o = mock.orders.find(x => x.id === orderId);
     if (!o) return;
     const free = zf(mock.riders).find(r => r.status === 'Available');
