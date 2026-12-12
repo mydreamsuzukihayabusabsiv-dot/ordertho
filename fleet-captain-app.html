@@ -1121,6 +1121,12 @@
     }
 
     function submitResolve() {
+      if (window.firebase && firebase.firestore) {
+      firebase.firestore().collection('supportTickets').add({
+        type: 'Fleet Issue', customer: document.getElementById('resolveSub')?.textContent || 'Rider',
+        status: 'Resolved', updatedAt: Date.now()
+      });
+    }
       showToast('✅ Issue marked as Resolved');
       closeResolve();
     }
