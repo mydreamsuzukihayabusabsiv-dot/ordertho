@@ -369,6 +369,7 @@
     o.rider = free.name;
     free.status = 'On Delivery';
     free.trips += 1;
+     if (window.OrderthoBridge) OrderthoBridge.updateOrder(orderId, { assignedRider: free.name, riderName: free.name, riderStatus: 'pending_rider', needsReassign: false });                            
     toast(`Smart assign ${orderId} → ${free.name}`);
     refreshAll();
   }
