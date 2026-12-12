@@ -613,6 +613,12 @@
     renderPartners();
     renderKb();
     renderReports();
+    if (window.firebase && firebase.firestore) {
+      firebase.firestore().collection('supportTickets').onSnapshot((snap) => {
+        const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (rows.length) { window.__crmReplaceTickets(rows); renderReports(); }
+      });
+    }
   });
   </script>
 </body>
