@@ -523,6 +523,28 @@
     });
     renderKpis();
     renderTable();
+    if (window.firebase && firebase.firestore) {
+      const col = firebase.firestore().collection('restaurants');
+      const syncCat = (id) => {
+        const it = items.find(x => x.id === id);
+        if (it) col.doc('catalog-' + id).set({ ...it, updatedAt: Date.now() }, { merge: true });
+      };
+      ['approve', 'reject', 'requestChanges', 'saveEdits'].forEach(fn => {
+        if (typeof window[fn] === 'function') {
+          const orig = window[fn];
+          window[fn] = function(id, ...rest) { orig(id, ...rest); syncCat(id); };
+        }
+      });
+      col.onSnapshot((snap) => {
+        snap.docs.forEach(d => {
+          if (!d.id.startsWith('catalog-')) return;
+          const data = d.data();
+          const idx = items.findIndex(x => x.id === data.id);
+          if (idx >= 0) items[idx] = { ...items[idx], ...data };
+        });
+        renderKpis(); renderTable();
+      });
+    }
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') { closeDrawer(); closeLightbox(); }
     });
