@@ -389,7 +389,7 @@
     openDrawer();
   }
 
-  function assignTo(orderId, riderName) {if (window.OrderthoBridge) OrderthoBridge.updateOrder(orderId, { assignedRider: r.name, riderName: r.name, riderStatus: 'pending_rider', needsReassign: false });
+  function assignTo(orderId, riderName) {
     const o = mock.orders.find(x => x.id === orderId);
     const r = mock.riders.find(x => x.name === riderName);
     if (!o || !r) return;
