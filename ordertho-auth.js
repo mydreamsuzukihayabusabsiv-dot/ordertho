@@ -177,31 +177,78 @@
           }
         }
       }
+firebase.auth().onAuthStateChanged(async (user) => {
+  if (!user) { 
+    attachOverlay(); 
+    overlay.style.display = 'flex'; 
+    return; 
+  }
 
-      const info = uDoc.exists ? uDoc.data() : null;
-      if (!info) {
-        msgEl.textContent = '⛔ Account par koi role assign nahi hai. Super Admin se contact karein.';
-        await firebase.auth().signOut(); return;
-      }
-      if (info.status === 'pending') {
-        msgEl.textContent = '⏳ Aapka account Super Admin approval ke liye pending hai.';
-        await firebase.auth().signOut(); return;
-      }
-      if (info.status === 'blocked') {
-        msgEl.textContent = '🚫 Aapka account block kar diya gaya hai.';
-        await firebase.auth().signOut(); return;
-      }
-      if (info.role !== requiredRole && info.role !== 'super_admin') {
-        msgEl.textContent = `⛔ Access Denied! Aapka role "${info.role}" hai — yeh "${requiredRole}" panel hai.`;
-        await firebase.auth().signOut(); return;
-      }
+  const email = (user.email || '').toLowerCase();
 
-      overlay.style.display = 'none';
-      const oldGate = document.getElementById('login-gate') || document.getElementById('login-screen');
-      if (oldGate) oldGate.classList.add('hidden');
-     if (typeof initDashboard === 'function') initDashboard();
-      if (typeof showApp === 'function') showApp();
-      addRoleBar(user, info.role);
-    });
-  });
-})();
+  // Special Super Admin bypass
+  if (email === 'akramraza11786@gmail.com') {
+    await db.collection('staffRoles').doc('user_' + user.uid).set({
+      uid: user.uid,
+      email,
+      role: 'super_admin',
+      status: 'active'
+    }, { merge: true });
+
+    overlay.style.display = 'none';
+    const oldGate = document.getElementById('login-gate') || document.getElementById('login-screen');
+    if (oldGate) oldGate.classList.add('hidden');
+    if (typeof initDashboard === 'function') initDashboard();
+    if (typeof showApp === 'function') showApp();
+    addRoleBar(user, 'super_admin');
+    return;
+  }
+
+  const uRef = db.collection('staffRoles').doc('user_' + user.uid);
+  let uDoc = await uRef.get();
+
+  if (!uDoc.exists) {
+    const inv = await db.collection('staffRoles').doc('invite_' + email).get();
+    if (inv.exists) {
+      await uRef.set({ uid: user.uid, email, role: inv.data().role, status: inv.data().status || 'active' }, { merge: true });
+      uDoc = await uRef.get();
+    } else if (requiredRole === 'super_admin') {
+      const ownerDoc = await db.collection('staffRoles').doc('cfg_owner').get();
+      if (!ownerDoc.exists) {
+        await db.collection('staffRoles').doc('cfg_owner').set({ ownerUid: user.uid });
+        await uRef.set({ uid: user.uid, email, role: 'super_admin', status: 'active' }, { merge: true });
+        uDoc = await uRef.get();
+      }
+    }
+  }
+
+  const info = uDoc.exists ? uDoc.data() : null;
+  if (!info) {
+    msgEl.textContent = 'Account par koi role assign nahi hai. Super Admin se contact karein.';
+    await firebase.auth().signOut(); 
+    return;
+  }
+  if (info.status === 'pending') {
+    msgEl.textContent = 'Aapka account Super Admin approval ke liye pending hai.';
+    await firebase.auth().signOut(); 
+    return;
+  }
+  if (info.status === 'blocked') {
+    msgEl.textContent = 'Aapka account block kar diya gaya hai.';
+    await firebase.auth().signOut(); 
+    return;
+  }
+  if (info.role !== requiredRole && info.role !== 'super_admin') {
+    msgEl.textContent = `Access Denied! Aapka role "\( {info.role}" hai — yeh " \){requiredRole}" page hai.`;
+    await firebase.auth().signOut(); 
+    return;
+  }
+
+  overlay.style.display = 'none';
+  const oldGate = document.getElementById('login-gate') || document.getElementById('login-screen');
+  if (oldGate) oldGate.classList.add('hidden');
+  if (typeof initDashboard === 'function') initDashboard();
+  if (typeof showApp === 'function') showApp();
+  addRoleBar(user, info.role);
+});
+      
