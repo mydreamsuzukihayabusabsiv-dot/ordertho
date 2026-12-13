@@ -505,16 +505,18 @@
 
     /* ========== MAIN APP BOOT ========== */
     async function showApp() {
-      const user = firebase.auth().currentUser;
+      const user = (window.firebase && firebase.auth) ? firebase.auth().currentUser : null;
       const email = (user && user.email) ? user.email.toLowerCase() : "";
       let found = null;
-      if (email) {
-        const snap = await db.collection("restaurants").where("ownerEmail", "==", email).get();
-        if (!snap.empty) found = snap.docs[0].data();
-        else {
-          const cached = localStorage.getItem("ordertho_my_outlet_" + email);
-          if (cached) found = JSON.parse(cached);
+      try {
+        if (email) {
+          const snap = await db.collection("restaurants").where("ownerEmail", "==", email).get();
+          if (!snap.empty) found = snap.docs[0].data();
         }
+      } catch (_) {}
+      if (!found && email) {
+        const cached = localStorage.getItem("ordertho_my_outlet_" + email);
+        if (cached) found = JSON.parse(cached);
       }
       if (!found) {
         document.getElementById("app").classList.add("hidden");
