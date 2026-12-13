@@ -284,8 +284,17 @@
           <div id="fleet-empty" class="hidden p-10 text-center text-sm text-slate-400">No riders match.</div>
         </div>
       </section>
-
-      <!-- ===== MERCHANTS ===== -->
+      <section id="view-onboarding" class="view hidden fade-in space-y-4">
+  <div class="flex items-center justify-between gap-2">
+    <div>
+      <h2 class="text-lg font-bold text-slate-800">Restaurant KYC Approvals</h2>
+      <p class="text-xs text-slate-500">Approve & issue Restaurant ID + Password</p>
+    </div>
+    <button onclick="loadOnboardingQueue()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white">Refresh Queue</button>
+  </div>
+  <div id="onboarding-list" class="space-y-3"></div>
+</section>
+      <!-- =====MERCHANTS ===== -->
       <section id="view-merchants" class="view hidden fade-in space-y-4">
         <div>
           <h2 class="text-lg font-bold text-slate-800">Merchants & Kitchens</h2>
