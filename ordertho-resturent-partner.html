@@ -4,840 +4,699 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Ordertho Partner</title>
+  <title>Ordertho · Restaurant Partner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-analytics-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
   <script src="ordertho-bridge.js"></script>
   <script src="ordertho-auth.js" data-role="restaurant"></script>
   <style>
-:root {
-  --bg: #0f172a;
-  --surface: #1e293b;
-  --surface-2: #334155;
-  --primary: #22c55e;
-  --primary-dim: #16a34a;
-  --danger: #ef4444;
-  --warning: #f59e0b;
-  --info: #3b82f6;
-  --text: #f8fafc;
-  --text-muted: #94a3b8;
-  --border: #475569;
-  --radius: 16px;
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
-}
-* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-html, body {
-  height: 100%;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  background: var(--bg); color: var(--text); overflow: hidden; font-size: 16px;
-}
-.hidden { display: none !important; }
-.splash { position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 1000; transition: opacity 0.4s; }
-.splash-logo { text-align: center; margin-bottom: 40px; }
-.logo-circle { width: 72px; height: 72px; background: linear-gradient(135deg, #22c55e, #16a34a); border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 800; margin: 0 auto 16px; box-shadow: 0 8px 32px rgba(34, 197, 94, 0.35); }
-.logo-circle.large { width: 88px; height: 88px; font-size: 42px; margin-bottom: 20px; }
-.splash h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
-.splash p { color: var(--text-muted); margin-top: 4px; }
-.splash-loader { width: 40px; height: 4px; background: var(--surface-2); border-radius: 2px; overflow: hidden; position: relative; }
-.splash-loader::after { content: ""; position: absolute; left: -40%; width: 40%; height: 100%; background: var(--primary); animation: load 1.2s infinite ease-in-out; }
-@keyframes load { 0% { left: -40%; } 100% { left: 100%; } }
-#login-screen { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px; background: radial-gradient(ellipse at top, #1e293b 0%, #0f172a 70%); }
-.login-card { width: 100%; max-width: 380px; background: var(--surface); border-radius: 24px; padding: 32px 24px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.4); }
-.login-card h1 { font-size: 24px; margin-bottom: 4px; }
-.subtitle { color: var(--text-muted); margin-bottom: 28px; font-size: 14px; }
-.form-group { text-align: left; margin-bottom: 16px; }
-.form-group label { display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
-.form-group input { width: 100%; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 16px; }
-.form-group input:focus { outline: none; border-color: var(--primary); }
-.login-hint { font-size: 12px; color: var(--text-muted); margin-top: 16px; }
-.security-badges { display: flex; gap: 12px; justify-content: center; margin-top: 20px; font-size: 11px; color: var(--text-muted); }
-.btn { padding: 14px 20px; border-radius: 12px; border: none; font-size: 16px; font-weight: 600; cursor: pointer; transition: transform 0.1s, opacity 0.2s; }
-.btn:active { transform: scale(0.97); }
-.btn-block { width: 100%; }
-.btn-primary { background: var(--primary); color: #052e16; }
-.btn-primary:hover { background: var(--primary-dim); }
-.btn-secondary { background: var(--surface-2); color: var(--text); }
-.btn-danger { background: var(--danger); color: white; }
-.btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.app { height: 100%; display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; position: relative; background: var(--bg); }
-.top-bar { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; padding-top: max(12px, env(safe-area-inset-top)); background: var(--surface); border-bottom: 1px solid var(--border); }
-.outlet-name { font-weight: 700; font-size: 17px; }
-.outlet-meta { font-size: 12px; color: var(--text-muted); }
-.status-btn { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; border: none; background: rgba(34, 197, 94, 0.15); color: var(--primary); font-weight: 600; font-size: 14px; cursor: pointer; }
-.status-btn.busy { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
-.status-btn.offline { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
-.status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.3); animation: pulse 2s infinite; }
-.status-btn.busy .status-dot { box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.3); }
-.status-btn.offline .status-dot { animation: none; box-shadow: none; }
-@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
-.prep-buffer { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; background: var(--surface-2); font-size: 13px; color: var(--text-muted); }
-.buffer-controls { display: flex; align-items: center; gap: 10px; }
-.buffer-controls button { width: 32px; height: 32px; border-radius: 8px; border: none; background: var(--surface); color: var(--text); font-size: 18px; font-weight: 700; cursor: pointer; }
-#buffer-mins { font-weight: 700; color: var(--text); min-width: 20px; text-align: center; }
-.order-tabs { display: flex; background: var(--surface); border-bottom: 1px solid var(--border); overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.tab { flex: 1; min-width: 70px; padding: 12px 8px; border: none; background: transparent; color: var(--text-muted); font-size: 13px; font-weight: 600; cursor: pointer; position: relative; white-space: nowrap; }
-.tab.active { color: var(--primary); }
-.tab.active::after { content: ""; position: absolute; bottom: 0; left: 20%; right: 20%; height: 3px; background: var(--primary); border-radius: 3px 3px 0 0; }
-.badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--danger); color: white; font-size: 11px; margin-left: 4px; }
-.badge:empty, .badge[data-count="0"] { display: none; }
-.order-list { flex: 1; overflow-y: auto; padding: 12px 12px 100px; -webkit-overflow-scrolling: touch; }
-.order-card { background: var(--surface); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; border: 1px solid var(--border); animation: slideIn 0.3s ease; }
-@keyframes slideIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-.order-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
-.order-id { font-weight: 700; font-size: 16px; }
-.order-time { font-size: 12px; color: var(--text-muted); }
-.status-badge { font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; text-transform: uppercase; }
-.status-badge.new { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
-.status-badge.preparing { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
-.status-badge.ready { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
-.status-badge.completed { background: rgba(148, 163, 184, 0.2); color: #94a3b8; }
-.order-items { font-size: 14px; line-height: 1.5; margin-bottom: 8px; }
-.order-notes { font-size: 13px; color: var(--warning); background: rgba(245, 158, 11, 0.1); padding: 6px 10px; border-radius: 8px; margin-bottom: 10px; }
-.order-meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
-.order-meta span { background: var(--bg); padding: 4px 8px; border-radius: 6px; }
-.order-actions { display: flex; gap: 10px; }
-.order-actions .btn { flex: 1; padding: 12px; font-size: 15px; }
-.btn-accept { background: var(--primary); color: #052e16; }
-.btn-reject { background: transparent; border: 1.5px solid var(--danger); color: var(--danger); }
-.btn-ready { background: var(--info); color: white; }
-.btn-handover { background: var(--primary); color: #052e16; }
-.countdown { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 14px; font-weight: 600; }
-.countdown-timer { background: var(--bg); padding: 4px 10px; border-radius: 8px; font-variant-numeric: tabular-nums; color: var(--warning); }
-.countdown.urgent .countdown-timer { color: var(--danger); animation: blink 1s infinite; }
-@keyframes blink { 50% { opacity: 0.6; } }
-.bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; max-width: 480px; margin: 0 auto; display: flex; background: var(--surface); border-top: 1px solid var(--border); padding-bottom: var(--safe-bottom); z-index: 50; }
-.nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border: none; background: transparent; color: var(--text-muted); font-size: 11px; cursor: pointer; }
-.nav-item.active { color: var(--primary); }
-.nav-icon { font-size: 22px; }
-.view { position: absolute; top: 0; left: 0; right: 0; bottom: 60px; overflow-y: auto; padding: 16px; padding-bottom: 80px; background: var(--bg); z-index: 20; }
-.view-header { margin-bottom: 20px; }
-.view-header h2 { font-size: 22px; margin-bottom: 4px; }
-.view-header p { color: var(--text-muted); font-size: 14px; }
-.menu-item { display: flex; align-items: center; justify-content: space-between; background: var(--surface); padding: 14px 16px; border-radius: 12px; margin-bottom: 10px; border: 1px solid var(--border); }
-.menu-item-info { flex: 1; }
-.menu-item-name { font-weight: 600; font-size: 15px; }
-.menu-item-price { font-size: 13px; color: var(--text-muted); }
-.stock-toggle { padding: 8px 14px; border-radius: 999px; border: none; font-size: 13px; font-weight: 600; cursor: pointer; }
-.stock-toggle.in { background: rgba(34, 197, 94, 0.15); color: var(--primary); }
-.stock-toggle.out { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
-.summary-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
-.summary-card { background: var(--surface); border-radius: 16px; padding: 20px 16px; text-align: center; border: 1px solid var(--border); }
-.card-value { font-size: 28px; font-weight: 800; color: var(--primary); margin-bottom: 4px; }
-.card-label { font-size: 13px; color: var(--text-muted); }
-.summary-extra { background: var(--surface); border-radius: 16px; padding: 20px; border: 1px solid var(--border); }
-.summary-extra h3 { font-size: 15px; margin-bottom: 12px; }
-.peak-bar { height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
-.peak-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--warning)); border-radius: 4px; }
-.peak-text { font-size: 13px; color: var(--text-muted); }
-.settings-group { margin-bottom: 24px; }
-.settings-group h3 { font-size: 13px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; padding-left: 4px; }
-.settings-item { display: flex; align-items: center; justify-content: space-between; width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 8px; color: var(--text); font-size: 15px; cursor: pointer; text-align: left; }
-.settings-item.danger { color: var(--danger); }
-.chevron { color: var(--text-muted); font-size: 20px; }
-.muted { color: var(--text-muted); font-size: 13px; }
-.toggle-row { cursor: default; }
-.switch { position: relative; width: 48px; height: 28px; display: inline-block; }
-.switch input { opacity: 0; width: 0; height: 0; }
-.slider { position: absolute; cursor: pointer; inset: 0; background: var(--surface-2); border-radius: 28px; transition: 0.25s; }
-.slider::before { content: ""; position: absolute; height: 22px; width: 22px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.25s; }
-input:checked + .slider { background: var(--primary); }
-input:checked + .slider::before { transform: translateX(20px); }
-.alert-banner { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; max-width: 456px; margin: 0 auto; background: linear-gradient(135deg, #1e3a5f, #0f172a); border: 1px solid var(--info); border-radius: 16px; padding: 14px 16px; z-index: 100; display: flex; gap: 12px; box-shadow: 0 12px 40px rgba(0,0,0,0.5); animation: slideDown 0.35s ease; }
-@keyframes slideDown { from { transform: translateY(-100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-.alert-content { flex: 1; }
-.alert-title { font-weight: 700; margin-bottom: 4px; }
-.alert-items { font-size: 14px; margin-bottom: 6px; }
-.alert-meta { display: flex; gap: 12px; font-size: 12px; color: var(--text-muted); }
-.alert-close { background: transparent; border: none; color: var(--text-muted); font-size: 24px; cursor: pointer; padding: 0 4px; }
-.modal { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: flex-end; justify-content: center; z-index: 200; padding: 16px; padding-bottom: max(16px, var(--safe-bottom)); }
-.modal-content { background: var(--surface); border-radius: 24px 24px 20px 20px; padding: 24px; width: 100%; max-width: 400px; max-height: 85vh; overflow-y: auto; animation: modalUp 0.3s ease; }
-@keyframes modalUp { from { transform: translateY(40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-.modal-content h2 { font-size: 20px; margin-bottom: 4px; }
-.modal-order-id { color: var(--text-muted); font-size: 14px; margin-bottom: 16px; }
-.prep-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
-.prep-btn { padding: 14px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--bg); color: var(--text); font-weight: 600; font-size: 15px; cursor: pointer; }
-.prep-btn.active { border-color: var(--primary); background: rgba(34, 197, 94, 0.15); color: var(--primary); }
-.custom-prep { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 20px; font-size: 18px; font-weight: 700; }
-.custom-prep button { width: 44px; height: 44px; border-radius: 12px; border: none; background: var(--surface-2); color: var(--text); font-size: 18px; cursor: pointer; }
-.modal-actions { display: flex; gap: 12px; margin-top: 8px; }
-.modal-actions .btn { flex: 1; }
-.reject-reasons { display: flex; flex-direction: column; gap: 8px; margin: 16px 0; }
-.reason-btn { padding: 14px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--bg); color: var(--text); font-size: 15px; text-align: left; cursor: pointer; }
-.reason-btn.selected { border-color: var(--danger); background: rgba(239, 68, 68, 0.1); color: var(--danger); }
-.rider-card { display: flex; gap: 14px; background: var(--bg); padding: 16px; border-radius: 14px; margin: 16px 0; align-items: center; }
-.rider-avatar { width: 52px; height: 52px; background: var(--surface-2); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; }
-.rider-name { font-weight: 700; }
-.rider-meta { font-size: 13px; color: var(--text-muted); }
-.rider-status { font-size: 13px; color: var(--primary); margin-top: 2px; }
-.otp-section { margin-bottom: 16px; }
-.otp-section label { display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
-.otp-section input { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 20px; letter-spacing: 8px; text-align: center; }
-.privacy-content { max-height: 80vh; }
-.privacy-text { font-size: 14px; line-height: 1.6; color: var(--text-muted); margin: 16px 0 20px; }
-.privacy-text p { margin-bottom: 12px; }
-.privacy-text strong { color: var(--text); }
-.share-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
-.share-btn { padding: 16px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px; cursor: pointer; }
-.invite-link input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text-muted); font-size: 13px; margin-bottom: 16px; }
-.security-item { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--border); font-size: 15px; }
-.select-input { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px; }
-.toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); background: var(--surface-2); color: var(--text); padding: 12px 20px; border-radius: 999px; font-size: 14px; font-weight: 600; z-index: 300; box-shadow: 0 8px 24px rgba(0,0,0,0.4); animation: toastIn 0.3s ease; white-space: nowrap; }
-@keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(12px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
-.empty-state { text-align: center; padding: 48px 20px; color: var(--text-muted); }
-.empty-state .icon { font-size: 48px; margin-bottom: 12px; }
-body.light { --bg: #f1f5f9; --surface: #ffffff; --surface-2: #e2e8f0; --text: #0f172a; --text-muted: #64748b; --border: #cbd5e1; }
-body.light .status-btn { background: rgba(34, 197, 94, 0.12); }
-body.light .order-card, body.light .summary-card, body.light .menu-item, body.light .settings-item { box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { background: #0f172a; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; margin: 0; }
+    .hidden { display: none !important; }
+    body.light { background: #f1f5f9; color: #0f172a; }
+    body.light .card { background: #ffffff !important; border-color: #cbd5e1 !important; color: #0f172a !important; }
+    body.light input, body.light select, body.light textarea { background: #f8fafc !important; color: #0f172a !important; border-color: #cbd5e1 !important; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; }
+    .tab-btn.active { color: #22c55e; border-bottom: 3px solid #22c55e; }
+    .nav-item.active { color: #22c55e; }
+    .badge:empty { display: none; }
+    @keyframes blink { 50% { opacity: 0.5; } }
+    .urgent { animation: blink 1s infinite; color: #ef4444; }
   </style>
 </head>
-<body>
-  <div id="splash" class="splash">
-    <div class="splash-logo">
-      <div class="logo-circle">O</div>
-      <h1>Ordertho</h1>
-      <p>Restaurant Partner</p>
+<body class="max-w-md mx-auto min-h-screen pb-24">
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-[9999] bg-slate-800 text-white border border-slate-600 px-4 py-2.5 rounded-full text-xs font-bold shadow-xl whitespace-nowrap"></div>
+
+  <!-- ALERT BANNER -->
+  <div id="alert-banner" class="hidden fixed top-3 left-3 right-3 max-w-md mx-auto z-[999] bg-gradient-to-r from-sky-900 to-slate-900 border border-sky-400 rounded-2xl p-3.5 shadow-2xl flex items-center justify-between gap-3">
+    <div class="text-xs">
+      <div class="font-bold text-sm">🆕 New Order <span id="alert-id"></span></div>
+      <div id="alert-items" class="text-slate-200 mt-0.5"></div>
+      <div class="text-slate-400 mt-0.5"><span id="alert-payment"></span> • <span id="alert-rider"></span></div>
     </div>
-    <div class="splash-loader"></div>
+    <button onclick="dismissAlert()" class="text-xl text-slate-400 px-2">×</button>
   </div>
 
-  <div id="login-screen" class="screen hidden">
-    <div class="login-card">
-      <div class="logo-circle large">O</div>
-      <h1>Ordertho Partner</h1>
-      <p class="subtitle">Sign in to manage your outlet</p>
-      <div class="form-group">
-        <label>Outlet ID / Email</label>
-        <input type="text" id="login-email" placeholder="outlet@restaurant.com" value="partner@ordertho.com" />
+  <!-- ========== ONBOARDING WIZARD (SWIGGY / ZOMATO STYLE) ========== -->
+  <section id="onboarding-screen" class="hidden p-4 pb-10">
+    <div class="card p-4 mb-4 bg-gradient-to-br from-emerald-900/60 to-slate-900">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Partner Onboarding</span>
+          <h1 class="text-xl font-extrabold mt-0.5">Register Your Restaurant</h1>
+          <p class="text-xs text-slate-400">Complete 4 steps → Get Instant Restaurant ID</p>
+        </div>
+        <button id="onb-close-btn" onclick="closeOnboarding()" class="hidden text-xs bg-slate-700 px-3 py-1.5 rounded-lg">Back</button>
       </div>
-      <div class="form-group">
-        <label>Password</label>
-        <input type="password" id="login-password" placeholder="••••••••" value="demo1234" />
-      </div>
-      <button class="btn btn-primary btn-block" onclick="handleLogin()">Sign In Securely</button>
-      <p class="login-hint">Demo: partner@ordertho.com / demo1234</p>
-      <div class="security-badges">
-        <span>🔒 Live Sync Enabled</span>
-        <span>🛡️ Firebase Ready</span>
+      <!-- Progress -->
+      <div class="grid grid-cols-4 gap-1.5 mt-4 text-[10px] font-bold text-center">
+        <div id="step-ind-1" class="p-1.5 rounded-lg bg-emerald-500 text-slate-950">1. Outlet</div>
+        <div id="step-ind-2" class="p-1.5 rounded-lg bg-slate-700 text-slate-300">2. Docs</div>
+        <div id="step-ind-3" class="p-1.5 rounded-lg bg-slate-700 text-slate-300">3. Menu</div>
+        <div id="step-ind-4" class="p-1.5 rounded-lg bg-slate-700 text-slate-300">4. Launch</div>
       </div>
     </div>
-  </div>
 
-  <div id="app" class="app hidden">
-    <header class="top-bar">
-      <div class="outlet-info">
-        <div class="outlet-name" id="outlet-name">Ordertho Kitchen</div>
-        <div class="outlet-meta">Partner App • Live Orders</div>
+    <!-- STEP 1: RESTAURANT INFO & LOCATION -->
+    <div id="onb-step-1" class="space-y-3">
+      <div class="card p-4 space-y-3">
+        <h2 class="font-bold text-sm text-emerald-400">🏪 Basic & Contact Details</h2>
+        <input id="ob-rest-name" type="text" placeholder="Restaurant / Kitchen Name *" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm">
+        <input id="ob-cuisine" type="text" placeholder="Cuisine (e.g. North Indian, Biryani, Fast Food) *" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm">
+        <input id="ob-owner-name" type="text" placeholder="Owner Full Name *" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm">
+        <div class="grid grid-cols-2 gap-2">
+          <input id="ob-phone" type="tel" maxlength="10" placeholder="Mobile (10 digits) *" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm">
+          <input id="ob-whatsapp" type="tel" maxlength="10" placeholder="WhatsApp No." class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm">
+        </div>
       </div>
-      <div class="status-toggle-wrap">
-        <button class="status-btn" id="status-btn" onclick="cycleStatus()">
-          <span class="status-dot" id="status-dot"></span>
-          <span id="status-text">Online</span>
-        </button>
+
+      <div class="card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-sm text-emerald-400">📍 Restaurant Location & Address</h2>
+          <button type="button" onclick="locateRestaurant()" class="text-xs bg-emerald-600 text-white px-3 py-1.5 rounded-lg font-bold">📍 Locate Me</button>
+        </div>
+        <p id="ob-gps-text" class="text-[11px] text-amber-400">GPS tap karein taaki Riders ko exact pickup mile</p>
+        <input id="ob-address" type="text" placeholder="Full Street Address / Building *" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm">
+        <div class="grid grid-cols-2 gap-2">
+          <input id="ob-area" type="text" placeholder="Locality / Area *" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm">
+          <input id="ob-pincode" type="number" placeholder="Pincode *" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm">
+        </div>
+        <input id="ob-landmark" type="text" placeholder="Landmark (e.g. Near Metro Gate 2)" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm">
       </div>
+
+      <div class="card p-4 space-y-3">
+        <div class="flex justify-between items-center">
+          <h2 class="font-bold text-sm text-emerald-400">🕒 Working Days & Timings</h2>
+          <button type="button" onclick="selectAllDays()" class="text-xs text-emerald-400 underline">Select All</button>
+        </div>
+        <div id="ob-days" class="flex flex-wrap gap-1.5 text-xs">
+          <button type="button" onclick="toggleWorkDay(this)" class="day-btn px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">Mon</button>
+          <button type="button" onclick="toggleWorkDay(this)" class="day-btn px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">Tue</button>
+          <button type="button" onclick="toggleWorkDay(this)" class="day-btn px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">Wed</button>
+          <button type="button" onclick="toggleWorkDay(this)" class="day-btn px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">Thu</button>
+          <button type="button" onclick="toggleWorkDay(this)" class="day-btn px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">Fri</button>
+          <button type="button" onclick="toggleWorkDay(this)" class="day-btn px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">Sat</button>
+          <button type="button" onclick="toggleWorkDay(this)" class="day-btn px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">Sun</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div><label class="text-slate-400">Open Time</label><input id="ob-open" type="time" value="09:00" class="w-full p-2.5 mt-1 rounded-xl bg-slate-900 border border-slate-700"></div>
+          <div><label class="text-slate-400">Close Time</label><input id="ob-close" type="time" value="23:00" class="w-full p-2.5 mt-1 rounded-xl bg-slate-900 border border-slate-700"></div>
+        </div>
+      </div>
+      <button onclick="goOnbStep(2)" class="w-full py-3.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm">Proceed to Documents →</button>
+    </div>
+
+    <!-- STEP 2: DOCUMENTS & BANK DETAILS -->
+    <div id="onb-step-2" class="hidden space-y-3">
+      <div class="card p-4 space-y-3">
+        <h2 class="font-bold text-sm text-emerald-400">📄 Outlet Type, PAN & GSTIN</h2>
+        <select id="ob-outlet-type" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm">
+          <option>Cloud Kitchen</option><option>Dine-In Restaurant</option><option>Cafe / Bakery</option><option>Sweet Shop / Chaat</option>
+        </select>
+        <input id="ob-pan" type="text" maxlength="10" placeholder="Owner / Business PAN * (e.g. ABCDE1234F)" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm uppercase">
+        <input id="ob-gst" type="text" maxlength="15" placeholder="GSTIN (Optional)" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm uppercase">
+      </div>
+
+      <div class="card p-4 space-y-3">
+        <h2 class="font-bold text-sm text-emerald-400">🏦 Official Bank Details (For Payouts)</h2>
+        <input id="ob-ifsc" type="text" maxlength="11" placeholder="Bank IFSC Code *" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm uppercase">
+        <input id="ob-acc" type="text" placeholder="Bank Account Number *" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm">
+      </div>
+
+      <div class="card p-4 space-y-3">
+        <h2 class="font-bold text-sm text-emerald-400">🛡️ FSSAI & Document Upload</h2>
+        <input id="ob-fssai" type="text" maxlength="14" placeholder="14-Digit FSSAI License Number *" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm">
+        <div class="space-y-2 text-xs">
+          <label class="block p-3 rounded-xl border border-dashed border-slate-600 cursor-pointer">
+            <span>📎 Upload FSSAI Copy</span> <span id="doc-fssai-st" class="text-emerald-400 float-right"></span>
+            <input type="file" accept="image/*,.pdf" class="hidden" onchange="handleDocUpload(this,'fssai')">
+          </label>
+          <label class="block p-3 rounded-xl border border-dashed border-slate-600 cursor-pointer">
+            <span>📎 Upload PAN Card Copy</span> <span id="doc-pan-st" class="text-emerald-400 float-right"></span>
+            <input type="file" accept="image/*,.pdf" class="hidden" onchange="handleDocUpload(this,'pan')">
+          </label>
+          <label class="block p-3 rounded-xl border border-dashed border-slate-600 cursor-pointer">
+            <span>📸 Upload Kitchen / Shop Photo</span> <span id="doc-shop-st" class="text-emerald-400 float-right"></span>
+            <input type="file" accept="image/*" class="hidden" onchange="handleDocUpload(this,'shop')">
+          </label>
+        </div>
+      </div>
+
+      <div class="flex gap-2">
+        <button onclick="goOnbStep(1)" class="flex-1 py-3.5 rounded-xl bg-slate-700 text-white font-bold text-sm">← Back</button>
+        <button onclick="goOnbStep(3)" class="flex-1 py-3.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm">Menu Setup →</button>
+      </div>
+    </div>
+
+    <!-- STEP 3: MENU & DISCOUNTS SETUP -->
+    <div id="onb-step-3" class="hidden space-y-3">
+      <div class="card p-4 space-y-3">
+        <h2 class="font-bold text-sm text-emerald-400">🍽️ Add Menu Items (Customer App Par Dikhega)</h2>
+        <input id="ob-m-name" type="text" placeholder="Dish Name (e.g. Paneer Butter Masala)" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm">
+        <div class="grid grid-cols-2 gap-2">
+          <input id="ob-m-price" type="number" placeholder="Price ₹ *" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm">
+          <input id="ob-m-disc" type="number" placeholder="Offer Price ₹ (Optional)" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm">
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <select id="ob-m-cat" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm">
+            <option>Main Course</option><option>Starters</option><option>Biryani & Rice</option><option>Fast Food</option><option>Desserts</option><option>Beverages</option>
+          </select>
+          <select id="ob-m-veg" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm">
+            <option value="true">🟢 Pure Veg</option><option value="false">🔴 Non-Veg</option>
+          </select>
+        </div>
+        <button type="button" onclick="addOnbMenuItem()" class="w-full py-2.5 rounded-xl bg-sky-600 text-white font-bold text-xs">+ Add Dish to Menu</button>
+        <div id="ob-menu-list" class="space-y-1.5 text-xs pt-2"></div>
+      </div>
+
+      <div class="card p-4 space-y-3">
+        <h2 class="font-bold text-sm text-emerald-400">🏷️ Restaurant Discount / Launch Offer</h2>
+        <input id="ob-offer-text" type="text" value="20% OFF up to ₹100" placeholder="e.g. FLAT ₹100 OFF above ₹299" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm">
+        <div class="grid grid-cols-2 gap-2">
+          <input id="ob-offer-pct" type="number" value="20" placeholder="Discount %" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm">
+          <input id="ob-offer-min" type="number" value="199" placeholder="Min Order ₹" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm">
+        </div>
+      </div>
+
+      <div class="flex gap-2">
+        <button onclick="goOnbStep(2)" class="flex-1 py-3.5 rounded-xl bg-slate-700 text-white font-bold text-sm">← Back</button>
+        <button onclick="goOnbStep(4)" class="flex-1 py-3.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm">Final Contract →</button>
+      </div>
+    </div>
+
+    <!-- STEP 4: PARTNER CONTRACT & ID GENERATION -->
+    <div id="onb-step-4" class="hidden space-y-3">
+      <div class="card p-4 space-y-3 text-xs leading-relaxed text-slate-300">
+        <h2 class="font-bold text-sm text-emerald-400">📜 Ordertho Partner Contract</h2>
+        <p>• <b>Commission:</b> 0% for First 30 Days, then 18% standard.</p>
+        <p>• <b>Payout Cycle:</b> Weekly settlement directly to verified Bank Account.</p>
+        <p>• <b>Live Listing:</b> Submit karte hi aapka <b>Restaurant ID</b> generate hoga aur aapka Restaurant + Menu + Offer <b>Customer App</b> par live ho jayega.</p>
+        <label class="flex items-start gap-2 pt-2 text-white font-semibold cursor-pointer">
+          <input id="ob-agree" type="checkbox" checked class="mt-1">
+          <span>I confirm all FSSAI, PAN, Bank & Menu details are genuine and agree to Ordertho Partner Terms.</span>
+        </label>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="goOnbStep(3)" class="flex-1 py-3.5 rounded-xl bg-slate-700 text-white font-bold text-sm">← Back</button>
+        <button onclick="submitOnboarding()" class="flex-1 py-3.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm">🚀 Submit & Go Live</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== MAIN PARTNER DASHBOARD ========== -->
+  <div id="app" class="hidden">
+    <header class="sticky top-0 z-30 bg-slate-800 border-b border-slate-700 px-4 py-3 flex items-center justify-between">
+      <div>
+        <div class="font-bold text-base" id="outlet-name">Ordertho Kitchen</div>
+        <div class="text-[11px] text-emerald-400 font-semibold" id="outlet-id-badge">ID: PENDING</div>
+      </div>
+      <button id="status-btn" onclick="cycleStatus()" class="px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-400">● <span id="status-text">Online</span></button>
     </header>
 
-    <div class="prep-buffer" id="prep-buffer">
-      <span>Rush Buffer</span>
-      <div class="buffer-controls">
-        <button onclick="adjustBuffer(-5)">−</button>
+    <div class="bg-slate-700/60 px-4 py-2 flex items-center justify-between text-xs">
+      <span class="text-slate-300">Rush Prep Buffer</span>
+      <div class="flex items-center gap-2 font-bold">
+        <button onclick="adjustBuffer(-5)" class="w-7 h-7 rounded bg-slate-800">−</button>
         <span id="buffer-mins">0</span> min
-        <button onclick="adjustBuffer(5)">+</button>
+        <button onclick="adjustBuffer(5)" class="w-7 h-7 rounded bg-slate-800">+</button>
       </div>
     </div>
 
-    <nav class="order-tabs">
-      <button class="tab active" data-tab="new" onclick="switchTab('new')">New <span class="badge" id="badge-new">0</span></button>
-      <button class="tab" data-tab="preparing" onclick="switchTab('preparing')">Preparing <span class="badge" id="badge-preparing">0</span></button>
-      <button class="tab" data-tab="ready" onclick="switchTab('ready')">Ready <span class="badge" id="badge-ready">0</span></button>
-      <button class="tab" data-tab="completed" onclick="switchTab('completed')">Done</button>
-    </nav>
-
-    <main class="order-list" id="order-list"></main>
-
-    <nav class="bottom-nav">
-      <button class="nav-item active" data-view="orders" onclick="showView('orders')"><span class="nav-icon">📋</span><span>Orders</span></button>
-      <button class="nav-item" data-view="menu" onclick="showView('menu')"><span class="nav-icon">🍽️</span><span>Menu</span></button>
-      <button class="nav-item" data-view="summary" onclick="showView('summary')"><span class="nav-icon">📊</span><span>Summary</span></button>
-      <button class="nav-item" data-view="settings" onclick="showView('settings')"><span class="nav-icon">⚙️</span><span>Settings</span></button>
-    </nav>
-
-    <section id="view-menu" class="view hidden">
-      <div class="view-header"><h2>Quick Menu Toggle</h2><p>Mark items out of stock instantly</p></div>
-      <div class="menu-list" id="menu-list"></div>
-    </section>
-
-    <section id="view-summary" class="view hidden">
-      <div class="view-header"><h2>Today's Performance</h2><p id="summary-date"></p></div>
-      <div class="summary-cards">
-        <div class="summary-card"><div class="card-value" id="sum-orders">0</div><div class="card-label">Orders</div></div>
-        <div class="summary-card"><div class="card-value" id="sum-accept">0%</div><div class="card-label">Accept Rate</div></div>
-        <div class="summary-card"><div class="card-value" id="sum-prep">0m</div><div class="card-label">Avg Prep</div></div>
-        <div class="summary-card"><div class="card-value" id="sum-revenue">₹0</div><div class="card-label">Revenue</div></div>
-      </div>
-      <div class="summary-extra">
-        <h3>Peak Hours</h3>
-        <div class="peak-bar"><div class="peak-fill" style="width:75%"></div></div>
-        <p class="peak-text">12–2 PM & 7–9 PM busiest</p>
-      </div>
-    </section>
-
-    <section id="view-settings" class="view hidden">
-      <div class="view-header"><h2>Settings & Security</h2></div>
-      <div class="settings-group">
-        <h3>Account & Security</h3>
-        <button class="settings-item" onclick="showModal('security-modal')"><span>🔐 Security & 2FA</span><span class="chevron">›</span></button>
-        <button class="settings-item" onclick="showModal('privacy-modal')"><span>📜 Privacy Policy</span><span class="chevron">›</span></button>
-        <button class="settings-item" onclick="showModal('share-modal')"><span>📤 Share & Invite Staff</span><span class="chevron">›</span></button>
-      </div>
-      <div class="settings-group">
-        <h3>Preferences</h3>
-        <div class="settings-item toggle-row"><span>🔔 Order Sound Alerts</span><label class="switch"><input type="checkbox" id="sound-toggle" checked onchange="toggleSound()" /><span class="slider"></span></label></div>
-        <div class="settings-item toggle-row"><span>🌙 Dark Mode (Kitchen)</span><label class="switch"><input type="checkbox" id="dark-toggle" checked onchange="toggleDark()" /><span class="slider"></span></label></div>
-        <div class="settings-item toggle-row"><span>📍 Location Sharing for Riders</span><label class="switch"><input type="checkbox" id="location-toggle" checked /><span class="slider"></span></label></div>
-      </div>
-      <div class="settings-group">
-        <h3>About</h3>
-        <div class="settings-item"><span>App Version</span><span class="muted">1.3.0 • Live Bridge</span></div>
-        <button class="settings-item danger" onclick="handleLogout()"><span>🚪 Sign Out</span></button>
-      </div>
-    </section>
-  </div>
-
-  <div id="alert-banner" class="alert-banner hidden">
-    <div class="alert-content">
-      <div class="alert-title">🆕 New Order <span id="alert-id">#ORD-1042</span></div>
-      <div class="alert-items" id="alert-items">2x Butter Chicken, 1x Naan</div>
-      <div class="alert-meta"><span id="alert-payment">Paid • UPI</span><span id="alert-rider">Tap Accept</span></div>
+    <!-- ORDERS VIEW -->
+    <div id="view-orders">
+      <nav class="grid grid-cols-4 bg-slate-800 border-b border-slate-700 text-xs font-bold">
+        <button class="tab-btn active py-3" data-tab="new" onclick="switchTab('new')">New <span id="badge-new" class="badge bg-rose-500 text-white px-1.5 rounded-full text-[10px]"></span></button>
+        <button class="tab-btn py-3 text-slate-400" data-tab="preparing" onclick="switchTab('preparing')">Prep <span id="badge-preparing" class="badge bg-amber-500 text-slate-950 px-1.5 rounded-full text-[10px]"></span></button>
+        <button class="tab-btn py-3 text-slate-400" data-tab="ready" onclick="switchTab('ready')">Ready <span id="badge-ready" class="badge bg-emerald-500 text-slate-950 px-1.5 rounded-full text-[10px]"></span></button>
+        <button class="tab-btn py-3 text-slate-400" data-tab="completed" onclick="switchTab('completed')">Done</button>
+      </nav>
+      <main id="order-list" class="p-3 space-y-3"></main>
     </div>
-    <button class="alert-close" onclick="dismissAlert()">×</button>
-  </div>
 
-  <div id="accept-modal" class="modal hidden">
-    <div class="modal-content">
-      <h2>Accept Order</h2>
-      <p class="modal-order-id" id="modal-order-id">#ORD-1042</p>
-      <p>Set preparation time</p>
-      <div class="prep-options">
-        <button class="prep-btn" onclick="setPrepTime(10)">10 min</button>
-        <button class="prep-btn" onclick="setPrepTime(15)">15 min</button>
-        <button class="prep-btn active" onclick="setPrepTime(20)">20 min</button>
-        <button class="prep-btn" onclick="setPrepTime(30)">30 min</button>
-      </div>
-      <div class="custom-prep">
-        <button onclick="adjustPrep(-5)">−5</button>
-        <span id="custom-prep-val">20</span> min
-        <button onclick="adjustPrep(5)">+5</button>
-      </div>
-      <div class="modal-actions">
-        <button class="btn btn-secondary" onclick="closeModal('accept-modal')">Cancel</button>
-        <button class="btn btn-primary" onclick="confirmAccept()">Confirm Accept</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="reject-modal" class="modal hidden">
-    <div class="modal-content">
-      <h2>Reject Order</h2>
-      <p class="modal-order-id" id="reject-order-id">#ORD-1042</p>
-      <p>Select reason</p>
-      <div class="reject-reasons">
-        <button class="reason-btn" onclick="selectReason(this)">Item Out of Stock</button>
-        <button class="reason-btn" onclick="selectReason(this)">Kitchen Rush</button>
-        <button class="reason-btn" onclick="selectReason(this)">Closing Soon</button>
-        <button class="reason-btn" onclick="selectReason(this)">Staff Shortage</button>
-        <button class="reason-btn" onclick="selectReason(this)">Other</button>
-      </div>
-      <div class="modal-actions">
-        <button class="btn btn-secondary" onclick="closeModal('reject-modal')">Cancel</button>
-        <button class="btn btn-danger" id="confirm-reject-btn" disabled onclick="confirmReject()">Confirm Reject</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="handover-modal" class="modal hidden">
-    <div class="modal-content">
-      <h2>Confirm Rider Handover</h2>
-      <div class="rider-card" id="rider-details">
-        <div class="rider-avatar">🏍️</div>
-        <div>
-          <div class="rider-name" id="rider-name">Rahul Singh</div>
-          <div class="rider-meta" id="rider-meta">Bike • MH-12-AB-1234</div>
-          <div class="rider-status" id="rider-status">Arriving in 2 min</div>
+    <!-- MENU & OFFERS VIEW -->
+    <section id="view-menu" class="hidden p-4 space-y-4">
+      <div class="card p-4 space-y-2.5">
+        <h2 class="font-bold text-sm text-emerald-400">+ Add New Dish (Live Sync)</h2>
+        <input id="nm-name" type="text" placeholder="Dish Name *" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm">
+        <div class="grid grid-cols-3 gap-2">
+          <input id="nm-price" type="number" placeholder="Price ₹ *" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm">
+          <input id="nm-disc" type="number" placeholder="Offer ₹" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm">
+          <select id="nm-veg" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs"><option value="true">Veg</option><option value="false">Non-Veg</option></select>
         </div>
+        <button onclick="addLiveMenuItem()" class="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">Save & Sync to Customer App</button>
       </div>
-      <div class="otp-section">
-        <label>Pickup OTP (optional)</label>
-        <input type="text" id="handover-otp" maxlength="4" placeholder="••••" inputmode="numeric" />
+
+      <div class="card p-4 space-y-2.5">
+        <h2 class="font-bold text-sm text-amber-400">🏷️ Active Discount Offer</h2>
+        <input id="live-offer-text" type="text" placeholder="e.g. 20% OFF up to ₹100" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm">
+        <div class="grid grid-cols-2 gap-2">
+          <input id="live-offer-pct" type="number" placeholder="Discount %" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm">
+          <input id="live-offer-min" type="number" placeholder="Min Order ₹" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm">
+        </div>
+        <button onclick="saveLiveOffer()" class="w-full py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">Update Offer on Customer App</button>
       </div>
-      <div class="modal-actions">
-        <button class="btn btn-secondary" onclick="closeModal('handover-modal')">Cancel</button>
-        <button class="btn btn-primary" onclick="confirmHandover()">Confirm Handover</button>
+
+      <div id="menu-list" class="space-y-2"></div>
+    </section>
+
+    <!-- SUMMARY VIEW -->
+    <section id="view-summary" class="hidden p-4 space-y-4">
+      <div><h2 class="text-lg font-bold">Today's Business</h2><p id="summary-date" class="text-xs text-slate-400"></p></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="card p-4 text-center"><div id="sum-orders" class="text-2xl font-extrabold text-emerald-400">0</div><div class="text-xs text-slate-400">Orders</div></div>
+        <div class="card p-4 text-center"><div id="sum-revenue" class="text-2xl font-extrabold text-emerald-400">₹0</div><div class="text-xs text-slate-400">Gross Revenue</div></div>
+        <div class="card p-4 text-center"><div id="sum-accept" class="text-2xl font-extrabold text-sky-400">96%</div><div class="text-xs text-slate-400">Accept Rate</div></div>
+        <div class="card p-4 text-center"><div id="sum-prep" class="text-2xl font-extrabold text-amber-400">18m</div><div class="text-xs text-slate-400">Avg Prep</div></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS VIEW -->
+    <section id="view-settings" class="hidden p-4 space-y-3">
+      <div class="card p-4 space-y-1 text-xs">
+        <div class="text-emerald-400 font-bold text-sm">🏪 Outlet & KYC Profile</div>
+        <div id="prof-details" class="text-slate-300 space-y-1 pt-1"></div>
+        <button onclick="openOnboardingEdit()" class="mt-3 w-full py-2.5 rounded-xl bg-sky-600 text-white font-bold text-xs">✏️ Edit Outlet / Docs / Address / GPS</button>
+      </div>
+      <div class="card p-4 flex items-center justify-between text-sm">
+        <span>🔔 Sound Alerts</span>
+        <input type="checkbox" id="sound-toggle" checked onchange="toggleSound()" class="w-5 h-5 accent-emerald-500">
+      </div>
+      <div class="card p-4 flex items-center justify-between text-sm">
+        <span>☀️ Light Kitchen Mode</span>
+        <input type="checkbox" id="dark-toggle" onchange="toggleDark()" class="w-5 h-5 accent-emerald-500">
+      </div>
+      <button onclick="handleLogout()" class="w-full py-3 rounded-xl bg-rose-600/20 border border-rose-500 text-rose-400 font-bold text-sm">🚪 Logout</button>
+    </section>
+
+    <!-- BOTTOM NAV -->
+    <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-slate-800 border-t border-slate-700 grid grid-cols-4 text-[11px] font-semibold z-40">
+      <button class="nav-item active py-2.5 flex flex-col items-center" data-view="orders" onclick="showView('orders')"><span>📋</span>Orders</button>
+      <button class="nav-item py-2.5 flex flex-col items-center text-slate-400" data-view="menu" onclick="showView('menu')"><span>🍽️</span>Menu/Offer</button>
+      <button class="nav-item py-2.5 flex flex-col items-center text-slate-400" data-view="summary" onclick="showView('summary')"><span>📊</span>Summary</button>
+      <button class="nav-item py-2.5 flex flex-col items-center text-slate-400" data-view="settings" onclick="showView('settings')"><span>⚙️</span>Outlet</button>
+    </nav>
+  </div>
+
+  <!-- ACCEPT / REJECT / HANDOVER MODALS -->
+  <div id="accept-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-end justify-center p-4">
+    <div class="card w-full max-w-sm p-5 space-y-4">
+      <div><h3 class="font-bold text-lg">Accept Order</h3><p id="modal-order-id" class="text-xs text-slate-400"></p></div>
+      <div class="grid grid-cols-2 gap-2 text-xs font-bold">
+        <button onclick="setPrepTime(10)" class="prep-btn p-3 rounded-xl border border-slate-600">10 min</button>
+        <button onclick="setPrepTime(15)" class="prep-btn p-3 rounded-xl border border-slate-600">15 min</button>
+        <button onclick="setPrepTime(20)" class="prep-btn p-3 rounded-xl border border-emerald-500 bg-emerald-500/20 text-emerald-400">20 min</button>
+        <button onclick="setPrepTime(30)" class="prep-btn p-3 rounded-xl border border-slate-600">30 min</button>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="closeModal('accept-modal')" class="flex-1 py-3 rounded-xl bg-slate-700 text-xs font-bold">Cancel</button>
+        <button onclick="confirmAccept()" class="flex-1 py-3 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold">Confirm Accept</button>
       </div>
     </div>
   </div>
 
-  <div id="security-modal" class="modal hidden">
-    <div class="modal-content">
-      <h2>Security Settings</h2>
-      <div class="security-item"><span>Two-Factor Authentication</span><label class="switch"><input type="checkbox" id="tfa-toggle" checked /><span class="slider"></span></label></div>
-      <div class="security-item"><span>Biometric Login</span><label class="switch"><input type="checkbox" checked /><span class="slider"></span></label></div>
-      <div class="security-item"><span>Session Timeout</span><select class="select-input"><option>15 minutes</option><option selected>30 minutes</option><option>1 hour</option></select></div>
-      <button class="btn btn-secondary btn-block" onclick="alert('Password change flow would open here')">Change Password</button>
-      <button class="btn btn-primary btn-block" style="margin-top:10px" onclick="closeModal('security-modal')">Done</button>
-    </div>
-  </div>
-
-  <div id="privacy-modal" class="modal hidden">
-    <div class="modal-content privacy-content">
-      <h2>Privacy Policy</h2>
-      <div class="privacy-text">
-        <p><strong>Ordertho Restaurant Partner</strong> respects your privacy.</p>
-        <p><strong>Data We Collect:</strong> Outlet details, order history, staff login activity, and location for rider coordination.</p>
-        <p><strong>Security:</strong> Data is protected via TLS and Firebase Security Rules.</p>
+  <div id="reject-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-end justify-center p-4">
+    <div class="card w-full max-w-sm p-5 space-y-3">
+      <h3 class="font-bold text-lg">Reject Reason</h3>
+      <p id="reject-order-id" class="text-xs text-slate-400"></p>
+      <div class="space-y-2 text-xs">
+        <button onclick="selectReason(this)" class="reason-btn w-full text-left p-3 rounded-xl border border-slate-600">Item Out of Stock</button>
+        <button onclick="selectReason(this)" class="reason-btn w-full text-left p-3 rounded-xl border border-slate-600">Kitchen Rush</button>
+        <button onclick="selectReason(this)" class="reason-btn w-full text-left p-3 rounded-xl border border-slate-600">Closing Soon</button>
       </div>
-      <button class="btn btn-primary btn-block" onclick="closeModal('privacy-modal')">I Understand</button>
-    </div>
-  </div>
-
-  <div id="share-modal" class="modal hidden">
-    <div class="modal-content">
-      <h2>Share & Invite</h2>
-      <p>Invite kitchen staff or share the partner app</p>
-      <div class="share-options">
-        <button class="share-btn" onclick="shareApp('whatsapp')">📱 WhatsApp</button>
-        <button class="share-btn" onclick="shareApp('copy')">🔗 Copy Invite Link</button>
-        <button class="share-btn" onclick="shareApp('email')">✉️ Email Invite</button>
-        <button class="share-btn" onclick="shareApp('qr')">📷 Show QR Code</button>
+      <div class="flex gap-2">
+        <button onclick="closeModal('reject-modal')" class="flex-1 py-3 rounded-xl bg-slate-700 text-xs font-bold">Cancel</button>
+        <button id="confirm-reject-btn" disabled onclick="confirmReject()" class="flex-1 py-3 rounded-xl bg-rose-600 text-white text-xs font-bold disabled:opacity-40">Reject</button>
       </div>
-      <div class="invite-link"><input type="text" readonly value="https://partner.ordertho.app/join/SPICE18" id="invite-link" /></div>
-      <button class="btn btn-secondary btn-block" onclick="closeModal('share-modal')">Close</button>
     </div>
   </div>
 
-  <div id="toast" class="toast hidden"></div>
+  <div id="handover-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-end justify-center p-4">
+    <div class="card w-full max-w-sm p-5 space-y-3">
+      <h3 class="font-bold text-lg">Confirm Rider Handover</h3>
+      <div class="p-3 rounded-xl bg-slate-900 text-xs"><b id="rider-name">Rider</b> • <span id="rider-meta"></span></div>
+      <div class="flex gap-2">
+        <button onclick="closeModal('handover-modal')" class="flex-1 py-3 rounded-xl bg-slate-700 text-xs font-bold">Cancel</button>
+        <button onclick="confirmHandover()" class="flex-1 py-3 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold">Confirm Handover</button>
+      </div>
+    </div>
+  </div>
 
   <script>
-const firebaseConfig = {
-  apiKey: "AIzaSyAziygmx13jI64yhDNwCoZ-NH1syFkaU2o",
-  authDomain: "ordertho-b60f5.firebaseapp.com",
-  projectId: "ordertho-b60f5",
-  storageBucket: "ordertho-b60f5.firebasestorage.app",
-  messagingSenderId: "452885175704",
-  appId: "1:452885175704:web:120e02b8804ba286f05fed",
-  measurementId: "G-ZJY6GYM9QE"
-};
-
-let app, analytics, db;
-try {
-  app = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
-  db = firebase.firestore(app);
-  if (firebase.analytics) analytics = firebase.analytics();
-} catch (e) { console.warn("Firebase note:", e.message); }
-let kitchenLat = null, kitchenLng = null;
-if (navigator.geolocation) {
-  navigator.geolocation.getCurrentPosition(p => { kitchenLat = p.coords.latitude; kitchenLng = p.coords.longitude; });
-}
-const state = {
-  status: "online",
-  bufferMins: 0,
-  currentTab: "new",
-  currentView: "orders",
-  selectedPrep: 20,
-  selectedReason: null,
-  activeOrderId: null,
-  soundEnabled: true,
-  orders: [],
-  menu: [
-    { id: "m1", name: "Butter Chicken", price: 320, inStock: true },
-    { id: "m2", name: "Paneer Tikka", price: 280, inStock: true },
-    { id: "m3", name: "Garlic Naan", price: 60, inStock: true },
-    { id: "m4", name: "Dal Makhani", price: 240, inStock: true },
-    { id: "m5", name: "Chicken Biryani", price: 350, inStock: false },
-    { id: "m6", name: "Veg Thali", price: 220, inStock: true }
-  ],
-  stats: { totalOrders: 47, accepted: 42, rejected: 5, avgPrep: 18, revenue: 28450 }
-};
-
-const riders = [
-  { name: "Ravi Kumar", vehicle: "Bike • KA-01-EV-102", eta: "Arriving in 2 min" },
-  { name: "Suresh N", vehicle: "Scooter • KA-03-AB-441", eta: "At outlet" },
-  { name: "Priya M", vehicle: "EV • KA-01-EV-201", eta: "3 min away" }
-];
-
-let lastKnownNewIds = new Set();
-
-function mapBridgeOrders(liveOrders) {
-  return liveOrders.map(o => {
-    let tabStatus = o.status || "new";
-    if (tabStatus === "assigned" || tabStatus === "in_transit") tabStatus = "ready";
-    if (tabStatus === "delivered" || tabStatus === "cancelled") tabStatus = "completed";
-
-    const itemsStr = o.itemsText || (Array.isArray(o.items) ? o.items.map(i => `${i.qty}× ${i.name}`).join(", ") : "Order items");
-    return {
-      id: o.id,
-      restName: o.restName || o.restaurant || "",
-      customer: o.customer || "Customer",
-      items: itemsStr,
-      notes: o.notes || (o.restName ? "Restaurant: " + o.restName : ""),
-      payment: o.payment || "UPI",
-      amount: Number(o.total || o.amount || 0),
-      status: tabStatus,
-      rawStatus: o.status,
-      createdAt: o.createdAt || Date.now(),
-      rider: o.riderName ? { name: o.riderName, vehicle: "Delivery Partner", eta: o.status === "in_transit" ? "Out for delivery" : "Assigned" } : null,
-      prepMins: o.prepMins || 20,
-      acceptedAt: o.acceptedAt || null
-    };
-  });
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-  setTimeout(() => {
-    document.getElementById("splash").classList.add("hidden");
-    if (sessionStorage.getItem("ordertho_logged_in") === "true") {
-      showApp();
-    } else {
-      document.getElementById("login-screen").classList.remove("hidden");
+    const db = firebase.firestore();
+    let kitchenLat = null, kitchenLng = null;
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(p => { kitchenLat = p.coords.latitude; kitchenLng = p.coords.longitude; });
     }
-  }, 900);
 
-  if (window.OrderthoBridge) {
-    window.OrderthoBridge.subscribeOrders((liveOrders) => {
-      if (liveOrders && liveOrders.length) {
-        const mapped = mapBridgeOrders(liveOrders);
-        // Check for brand new order alert
-        mapped.forEach(o => {
+    const state = {
+      status: "online", bufferMins: 0, currentTab: "new", currentView: "orders",
+      selectedPrep: 20, selectedReason: null, activeOrderId: null, soundEnabled: true,
+      orders: [], outlet: null, docs: {}, obMenu: [
+        { id: "m1", name: "Butter Chicken", cat: "Main Course", price: 320, disc: 280, veg: false, inStock: true },
+        { id: "m2", name: "Paneer Tikka", cat: "Starters", price: 280, disc: 240, veg: true, inStock: true }
+      ]
+    };
+    let lastKnownNewIds = new Set();
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.classList.remove("hidden");
+      setTimeout(() => t.classList.add("hidden"), 2800);
+    }
+
+    /* ========== ONBOARDING FLOW ========== */
+    function goOnbStep(n) {
+      if (n === 2) {
+        if (!document.getElementById("ob-rest-name").value.trim() || !document.getElementById("ob-address").value.trim()) {
+          showToast("Restaurant Name & Address zaroori hai!"); return;
+        }
+      }
+      if (n === 3) {
+        if (!document.getElementById("ob-pan").value.trim() || !document.getElementById("ob-fssai").value.trim() || !document.getElementById("ob-acc").value.trim()) {
+          showToast("PAN, Bank Account aur FSSAI zaroori hai!"); return;
+        }
+      }
+      [1, 2, 3, 4].forEach(i => {
+        document.getElementById("onb-step-" + i).classList.toggle("hidden", i !== n);
+        document.getElementById("step-ind-" + i).className = i <= n ? "p-1.5 rounded-lg bg-emerald-500 text-slate-950" : "p-1.5 rounded-lg bg-slate-700 text-slate-300";
+      });
+      renderObMenu();
+      window.scrollTo(0, 0);
+    }
+
+    function locateRestaurant() {
+      const el = document.getElementById("ob-gps-text");
+      if (!navigator.geolocation) { el.textContent = "GPS not supported"; return; }
+      el.textContent = "Fetching live GPS...";
+      navigator.geolocation.getCurrentPosition(p => {
+        kitchenLat = p.coords.latitude; kitchenLng = p.coords.longitude;
+        el.textContent = `✓ Kitchen GPS Saved (${kitchenLat.toFixed(4)}, ${kitchenLng.toFixed(4)})`;
+      }, () => { el.textContent = "GPS denied — Phone Location allow karein"; }, { enableHighAccuracy: true });
+    }
+
+    function toggleWorkDay(btn) {
+      btn.classList.toggle("bg-emerald-600"); btn.classList.toggle("text-white");
+      btn.classList.toggle("bg-slate-800"); btn.classList.toggle("text-slate-400");
+    }
+    function selectAllDays() {
+      document.querySelectorAll(".day-btn").forEach(b => { b.classList.add("bg-emerald-600", "text-white"); b.classList.remove("bg-slate-800", "text-slate-400"); });
+    }
+    function handleDocUpload(input, key) {
+      if (input.files && input.files[0]) {
+        state.docs[key] = input.files[0].name;
+        document.getElementById("doc-" + key + "-st").textContent = "✓ " + input.files[0].name.slice(0, 14);
+        showToast("Document attached: " + input.files[0].name);
+      }
+    }
+    function addOnbMenuItem() {
+      const name = document.getElementById("ob-m-name").value.trim();
+      const price = Number(document.getElementById("ob-m-price").value);
+      const disc = Number(document.getElementById("ob-m-disc").value) || null;
+      const cat = document.getElementById("ob-m-cat").value;
+      const veg = document.getElementById("ob-m-veg").value === "true";
+      if (!name || !price) { showToast("Dish Name aur Price daalein!"); return; }
+      state.obMenu.push({ id: "m" + Date.now(), name, cat, price, disc, veg, inStock: true });
+      document.getElementById("ob-m-name").value = ""; document.getElementById("ob-m-price").value = ""; document.getElementById("ob-m-disc").value = "";
+      renderObMenu();
+      showToast("Dish added!");
+    }
+    function renderObMenu() {
+      document.getElementById("ob-menu-list").innerHTML = state.obMenu.map((m, idx) => `
+        <div class="flex justify-between items-center p-2 rounded-lg bg-slate-900">
+          <span>${m.veg ? "🟢" : "🔴"} <b>${m.name}</b> • ₹${m.disc || m.price} ${m.disc ? `<s class="text-slate-500">₹${m.price}</s>` : ""}</span>
+          <button type="button" onclick="state.obMenu.splice(${idx},1);renderObMenu()" class="text-rose-400 px-2">✕</button>
+        </div>`).join("");
+    }
+
+    async function submitOnboarding() {
+      if (!document.getElementById("ob-agree").checked) { showToast("Terms agree karein!"); return; }
+      const user = firebase.auth().currentUser;
+      const ownerEmail = (user && user.email) ? user.email.toLowerCase() : "partner@ordertho.com";
+      const restId = (state.outlet && state.outlet.restId) || ("REST-" + Date.now().toString().slice(-6));
+      const days = Array.from(document.querySelectorAll(".day-btn.bg-emerald-600")).map(b => b.textContent);
+
+      const outletData = {
+        restId, ownerEmail,
+        name: document.getElementById("ob-rest-name").value.trim(),
+        cuisine: document.getElementById("ob-cuisine").value.trim() || "Multi-Cuisine",
+        ownerName: document.getElementById("ob-owner-name").value.trim(),
+        phone: document.getElementById("ob-phone").value.trim(),
+        whatsapp: document.getElementById("ob-whatsapp").value.trim() || document.getElementById("ob-phone").value.trim(),
+        address: document.getElementById("ob-address").value.trim(),
+        area: document.getElementById("ob-area").value.trim(),
+        pincode: document.getElementById("ob-pincode").value.trim(),
+        landmark: document.getElementById("ob-landmark").value.trim(),
+        restLat: kitchenLat, restLng: kitchenLng,
+        days, openTime: document.getElementById("ob-open").value, closeTime: document.getElementById("ob-close").value,
+        outletType: document.getElementById("ob-outlet-type").value,
+        pan: document.getElementById("ob-pan").value.trim().toUpperCase(),
+        gst: document.getElementById("ob-gst").value.trim().toUpperCase(),
+        ifsc: document.getElementById("ob-ifsc").value.trim().toUpperCase(),
+        accountNo: document.getElementById("ob-acc").value.trim(),
+        fssai: document.getElementById("ob-fssai").value.trim(),
+        docs: state.docs,
+        menu: state.obMenu.map(m => ({ id: m.id, name: m.name, cat: m.cat, price: m.disc || m.price, mrp: m.price, veg: m.veg, inStock: m.inStock !== false })),
+        offer: {
+          text: document.getElementById("ob-offer-text").value.trim(),
+          pct: Number(document.getElementById("ob-offer-pct").value) || 0,
+          minOrder: Number(document.getElementById("ob-offer-min").value) || 0
+        },
+        status: "Active",
+        updatedAt: Date.now()
+      };
+
+      await db.collection("restaurants").doc(restId).set(outletData, { merge: true });
+      state.outlet = outletData;
+      localStorage.setItem("ordertho_my_outlet_" + ownerEmail, JSON.stringify(outletData));
+      alert(`🎉 Mubarak ho! Aapka Restaurant Live ho gaya hai!\nRestaurant ID: ${restId}\nAb aap Customer App par dikhenge!`);
+      closeOnboarding();
+      loadOutletUI();
+    }
+
+    function openOnboardingEdit() {
+      document.getElementById("onb-close-btn").classList.remove("hidden");
+      if (state.outlet) {
+        const o = state.outlet;
+        document.getElementById("ob-rest-name").value = o.name || "";
+        document.getElementById("ob-cuisine").value = o.cuisine || "";
+        document.getElementById("ob-owner-name").value = o.ownerName || "";
+        document.getElementById("ob-phone").value = o.phone || "";
+        document.getElementById("ob-address").value = o.address || "";
+        document.getElementById("ob-area").value = o.area || "";
+        document.getElementById("ob-pincode").value = o.pincode || "";
+        document.getElementById("ob-pan").value = o.pan || "";
+        document.getElementById("ob-ifsc").value = o.ifsc || "";
+        document.getElementById("ob-acc").value = o.accountNo || "";
+        document.getElementById("ob-fssai").value = o.fssai || "";
+        if (Array.isArray(o.menu)) state.obMenu = o.menu;
+      }
+      document.getElementById("app").classList.add("hidden");
+      document.getElementById("onboarding-screen").classList.remove("hidden");
+      goOnbStep(1);
+    }
+    function closeOnboarding() {
+      document.getElementById("onboarding-screen").classList.add("hidden");
+      document.getElementById("app").classList.remove("hidden");
+    }
+
+    /* ========== MAIN APP BOOT ========== */
+    async function showApp() {
+      const user = firebase.auth().currentUser;
+      const email = (user && user.email) ? user.email.toLowerCase() : "";
+      let found = null;
+      if (email) {
+        const snap = await db.collection("restaurants").where("ownerEmail", "==", email).get();
+        if (!snap.empty) found = snap.docs[0].data();
+        else {
+          const cached = localStorage.getItem("ordertho_my_outlet_" + email);
+          if (cached) found = JSON.parse(cached);
+        }
+      }
+      if (!found) {
+        document.getElementById("app").classList.add("hidden");
+        document.getElementById("onboarding-screen").classList.remove("hidden");
+        goOnbStep(1);
+        return;
+      }
+      state.outlet = found;
+      if (Array.isArray(found.menu)) state.obMenu = found.menu;
+      if (found.restLat && found.restLng) { kitchenLat = found.restLat; kitchenLng = found.restLng; }
+      document.getElementById("onboarding-screen").classList.add("hidden");
+      document.getElementById("app").classList.remove("hidden");
+      loadOutletUI();
+      subscribeLiveOrders();
+    }
+
+    function loadOutletUI() {
+      const o = state.outlet;
+      if (!o) return;
+      document.getElementById("outlet-name").textContent = o.name;
+      document.getElementById("outlet-id-badge").textContent = `ID: ${o.restId} • ${o.area || ""}`;
+      document.getElementById("live-offer-text").value = o.offer?.text || "";
+      document.getElementById("live-offer-pct").value = o.offer?.pct || 0;
+      document.getElementById("live-offer-min").value = o.offer?.minOrder || 0;
+      document.getElementById("prof-details").innerHTML = `
+        <div><b>Restaurant ID:</b> ${o.restId}</div>
+        <div><b>Owner:</b> ${o.ownerName} (${o.phone})</div>
+        <div><b>Address:</b> ${o.address}, ${o.area} ${o.pincode}</div>
+        <div><b>FSSAI:</b> ${o.fssai} • <b>PAN:</b> ${o.pan}</div>
+        <div><b>GPS:</b> ${o.restLat ? o.restLat.toFixed(4) + ", " + o.restLng.toFixed(4) : "Not pinned"}</div>`;
+      document.getElementById("summary-date").textContent = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" });
+      renderMenu(); renderSummary();
+    }
+
+    function subscribeLiveOrders() {
+      if (!window.OrderthoBridge) return;
+      window.OrderthoBridge.subscribeOrders((liveOrders) => {
+        const myName = (state.outlet?.name || "").toLowerCase();
+        state.orders = liveOrders.map(o => {
+          let tabStatus = o.status || "new";
+          if (tabStatus === "assigned" || tabStatus === "in_transit") tabStatus = "ready";
+          if (tabStatus === "delivered" || tabStatus === "cancelled") tabStatus = "completed";
+          return {
+            id: o.id, restName: o.restName || "", customer: o.customer || "Customer",
+            items: o.itemsText || "Order items", payment: o.payment || "UPI",
+            amount: Number(o.total || o.amount || 0), status: tabStatus, rawStatus: o.status,
+            createdAt: o.createdAt || Date.now(), prepMins: o.prepMins || 20, acceptedAt: o.acceptedAt || null,
+            rider: o.riderName ? { name: o.riderName, vehicle: "Delivery Partner" } : null
+          };
+        });
+        state.orders.forEach(o => {
           if (o.status === "new" && !lastKnownNewIds.has(o.id)) {
             lastKnownNewIds.add(o.id);
-            showIncomingBanner(o);
+            document.getElementById("alert-id").textContent = o.id;
+            document.getElementById("alert-items").textContent = o.items;
+            document.getElementById("alert-payment").textContent = o.payment + " • ₹" + o.amount;
+            document.getElementById("alert-rider").textContent = o.restName || myName;
+            document.getElementById("alert-banner").classList.remove("hidden");
+            playAlert();
+            setTimeout(() => document.getElementById("alert-banner").classList.add("hidden"), 6000);
           }
         });
-        state.orders = mapped;
-        renderAll();
-      }
-    });
-  }
-
-  startTimers();
-});
-
-function showIncomingBanner(order) {
-  const banner = document.getElementById("alert-banner");
-  document.getElementById("alert-id").textContent = order.id;
-  document.getElementById("alert-items").textContent = order.items;
-  document.getElementById("alert-payment").textContent = order.payment + " • ₹" + order.amount;
-  document.getElementById("alert-rider").textContent = order.restName || "New Order";
-  banner.classList.remove("hidden");
-  playAlert();
-  setTimeout(() => banner.classList.add("hidden"), 7000);
-}
-
-function handleLogin() {
-  const email = document.getElementById("login-email").value.trim();
-  const pass = document.getElementById("login-password").value;
-  if (!email || !pass) { showToast("Please enter credentials"); return; }
-  sessionStorage.setItem("ordertho_logged_in", "true");
-  document.getElementById("login-screen").classList.add("hidden");
-  showApp();
-  showToast("Connected to Live Orders");
-}
-
-function handleLogout() {
-  sessionStorage.removeItem("ordertho_logged_in");
-  document.getElementById("app").classList.add("hidden");
-  document.getElementById("login-screen").classList.remove("hidden");
-  showToast("Signed out");
-}
-
-function showApp() {
-  document.getElementById("app").classList.remove("hidden");
-  updateStatusUI();
-  renderAll();
-  document.getElementById("summary-date").textContent =
-    new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" });
-}
-
-function cycleStatus() {
-  const cycle = ["online", "busy", "offline"];
-  state.status = cycle[(cycle.indexOf(state.status) + 1) % cycle.length];
-  updateStatusUI();
-  showToast(`Outlet is now ${state.status.toUpperCase()}`);
-}
-
-function updateStatusUI() {
-  const btn = document.getElementById("status-btn");
-  const text = document.getElementById("status-text");
-  btn.className = "status-btn " + (state.status === "online" ? "" : state.status);
-  text.textContent = state.status.charAt(0).toUpperCase() + state.status.slice(1);
-}
-
-function adjustBuffer(delta) {
-  state.bufferMins = Math.max(0, Math.min(30, state.bufferMins + delta));
-  document.getElementById("buffer-mins").textContent = state.bufferMins;
-}
-
-function switchTab(tab) {
-  state.currentTab = tab;
-  document.querySelectorAll(".order-tabs .tab").forEach(t => t.classList.toggle("active", t.dataset.tab === tab));
-  renderOrders();
-}
-
-function showView(view) {
-  state.currentView = view;
-  document.querySelectorAll(".nav-item").forEach(n => n.classList.toggle("active", n.dataset.view === view));
-  document.getElementById("order-list").classList.toggle("hidden", view !== "orders");
-  document.getElementById("view-menu").classList.toggle("hidden", view !== "menu");
-  document.getElementById("view-summary").classList.toggle("hidden", view !== "summary");
-  document.getElementById("view-settings").classList.toggle("hidden", view !== "settings");
-  document.querySelectorAll(".top-bar, .prep-buffer, .order-tabs").forEach(el => el.style.display = view === "orders" ? "" : "none");
-}
-
-function renderOrders() {
-  const list = document.getElementById("order-list");
-  const filtered = state.orders.filter(o => o.status === state.currentTab);
-
-  document.getElementById("badge-new").textContent = state.orders.filter(o => o.status === "new").length || "";
-  document.getElementById("badge-preparing").textContent = state.orders.filter(o => o.status === "preparing").length || "";
-  document.getElementById("badge-ready").textContent = state.orders.filter(o => o.status === "ready").length || "";
-
-  if (filtered.length === 0) {
-    list.innerHTML = `<div class="empty-state"><div class="icon">📭</div><p>No orders in "${state.currentTab}" tab yet.<br><small>Customer App se order karein — yahan live dikhega!</small></p></div>`;
-    return;
-  }
-
-  list.innerHTML = filtered.map(order => {
-    const elapsed = Math.max(0, Math.floor((Date.now() - order.createdAt) / 60000));
-    let actions = "";
-    let countdown = "";
-
-    if (order.status === "new") {
-      actions = `
-        <div class="order-actions">
-          <button class="btn btn-reject" onclick="openReject('${order.id}')">Reject</button>
-          <button class="btn btn-accept" onclick="openAccept('${order.id}')">Accept</button>
-        </div>`;
-    } else if (order.status === "preparing") {
-      const remaining = getRemainingMins(order);
-      countdown = `
-        <div class="countdown ${remaining <= 3 ? "urgent" : ""}">
-          <span>⏱ Prep timer</span>
-          <span class="countdown-timer">${remaining} min left</span>
-        </div>`;
-      actions = `
-        <div class="order-actions">
-          <button class="btn btn-ready" onclick="markReady('${order.id}')">Mark Food Ready</button>
-        </div>`;
-    } else if (order.status === "ready") {
-      actions = `
-        <div class="order-actions">
-          <button class="btn btn-handover" onclick="openHandover('${order.id}')">Confirm Rider Handover</button>
-        </div>`;
+        renderOrders(); renderSummary();
+      });
     }
 
-    return `
-      <div class="order-card" data-id="${order.id}">
-        <div class="order-header">
+    /* ========== LIVE MENU & OFFER SYNC ========== */
+    async function syncOutletMenuToFirestore() {
+      if (!state.outlet) return;
+      state.outlet.menu = state.obMenu;
+      await db.collection("restaurants").doc(state.outlet.restId).set({ menu: state.obMenu, updatedAt: Date.now() }, { merge: true });
+      showToast("✓ Menu Customer App par update ho gaya!");
+    }
+    async function addLiveMenuItem() {
+      const name = document.getElementById("nm-name").value.trim();
+      const mrp = Number(document.getElementById("nm-price").value);
+      const disc = Number(document.getElementById("nm-disc").value) || mrp;
+      const veg = document.getElementById("nm-veg").value === "true";
+      if (!name || !mrp) { showToast("Dish Name aur Price daalein!"); return; }
+      state.obMenu.push({ id: "m" + Date.now(), name, cat: "Main Course", price: disc, mrp, veg, inStock: true });
+      document.getElementById("nm-name").value = ""; document.getElementById("nm-price").value = ""; document.getElementById("nm-disc").value = "";
+      renderMenu();
+      await syncOutletMenuToFirestore();
+    }
+    async function toggleStock(id) {
+      const item = state.obMenu.find(m => m.id === id);
+      if (!item) return;
+      item.inStock = !item.inStock;
+      renderMenu();
+      await syncOutletMenuToFirestore();
+    }
+    async function saveLiveOffer() {
+      if (!state.outlet) return;
+      const offer = {
+        text: document.getElementById("live-offer-text").value.trim(),
+        pct: Number(document.getElementById("live-offer-pct").value) || 0,
+        minOrder: Number(document.getElementById("live-offer-min").value) || 0
+      };
+      state.outlet.offer = offer;
+      await db.collection("restaurants").doc(state.outlet.restId).set({ offer, updatedAt: Date.now() }, { merge: true });
+      showToast("✓ Offer Customer App par live ho gaya!");
+    }
+
+    function renderMenu() {
+      document.getElementById("menu-list").innerHTML = state.obMenu.map(item => `
+        <div class="card p-3 flex items-center justify-between">
           <div>
-            <div class="order-id">${order.id} • ${order.customer}</div>
-            <div class="order-time">${elapsed} min ago ${order.restName ? "· " + order.restName : ""}</div>
+            <div class="font-bold text-sm">${item.veg ? "🟢" : "🔴"} ${item.name}</div>
+            <div class="text-xs text-slate-400">₹${item.price} ${item.mrp && item.mrp > item.price ? `<s>₹${item.mrp}</s>` : ""}</div>
           </div>
-          <span class="status-badge ${order.status}">${order.rawStatus || order.status}</span>
-        </div>
-        <div class="order-items">${order.items}</div>
-        ${order.notes ? `<div class="order-notes">📝 ${order.notes}</div>` : ""}
-        <div class="order-meta">
-          <span>${order.payment}</span>
-          <span>₹${order.amount}</span>
-          ${order.rider ? `<span>🏍️ ${order.rider.name}</span>` : "<span>Rider: Pending</span>"}
-        </div>
-        ${countdown}
-        ${actions}
-      </div>`;
-  }).join("");
-}
+          <button onclick="toggleStock('${item.id}')" class="px-3 py-1.5 rounded-full text-xs font-bold ${item.inStock !== false ? "bg-emerald-500/20 text-emerald-400" : "bg-rose-500/20 text-rose-400"}">
+            ${item.inStock !== false ? "In Stock" : "Out of Stock"}
+          </button>
+        </div>`).join("");
+    }
 
-function getRemainingMins(order) {
-  if (!order.acceptedAt || !order.prepMins) return order.prepMins || 20;
-  const elapsed = (Date.now() - order.acceptedAt) / 60000;
-  return Math.max(0, Math.ceil(order.prepMins + state.bufferMins - elapsed));
-}
+    /* ========== ORDERS ACTIONS ========== */
+    function switchTab(tab) {
+      state.currentTab = tab;
+      document.querySelectorAll(".tab-btn").forEach(b => {
+        const on = b.dataset.tab === tab;
+        b.className = "tab-btn py-3 " + (on ? "active" : "text-slate-400");
+      });
+      renderOrders();
+    }
+    function showView(v) {
+      state.currentView = v;
+      document.querySelectorAll(".nav-item").forEach(n => {
+        const on = n.dataset.view === v;
+        n.className = "nav-item py-2.5 flex flex-col items-center " + (on ? "active" : "text-slate-400");
+      });
+      ["orders", "menu", "summary", "settings"].forEach(k => document.getElementById("view-" + k).classList.toggle("hidden", k !== v));
+    }
+    function renderOrders() {
+      const list = document.getElementById("order-list");
+      const filtered = state.orders.filter(o => o.status === state.currentTab);
+      document.getElementById("badge-new").textContent = state.orders.filter(o => o.status === "new").length || "";
+      document.getElementById("badge-preparing").textContent = state.orders.filter(o => o.status === "preparing").length || "";
+      document.getElementById("badge-ready").textContent = state.orders.filter(o => o.status === "ready").length || "";
+      if (!filtered.length) { list.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm">📭 No orders in "${state.currentTab}"</div>`; return; }
+      list.innerHTML = filtered.map(o => {
+        let act = "";
+        if (o.status === "new") act = `<div class="flex gap-2 mt-3"><button onclick="openReject('${o.id}')" class="flex-1 py-2.5 rounded-xl border border-rose-500 text-rose-400 text-xs font-bold">Reject</button><button onclick="openAccept('${o.id}')" class="flex-1 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold">Accept</button></div>`;
+        else if (o.status === "preparing") {
+          const rem = Math.max(0, Math.ceil((o.prepMins || 20) + state.bufferMins - ((Date.now() - (o.acceptedAt || Date.now())) / 60000)));
+          act = `<div class="text-xs font-bold mt-2 ${rem <= 3 ? "urgent" : "text-amber-400"}">⏱ ${rem} min left</div><button onclick="markReady('${o.id}')" class="w-full mt-2 py-2.5 rounded-xl bg-sky-500 text-white text-xs font-extrabold">Mark Food Ready</button>`;
+        } else if (o.status === "ready") act = `<button onclick="openHandover('${o.id}')" class="w-full mt-3 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold">Confirm Rider Handover</button>`;
+        return `<div class="card p-4"><div class="flex justify-between items-start"><div><b>${o.id} • ${o.customer}</b><div class="text-[11px] text-slate-400">${o.restName}</div></div><span class="text-[10px] font-bold uppercase px-2 py-1 rounded bg-slate-900">${o.rawStatus || o.status}</span></div><div class="text-sm mt-2">${o.items}</div><div class="text-xs text-slate-400 mt-1">${o.payment} • ₹${o.amount} ${o.rider ? "• 🛵 " + o.rider.name : ""}</div>${act}</div>`;
+      }).join("");
+    }
+    function renderSummary() {
+      const rev = state.orders.reduce((s, o) => s + (o.amount || 0), 0);
+      document.getElementById("sum-orders").textContent = state.orders.length;
+      document.getElementById("sum-revenue").textContent = "₹" + rev.toLocaleString("en-IN");
+    }
 
-function openAccept(id) {
-  state.activeOrderId = id;
-  state.selectedPrep = 20;
-  document.getElementById("modal-order-id").textContent = id;
-  document.getElementById("custom-prep-val").textContent = 20;
-  document.querySelectorAll(".prep-btn").forEach((b, i) => b.classList.toggle("active", i === 2));
-  document.getElementById("accept-modal").classList.remove("hidden");
-}
+    function openAccept(id) { state.activeOrderId = id; state.selectedPrep = 20; document.getElementById("modal-order-id").textContent = id; document.getElementById("accept-modal").classList.remove("hidden"); }
+    function setPrepTime(m) { state.selectedPrep = m; showToast("Prep: " + m + "m"); }
+    async function confirmAccept() {
+      closeModal("accept-modal"); playAlert();
+      await window.OrderthoBridge.updateOrder(state.activeOrderId, { status: "preparing", prepMins: state.selectedPrep, acceptedAt: Date.now(), restLat: kitchenLat, restLng: kitchenLng });
+      switchTab("preparing");
+    }
+    function openReject(id) { state.activeOrderId = id; state.selectedReason = null; document.getElementById("reject-order-id").textContent = id; document.getElementById("confirm-reject-btn").disabled = true; document.getElementById("reject-modal").classList.remove("hidden"); }
+    function selectReason(btn) { document.querySelectorAll(".reason-btn").forEach(b => b.classList.remove("border-rose-500", "text-rose-400")); btn.classList.add("border-rose-500", "text-rose-400"); state.selectedReason = btn.textContent; document.getElementById("confirm-reject-btn").disabled = false; }
+    async function confirmReject() { closeModal("reject-modal"); await window.OrderthoBridge.updateOrder(state.activeOrderId, { status: "cancelled", rejectReason: state.selectedReason }); }
+    async function markReady(id) { playAlert(); await window.OrderthoBridge.updateOrder(id, { status: "ready" }); switchTab("ready"); }
+    function openHandover(id) { state.activeOrderId = id; const o = state.orders.find(x => x.id === id); document.getElementById("rider-name").textContent = o?.rider?.name || "Ravi Kumar"; document.getElementById("handover-modal").classList.remove("hidden"); }
+    async function confirmHandover() { closeModal("handover-modal"); await window.OrderthoBridge.updateOrder(state.activeOrderId, { status: "in_transit", riderName: document.getElementById("rider-name").textContent }); }
 
-function setPrepTime(mins) {
-  state.selectedPrep = mins;
-  document.getElementById("custom-prep-val").textContent = mins;
-  document.querySelectorAll(".prep-btn").forEach(b => b.classList.toggle("active", b.textContent.startsWith(String(mins))));
-}
-
-function adjustPrep(delta) {
-  state.selectedPrep = Math.max(5, Math.min(60, state.selectedPrep + delta));
-  document.getElementById("custom-prep-val").textContent = state.selectedPrep;
-  document.querySelectorAll(".prep-btn").forEach(b => b.classList.remove("active"));
-}
-
-async function confirmAccept() {
-  const order = state.orders.find(o => o.id === state.activeOrderId);
-  if (!order) return;
-  const acceptedAt = Date.now();
-  order.status = "preparing";
-  order.prepMins = state.selectedPrep;
-  order.acceptedAt = acceptedAt;
-  closeModal("accept-modal");
-  showToast(`Order ${order.id} accepted • ${state.selectedPrep} min prep`);
-  playAlert();
-  if (window.OrderthoBridge) {
-    await window.OrderthoBridge.updateOrder(order.id, {
-      status: "preparing",
-      prepMins: state.selectedPrep,
-      acceptedAt: acceptedAt,restLat: kitchenLat,
-     restLng: kitchenLng
-    });
-  }
-  switchTab("preparing");
-}
-
-function openReject(id) {
-  state.activeOrderId = id;
-  state.selectedReason = null;
-  document.getElementById("reject-order-id").textContent = id;
-  document.querySelectorAll(".reason-btn").forEach(b => b.classList.remove("selected"));
-  document.getElementById("confirm-reject-btn").disabled = true;
-  document.getElementById("reject-modal").classList.remove("hidden");
-}
-
-function selectReason(btn) {
-  document.querySelectorAll(".reason-btn").forEach(b => b.classList.remove("selected"));
-  btn.classList.add("selected");
-  state.selectedReason = btn.textContent;
-  document.getElementById("confirm-reject-btn").disabled = false;
-}
-
-async function confirmReject() {
-  const order = state.orders.find(o => o.id === state.activeOrderId);
-  if (!order) return;
-  order.status = "completed";
-  state.stats.rejected++;
-  closeModal("reject-modal");
-  showToast(`Order rejected: ${state.selectedReason}`);
-  if (window.OrderthoBridge) {
-    await window.OrderthoBridge.updateOrder(order.id, { status: "cancelled", rejectReason: state.selectedReason });
-  }
-  renderOrders();
-}
-
-async function markReady(id) {
-  const order = state.orders.find(o => o.id === id);
-  if (!order) return;
-  order.status = "ready";
-  showToast(`${id} marked Ready for Pickup`);
-  playAlert();
-  if (window.OrderthoBridge) {
-    await window.OrderthoBridge.updateOrder(id, { status: "ready" });
-  }
-  switchTab("ready");
-}
-
-function openHandover(id) {
-  state.activeOrderId = id;
-  const order = state.orders.find(o => o.id === id);
-  const r = (order && order.rider) ? order.rider : riders[0];
-  document.getElementById("rider-name").textContent = r.name;
-  document.getElementById("rider-meta").textContent = r.vehicle;
-  document.getElementById("rider-status").textContent = r.eta;
-  document.getElementById("handover-otp").value = "";
-  document.getElementById("handover-modal").classList.remove("hidden");
-}
-
-async function confirmHandover() {
-  const order = state.orders.find(o => o.id === state.activeOrderId);
-  if (!order) return;
-  const riderName = document.getElementById("rider-name").textContent;
-  closeModal("handover-modal");
-  showToast(`Handover confirmed • ${order.id} Out for Delivery`);
-  if (window.OrderthoBridge) {
-    await window.OrderthoBridge.updateOrder(order.id, { status: "in_transit", riderName: riderName });
-  }
-  renderOrders();
-}
-
-function renderMenu() {
-  document.getElementById("menu-list").innerHTML = state.menu.map(item => `
-    <div class="menu-item">
-      <div class="menu-item-info"><div class="menu-item-name">${item.name}</div><div class="menu-item-price">₹${item.price}</div></div>
-      <button class="stock-toggle ${item.inStock ? "in" : "out"}" onclick="toggleStock('${item.id}')">${item.inStock ? "In Stock" : "Out of Stock"}</button>
-    </div>
-  `).join("");
-}
-
-function toggleStock(id) {
-  const item = state.menu.find(m => m.id === id);
-  if (!item) return;
-  item.inStock = !item.inStock;
-  renderMenu();
-  showToast(`${item.name} → ${item.inStock ? "In Stock" : "Out of Stock"}`);
-}
-
-function renderSummary() {
-  const liveRev = state.orders.reduce((s, o) => s + (o.amount || 0), 0);
-  document.getElementById("sum-orders").textContent = state.orders.length;
-  document.getElementById("sum-accept").textContent = "96%";
-  document.getElementById("sum-prep").textContent = state.stats.avgPrep + "m";
-  document.getElementById("sum-revenue").textContent = "₹" + liveRev.toLocaleString("en-IN");
-}
-
-function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
-function showModal(id) { document.getElementById(id).classList.remove("hidden"); }
-function showToast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.remove("hidden"); setTimeout(() => t.classList.add("hidden"), 2800); }
-function dismissAlert() { document.getElementById("alert-banner").classList.add("hidden"); }
-function toggleSound() { state.soundEnabled = document.getElementById("sound-toggle").checked; showToast(state.soundEnabled ? "Sound alerts ON" : "Sound alerts OFF"); }
-function toggleDark() { document.body.classList.toggle("light", !document.getElementById("dark-toggle").checked); }
-
-function playAlert() {
-  if (!state.soundEnabled) return;
-  try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator(); const gain = ctx.createGain();
-    osc.connect(gain); gain.connect(ctx.destination);
-    osc.frequency.value = 880; gain.gain.value = 0.1; osc.start();
-    setTimeout(() => { osc.stop(); ctx.close(); }, 180);
-  } catch (_) {}
-}
-
-function shareApp(type) {
-  const link = document.getElementById("invite-link").value;
-  if (type === "copy") { navigator.clipboard?.writeText(link).then(() => showToast("Invite link copied!")); return; }
-  if (type === "whatsapp") { window.open(`https://wa.me/?text=${encodeURIComponent("Join our kitchen on Ordertho Partner: " + link)}`, "_blank"); return; }
-  if (type === "email") { window.location.href = `mailto:?subject=Ordertho Partner Invite&body=Join our outlet: ${link}`; return; }
-  showToast("QR code ready");
-}
-
-function startTimers() {
-  setInterval(() => {
-    if (state.currentView === "orders" && (state.currentTab === "preparing" || state.currentTab === "new")) renderOrders();
-  }, 15000);
-}
-
-function renderAll() { renderOrders(); renderMenu(); renderSummary(); }
-
-window.handleLogin = handleLogin; window.handleLogout = handleLogout; window.cycleStatus = cycleStatus;
-window.adjustBuffer = adjustBuffer; window.switchTab = switchTab; window.showView = showView;
-window.openAccept = openAccept; window.setPrepTime = setPrepTime; window.adjustPrep = adjustPrep;
-window.confirmAccept = confirmAccept; window.openReject = openReject; window.selectReason = selectReason;
-window.confirmReject = confirmReject; window.markReady = markReady; window.openHandover = openHandover;
-window.confirmHandover = confirmHandover; window.toggleStock = toggleStock; window.closeModal = closeModal;
-window.showModal = showModal; window.dismissAlert = dismissAlert; window.toggleSound = toggleSound;
-window.toggleDark = toggleDark; window.shareApp = shareApp;
+    function cycleStatus() { const c = ["online", "busy", "offline"]; state.status = c[(c.indexOf(state.status) + 1) % 3]; document.getElementById("status-text").textContent = state.status; }
+    function adjustBuffer(d) { state.bufferMins = Math.max(0, Math.min(30, state.bufferMins + d)); document.getElementById("buffer-mins").textContent = state.bufferMins; }
+    function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+    function dismissAlert() { document.getElementById("alert-banner").classList.add("hidden"); }
+    function toggleSound() { state.soundEnabled = document.getElementById("sound-toggle").checked; }
+    function toggleDark() { document.body.classList.toggle("light", document.getElementById("dark-toggle").checked); }
+    function handleLogout() { if (window.orderthoLogout) window.orderthoLogout(); }
+    function playAlert() {
+      if (!state.soundEnabled) return;
+      try { const c = new (window.AudioContext || window.webkitAudioContext)(); const o = c.createOscillator(); const g = c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.value = 0.1; o.start(); setTimeout(() => { o.stop(); c.close(); }, 180); } catch (_) {}
+    }
+    window.showApp = showApp;
   </script>
 </body>
 </html>
