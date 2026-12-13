@@ -1242,6 +1242,28 @@ function performSearch(query) {
 
 document.addEventListener("DOMContentLoaded", () => {
   renderRestaurants();
+  if (window.firebase && firebase.firestore) {
+    firebase.firestore().collection("restaurants").onSnapshot((snap) => {
+      const liveRests = snap.docs.filter(d => !d.id.startsWith("catalog-") && d.data().name).map((d, idx) => {
+        const r = d.data();
+        return {
+          id: 100 + idx, restId: r.restId || d.id, name: r.name, cuisine: r.cuisine || "Kitchen",
+          emoji: "🍽️", rating: 4.6, time: "20-25 min", dist: r.area || "Nearby",
+          offer: r.offer?.text || "", category: "north",
+          menu: (r.menu || []).filter(m => m.inStock !== false).map((m, mIdx) => ({
+            id: 10000 + idx * 100 + mIdx, name: m.name, price: Number(m.price), desc: m.cat || ""
+          }))
+        };
+      });
+      if (liveRests.length) {
+        liveRests.forEach(lr => {
+          const i = restaurants.findIndex(x => x.restId === lr.restId || x.name === lr.name);
+          if (i >= 0) restaurants[i] = lr; else restaurants.unshift(lr);
+        });
+        renderRestaurants();
+      }
+    });
+  }
   renderStocks();
   renderOrders();
   updateCartBar();
