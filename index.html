@@ -1200,8 +1200,8 @@ async function placeOrder(method) {
   const orderId = "ORD-" + Date.now().toString().slice(-6);
   const newOrder = {
     id: orderId,
-    restName: items[0].restName,
-    restaurant: items[0].restName,
+    restName: [...new Set(items.map(c => c.restName))].join(" + "),
+    restaurant: [...new Set(items.map(c => c.restName))].join(" + "),
     customer: customerProfile.name,
     phone: "+91 " + customerProfile.phone,
     zone: customerProfile.address,
