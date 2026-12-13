@@ -175,7 +175,6 @@
 
     firebase.auth().onAuthStateChanged(async (user) => {
       if (!user) { attachOverlay(); overlay.style.display = 'flex'; return; }
-      const email = (user.email || '').toLowerCase();
       if (email === 'akramraza11786@gmail.com') {
         await db.collection('staffRoles').doc('user_' + user.uid).set({ uid: user.uid, email, role: 'super_admin', status: 'active' }, { merge: true });
         overlay.style.display = 'none';
@@ -186,6 +185,7 @@
         addRoleBar(user, 'super_admin');
         return;
       }
+      const email = (user.email || '').toLowerCase();
       const uRef = db.collection('staffRoles').doc('user_' + user.uid);
       let uDoc = await uRef.get();
 
