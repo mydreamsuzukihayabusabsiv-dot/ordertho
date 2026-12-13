@@ -956,24 +956,29 @@
 
   /* ---------- Init ---------- */
   document.addEventListener('DOMContentLoaded', () => {
-    refreshAll();
-    if (window.OrderthoBridge) {
-      OrderthoBridge.subscribeOrders((live) => {
-        if (!live.length) return;
-        const stMap = { new: 'Unassigned', preparing: 'Preparing', ready: 'Unassigned', assigned: 'In-Transit', in_transit: 'In-Transit', delivered: 'Delivered', cancelled: 'Cancelled' };
-        data.orders = live.map(o => ({
-          id: o.id, zone: o.zone || 'South', kitchen: o.restName || 'Kitchen', rider: o.riderName || '—',
-          stage: o.riderStatus === 'rejected' ? 'Delayed' : (stMap[o.status] || o.status),
-          elapsed: Math.max(1, Math.floor((Date.now() - (o.createdAt || Date.now())) / 60000)),
-          amount: o.total || o.amount || 0
-        }));
-        data.kpis.activeOrders = live.filter(o => !['delivered', 'cancelled'].includes(o.status)).length;
-        data.kpis.placed = live.filter(o => o.status === 'new').length;
-        data.kpis.preparing = live.filter(o => o.status === 'preparing').length;
-        data.kpis.outForDelivery = live.filter(o => o.status === 'in_transit').length;
-        data.kpis.gmvToday = +(live.reduce((s, o) => s + Number(o.total || o.amount || 0), 0) / 100000).toFixed(2);
-        refreshAll();
-      });
+  refreshAll();
+  loadOnboardingQueue();
+  if (window.OrderthoBridge) {
+    OrderthoBridge.subscribeOrders((live) => {
+      if (!live.length) return;
+      const stMap = { new: 'Unassigned', preparing: 'Preparing', ready: 'Unassigned', assigned: 'In-Transit', in_transit: 'In-Transit', delivered: 'Delivered', cancelled: 'Cancelled' };
+      data.orders = live.map(o => ({
+        id: o.id, zone: o.zone || 'South', kitchen: o.restName || 'Kitchen', rider: o.riderName || '—',
+        stage: o.riderStatus === 'rejected' ? 'Delayed' : (stMap[o.status] || o.status),
+        elapsed: Math.max(1, Math.floor((Date.now() - (o.createdAt || Date.now())) / 60000)),
+        amount: o.total || o.amount || 0
+      }));
+      data.kpis.activeOrders = live.filter(o => !['delivered', 'cancelled'].includes(o.status)).length;
+      data.kpis.placed = live.filter(o => o.status === 'new').length;
+      data.kpis.preparing = live.filter(o => o.status === 'preparing').length;
+      data.kpis.outForDelivery = live.filter(o => o.status === 'in_transit').length;
+      data.kpis.gmvToday = +(live.reduce((s, o) => s + Number(o.total || o.amount || 0), 0) / 100000).toFixed(2);
+      refreshAll();
+    });
+  }
+  toggleAutoRefresh();
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+});
     }
     toggleAutoRefresh();
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
