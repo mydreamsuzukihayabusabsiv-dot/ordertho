@@ -492,6 +492,62 @@
       { id: 'INC-887', type: 'Wrong address', party: 'ORD-2030', zone: 'West', status: 'Resolved' },
     ]
   };
+const amDb = (window.firebase && firebase.apps?.length) ? firebase.firestore() : null;
+let onboardingQueue = [];
+
+async function loadOnboardingQueue() {
+  const box = document.getElementById('onboarding-list');
+  if (!amDb || !box) return;
+  const snap = await amDb.collection('restaurant_onboarding_requests').get();
+  onboardingQueue = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  const pending = onboardingQueue.filter(r => r.approvalStatus !== 'approved' && r.approvalStatus !== 'rejected').length;
+  const b = document.getElementById('badge-onboarding');
+  if (b) { b.textContent = pending; b.classList.toggle('hidden', pending === 0); }
+
+  box.innerHTML = onboardingQueue.length ? onboardingQueue.map(r => `
+    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-2 text-xs">
+      <div class="flex justify-between gap-2">
+        <div><b class="text-sm">${r.name || 'Kitchen'}</b> · ${r.area || '-'} (${r.pincode || '-'})</div>
+        <span class="font-semibold uppercase text-amber-700">${r.approvalStatus || 'pending'}</span>
+      </div>
+      <div class="text-slate-600">Req: <b>${r.requestId || r.id}</b> · Owner: ${r.ownerName || '-'} (${r.phone || '-'}) · FSSAI: ${r.fssai || '-'} · PAN: ${r.pan || '-'}</div>
+      ${r.restId ? `<div class="p-2 rounded bg-emerald-50 text-emerald-800 font-mono">ID: ${r.restId} | Pass: ${r.partnerPassword || '-'}</div>` : ''}
+      <div class="flex flex-wrap gap-2 pt-1">
+        <button onclick="approveRestaurant('${r.requestId || r.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold">Approve & Issue ID/Pass</button>
+        <button onclick="rejectRestaurant('${r.requestId || r.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 font-semibold">Reject</button>
+        ${r.restId ? `<button onclick="navigator.clipboard?.writeText('Restaurant ID: ${r.restId}\\nPassword: ${r.partnerPassword || ''}');toast('Credentials copied')" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold">Copy Creds</button>` : ''}
+      </div>
+    </div>`).join('') : '<div class="p-8 text-center text-sm text-slate-400 bg-white rounded-xl border">No onboarding requests.</div>';
+}
+
+async function approveRestaurant(reqId) {
+  const r = onboardingQueue.find(x => (x.requestId || x.id) === reqId);
+  if (!r || !amDb) return;
+  const restId = r.restId || ('REST-' + Date.now().toString().slice(-6));
+  const defaultPass = 'ORD@' + Math.random().toString(36).slice(2, 8).toUpperCase();
+  const partnerPassword = prompt('Confirm/edit Password for ' + restId + ':', r.partnerPassword || defaultPass);
+  if (!partnerPassword) return;
+  const patch = {
+    restId, partnerPassword,
+    onboardingApproved: true, approvalStatus: 'approved',
+    approvedBy: 'Area Manager Ops', approvedAt: Date.now(), status: 'Active', updatedAt: Date.now()
+  };
+  await amDb.collection('restaurant_onboarding_requests').doc(reqId).set(patch, { merge: true });
+  await amDb.collection('restaurants').doc(restId).set({ ...r, ...patch }, { merge: true });
+  toast(`Approved ${restId} · Pass: ${partnerPassword}`);
+  loadOnboardingQueue();
+}
+
+async function rejectRestaurant(reqId) {
+  const reason = prompt('Rejection reason (e.g. FSSAI blur / wrong GPS):');
+  if (!reason || !amDb) return;
+  await amDb.collection('restaurant_onboarding_requests').doc(reqId).set({
+    onboardingApproved: false, approvalStatus: 'rejected', rejectReason: reason, status: 'Rejected', updatedAt: Date.now()
+  }, { merge: true });
+  toast('Application rejected', 'err');
+  loadOnboardingQueue();
+}
 
   let currentZone = 'all';
   let autoTimer = null;
