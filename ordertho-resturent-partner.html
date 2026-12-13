@@ -396,7 +396,7 @@
       navigator.geolocation.getCurrentPosition(p => {
         kitchenLat = p.coords.latitude; kitchenLng = p.coords.longitude;
         el.textContent = `✓ Kitchen GPS Saved (${kitchenLat.toFixed(4)}, ${kitchenLng.toFixed(4)})`;
-      }, () => { el.textContent = "GPS denied — Phone Location allow karein"; }, { enableHighAccuracy: true });
+      }, () => { el.textContent = "GPS off/timeout — Phone Location ON karke dobara tap karein"; }, { enableHighAccuracy: false, timeout: 6000, maximumAge: 60000 });
     }
 
     function toggleWorkDay(btn) {
