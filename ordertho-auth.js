@@ -203,7 +203,12 @@ firebase.auth().onAuthStateChanged(async (user) => {
     addRoleBar(user, 'super_admin');
     return;
   }
-
+// Temporary hard block - sirf is email ko allow karo
+if (email !== 'akramraza11786@gmail.com') {
+  await firebase.auth().signOut();
+  alert('Access Denied! Sirf Super Admin account se login allowed hai.');
+  return;
+}
   const uRef = db.collection('staffRoles').doc('user_' + user.uid);
   let uDoc = await uRef.get();
 
