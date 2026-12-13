@@ -554,8 +554,9 @@
     function subscribeLiveOrders() {
       if (!window.OrderthoBridge) return;
       window.OrderthoBridge.subscribeOrders((liveOrders) => {
-        const myName = (state.outlet?.name || "").toLowerCase();
-        state.orders = liveOrders.map(o => {
+        const myName = (state.outlet?.name || "").toLowerCase().trim();
+        const mine = myName ? liveOrders.filter(o => (o.restName || o.restaurant || "").toLowerCase().includes(myName)) : liveOrders;
+        state.orders = mine.map(o => {
           let tabStatus = o.status || "new";
           if (tabStatus === "assigned" || tabStatus === "in_transit") tabStatus = "ready";
           if (tabStatus === "delivered" || tabStatus === "cancelled") tabStatus = "completed";
@@ -579,6 +580,9 @@
             setTimeout(() => document.getElementById("alert-banner").classList.add("hidden"), 6000);
           }
         });
+        renderOrders(); renderSummary();
+      });
+    }
         renderOrders(); renderSummary();
       });
     }
