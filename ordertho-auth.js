@@ -173,49 +173,7 @@
       } catch (e) { msgEl.textContent = e.message; }
     };
 
-    firebase.auth().onAuthStateChanged(async (user) => {
-      firebase.auth().onAuthStateChanged(async (user) => {
-  if (!user) { attachOverlay(); overlay.style.display = 'flex'; return; }
 
-  const email = (user.email || '').toLowerCase();   // ← pehle yeh line
-
-  // ↓↓↓ Iske turant baad special check
-  if (email === 'akramraza11786@gmail.com') {
-    await db.collection('staffRoles').doc('user_' + user.uid).set({ 
-      uid: user.uid, 
-      email, 
-      role: 'super_admin', 
-      status: 'active' 
-    }, { merge: true });
-    
-    overlay.style.display = 'none';
-    const oldGate = document.getElementById('login-gate') || document.getElementById('login-screen');
-    if (oldGate) oldGate.classList.add('hidden');
-    if (typeof initDashboard === 'function') initDashboard();
-    if (typeof showApp === 'function') showApp();
-    addRoleBar(user, 'super_admin');
-    return;
-  }
-
-  // ← yahan se original code continue hoga
-  const uRef = db.collection('staffRoles').doc('user_' + user.uid);
-  ...
-      if (!user) { attachOverlay(); overlay.style.display = 'flex'; return; }
-      const email = (user.email || '').toLowerCase();
-      const uRef = db.collection('staffRoles').doc('user_' + user.uid);
-      let uDoc = await uRef.get();
-
-      if (!uDoc.exists) {
-        const inv = await db.collection('staffRoles').doc('invite_' + email).get();
-        if (inv.exists) {
-          await uRef.set({ uid: user.uid, email, role: inv.data().role, status: inv.data().status || 'active' }, { merge: true });
-          uDoc = await uRef.get();
-        } else if (requiredRole === 'super_admin') {
-          const ownerDoc = await db.collection('staffRoles').doc('cfg_owner').get();
-          if (!ownerDoc.exists) {
-            await db.collection('staffRoles').doc('cfg_owner').set({ ownerUid: user.uid, ownerEmail: email });
-            await uRef.set({ uid: user.uid, email, role: 'super_admin', status: 'active' });
-            uDoc = await uRef.get();
           }
         }
       }
