@@ -697,6 +697,15 @@
       try { const c = new (window.AudioContext || window.webkitAudioContext)(); const o = c.createOscillator(); const g = c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.value = 0.1; o.start(); setTimeout(() => { o.stop(); c.close(); }, 180); } catch (_) {}
     }
     window.showApp = showApp;
+    document.addEventListener("DOMContentLoaded", () => {
+      setTimeout(() => {
+        const gate = document.getElementById("ordertho-auth-gate");
+        const gateHidden = !gate || gate.style.display === "none";
+        if (gateHidden && document.getElementById("app").classList.contains("hidden") && document.getElementById("onboarding-screen").classList.contains("hidden")) {
+          showApp();
+        }
+      }, 600);
+    });
   </script>
 </body>
 </html>
