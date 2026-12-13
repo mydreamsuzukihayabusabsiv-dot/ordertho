@@ -611,6 +611,37 @@
           renderTable('orders');
         });
       }
+      if (window.firebase && firebase.firestore) {
+        const db = firebase.firestore();
+        // 1. Live Restaurants
+        db.collection('restaurants').onSnapshot(snap => {
+          const liveR = snap.docs.filter(d => !d.id.startsWith('catalog-') && d.data().name).map(d => {
+            const x = d.data();
+            return { docId: d.id, name: x.name, owner: x.ownerName || x.ownerEmail || 'Owner', area: x.area || 'City', orders: x.fssai || 'New', status: x.status || 'Active' };
+          });
+          if (liveR.length) { mockData.restaurants = liveR; renderTable('restaurants'); updatePendingCount(); }
+        });
+        // 2. Live Riders & Staff Roles
+        db.collection('staffRoles').onSnapshot(snap => {
+          const riders = [], staff = [];
+          snap.docs.forEach(d => {
+            const x = d.data(); if (!x.email) return;
+            const st = x.status === 'active' ? 'Active' : (x.status === 'blocked' ? 'Blocked' : 'Pending');
+            if (x.role === 'rider') riders.push({ docId: d.id, col: 'staffRoles', name: x.name || x.email, phone: x.email, vehicle: 'Rider', zone: 'App', status: st });
+            else if (x.role !== 'super_admin') staff.push({ docId: d.id, col: 'staffRoles', name: x.name || x.email, phone: x.email, zone: x.role, restaurants: '-', status: st });
+          });
+          if (riders.length) { mockData.partners = riders; renderTable('partners'); }
+          if (staff.length) { mockData.managers = staff; renderTable('managers'); }
+          updatePendingCount();
+        });
+        // 3. Live Payouts from Orders
+        OrderthoBridge.subscribeOrders(live => {
+          const byK = {};
+          live.forEach(o => { const k = o.restName || o.restaurant || 'Kitchen'; byK[k] = (byK[k] || 0) + Number(o.total || o.amount || 0); });
+          const rows = Object.entries(byK).map(([name, amt]) => ({ name, area: 'Live', pendingAmount: Math.round(amt * 0.82), lastSettled: 'Today', status: 'Pending' }));
+          if (rows.length) { mockData.payoutsKitchens = rows; renderPayouts('kitchens'); }
+        });
+      }
     }
   </script>
 </body>
