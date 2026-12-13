@@ -347,13 +347,7 @@
   </div>
 
   <script>
-    const db = firebase.firestore();
-    let kitchenLat = null, kitchenLng = null;
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(p => { kitchenLat = p.coords.latitude; kitchenLng = p.coords.longitude; });
-    }
-
-    const state = {
+    var state = {
       status: "online", bufferMins: 0, currentTab: "new", currentView: "orders",
       selectedPrep: 20, selectedReason: null, activeOrderId: null, soundEnabled: true,
       orders: [], outlet: null, docs: {}, obMenu: [
@@ -361,7 +355,21 @@
         { id: "m2", name: "Paneer Tikka", cat: "Starters", price: 280, disc: 240, veg: true, inStock: true }
       ]
     };
-    let lastKnownNewIds = new Set();
+    let kitchenLat = null, kitchenLng = null;
+    let db = null;
+    try {
+      if (window.firebase && !firebase.apps.length) {
+        firebase.initializeApp({
+          apiKey: "AIzaSyAziygmx13jI64yhDNwCoZ-NH1syFkaU2o",
+          authDomain: "ordertho-b60f5.firebaseapp.com",
+          projectId: "ordertho-b60f5",
+          storageBucket: "ordertho-b60f5.firebasestorage.app",
+          messagingSenderId: "452885175704",
+          appId: "1:452885175704:web:efa4f1d2ca9a6e2df05fed"
+        });
+      }
+      if (window.firebase) db = firebase.firestore();
+    } catch (e) { console.warn(e); }
 
     function showToast(msg) {
       const t = document.getElementById("toast");
