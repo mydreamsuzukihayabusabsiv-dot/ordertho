@@ -186,23 +186,6 @@ firebase.auth().onAuthStateChanged(async (user) => {
 
   const email = (user.email || '').toLowerCase();
 
-  // Special Super Admin bypass
-  if (email === 'akramraza11786@gmail.com') {
-    await db.collection('staffRoles').doc('user_' + user.uid).set({
-      uid: user.uid,
-      email,
-      role: 'super_admin',
-      status: 'active'
-    }, { merge: true });
-
-    overlay.style.display = 'none';
-    const oldGate = document.getElementById('login-gate') || document.getElementById('login-screen');
-    if (oldGate) oldGate.classList.add('hidden');
-    if (typeof initDashboard === 'function') initDashboard();
-    if (typeof showApp === 'function') showApp();
-    addRoleBar(user, 'super_admin');
-    return;
-  }
 // Temporary hard block - sirf is email ko allow karo
 if (email !== 'akramraza11786@gmail.com') {
   await firebase.auth().signOut();
