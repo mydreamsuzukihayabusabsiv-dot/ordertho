@@ -514,11 +514,19 @@
       out += `<button onclick='openModal("${type}",${safe})' class="px-2 py-1 text-xs rounded bg-slate-100">View</button>`;
       return out;
     }
-
-    function handleAction(type, action, row) {
-      const item = mockData[type].find(i => i.name === row.name);
-      if (item) { item.status = action === 'approve' ? 'Active' : 'Blocked'; renderTable(type); updatePendingCount(); showToast(`${action}: ${row.name}`); }
+async function handleAction(type, action, row) {
+      const st = action === 'approve' ? 'Active' : 'Blocked';
+      const item = mockData[type].find(i => i.name === row.name && (!row.docId || i.docId === row.docId));
+      if (item) { item.status = st; renderTable(type); updatePendingCount(); }
+      if (row.docId && window.firebase && firebase.firestore) {
+        const db = firebase.firestore();
+        if (type === 'restaurants') await db.collection('restaurants').doc(row.docId).set({ status: st }, { merge: true });
+        else if (row.col === 'staffRoles') await db.collection('staffRoles').doc(row.docId).set({ status: action === 'approve' ? 'active' : 'blocked' }, { merge: true });
+        else if (row.col === 'riders') await db.collection('riders').doc(row.docId).set({ status: action === 'approve' ? 'Available' : 'Blocked' }, { merge: true });
+      }
+      showToast(`${action}: ${row.name}`);
     }
+    
 
     function renderDisputes() {
       const list = mockData.disputes;
