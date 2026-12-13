@@ -9,7 +9,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-analytics-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script src="ordertho-bridge.js"></script>
   <script src="ordertho-auth.js" data-role="restaurant"></script>
   <style>
@@ -42,27 +42,45 @@
     <button onclick="dismissAlert()" class="text-xl text-slate-400 px-2">×</button>
   </div>
 
-  <!-- ========== ONBOARDING WIZARD (SWIGGY / ZOMATO STYLE) ========== -->
+  <!-- ========== PENDING AREA MANAGER APPROVAL SCREEN ========== -->
+  <section id="pending-approval-screen" class="hidden p-4 pb-10 space-y-4">
+    <div class="card p-5 bg-gradient-to-br from-amber-950/60 to-slate-900 border-amber-500/40 space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300">⏳ Under Area Manager Review</span>
+        <button onclick="openOnboardingEdit()" class="text-xs bg-slate-800 border border-slate-600 px-3 py-1.5 rounded-lg font-bold">Edit Application</button>
+      </div>
+      <h1 class="text-xl font-extrabold">Documents Submitted — Verification Pending</h1>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Aapke documents aur outlet details submit ho gaye hain. <b>Restaurant ID</b> aur <b>Password</b> turant generate nahi honge — pehle <b>Area Manager</b> aapke documents aur location verify karega, uske baad approval milne par aapko <b>Restaurant ID</b> aur <b>Password</b> milega.
+      </p>
+      <div id="pending-app-summary" class="p-3 rounded-xl bg-slate-900/90 border border-slate-700 text-xs space-y-1 text-slate-300"></div>
+      <div class="flex gap-2 pt-1">
+        <button onclick="refreshApprovalStatus()" class="flex-1 py-3 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs">🔄 Check Approval Status</button>
+        <button onclick="handleLogout()" class="px-4 py-3 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 font-bold text-xs">Logout</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== ONBOARDING WIZARD ========== -->
   <section id="onboarding-screen" class="p-4 pb-10">
     <div class="card p-4 mb-4 bg-gradient-to-br from-emerald-900/60 to-slate-900">
       <div class="flex items-center justify-between">
         <div>
           <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Partner Onboarding</span>
           <h1 class="text-xl font-extrabold mt-0.5">Register Your Restaurant</h1>
-          <p class="text-xs text-slate-400">Complete 4 steps → Get Instant Restaurant ID</p>
+          <p class="text-xs text-slate-400">4 steps → Area Manager Verification → ID & Password</p>
         </div>
         <button id="onb-close-btn" onclick="closeOnboarding()" class="hidden text-xs bg-slate-700 px-3 py-1.5 rounded-lg">Back</button>
       </div>
-      <!-- Progress -->
       <div class="grid grid-cols-4 gap-1.5 mt-4 text-[10px] font-bold text-center">
         <div id="step-ind-1" class="p-1.5 rounded-lg bg-emerald-500 text-slate-950">1. Outlet</div>
         <div id="step-ind-2" class="p-1.5 rounded-lg bg-slate-700 text-slate-300">2. Docs</div>
         <div id="step-ind-3" class="p-1.5 rounded-lg bg-slate-700 text-slate-300">3. Menu</div>
-        <div id="step-ind-4" class="p-1.5 rounded-lg bg-slate-700 text-slate-300">4. Launch</div>
+        <div id="step-ind-4" class="p-1.5 rounded-lg bg-slate-700 text-slate-300">4. Submit</div>
       </div>
     </div>
 
-    <!-- STEP 1: RESTAURANT INFO & LOCATION -->
+    <!-- STEP 1 -->
     <div id="onb-step-1" class="space-y-3">
       <div class="card p-4 space-y-3">
         <h2 class="font-bold text-sm text-emerald-400">🏪 Basic & Contact Details</h2>
@@ -80,7 +98,7 @@
           <h2 class="font-bold text-sm text-emerald-400">📍 Restaurant Location & Address</h2>
           <button type="button" onclick="locateRestaurant()" class="text-xs bg-emerald-600 text-white px-3 py-1.5 rounded-lg font-bold">📍 Locate Me</button>
         </div>
-        <p id="ob-gps-text" class="text-[11px] text-amber-400">GPS tap karein taaki Riders ko exact pickup mile</p>
+        <p id="ob-gps-text" class="text-[11px] text-amber-400">GPS tap karein taaki Area Manager aur Riders ko exact location mile</p>
         <input id="ob-address" type="text" placeholder="Full Street Address / Building *" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm">
         <div class="grid grid-cols-2 gap-2">
           <input id="ob-area" type="text" placeholder="Locality / Area *" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm">
@@ -111,7 +129,7 @@
       <button onclick="goOnbStep(2)" class="w-full py-3.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm">Proceed to Documents →</button>
     </div>
 
-    <!-- STEP 2: DOCUMENTS & BANK DETAILS -->
+    <!-- STEP 2 -->
     <div id="onb-step-2" class="hidden space-y-3">
       <div class="card p-4 space-y-3">
         <h2 class="font-bold text-sm text-emerald-400">📄 Outlet Type, PAN & GSTIN</h2>
@@ -153,10 +171,10 @@
       </div>
     </div>
 
-    <!-- STEP 3: MENU & DISCOUNTS SETUP -->
+    <!-- STEP 3 -->
     <div id="onb-step-3" class="hidden space-y-3">
       <div class="card p-4 space-y-3">
-        <h2 class="font-bold text-sm text-emerald-400">🍽️ Add Menu Items (Customer App Par Dikhega)</h2>
+        <h2 class="font-bold text-sm text-emerald-400">🍽️ Add Draft Menu Items</h2>
         <input id="ob-m-name" type="text" placeholder="Dish Name (e.g. Paneer Butter Masala)" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm">
         <div class="grid grid-cols-2 gap-2">
           <input id="ob-m-price" type="number" placeholder="Price ₹ *" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm">
@@ -170,12 +188,12 @@
             <option value="true">🟢 Pure Veg</option><option value="false">🔴 Non-Veg</option>
           </select>
         </div>
-        <button type="button" onclick="addOnbMenuItem()" class="w-full py-2.5 rounded-xl bg-sky-600 text-white font-bold text-xs">+ Add Dish to Menu</button>
+        <button type="button" onclick="addOnbMenuItem()" class="w-full py-2.5 rounded-xl bg-sky-600 text-white font-bold text-xs">+ Add Dish to Draft Menu</button>
         <div id="ob-menu-list" class="space-y-1.5 text-xs pt-2"></div>
       </div>
 
       <div class="card p-4 space-y-3">
-        <h2 class="font-bold text-sm text-emerald-400">🏷️ Restaurant Discount / Launch Offer</h2>
+        <h2 class="font-bold text-sm text-emerald-400">🏷️ Planned Launch Offer</h2>
         <input id="ob-offer-text" type="text" value="20% OFF up to ₹100" placeholder="e.g. FLAT ₹100 OFF above ₹299" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm">
         <div class="grid grid-cols-2 gap-2">
           <input id="ob-offer-pct" type="number" value="20" placeholder="Discount %" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm">
@@ -185,25 +203,25 @@
 
       <div class="flex gap-2">
         <button onclick="goOnbStep(2)" class="flex-1 py-3.5 rounded-xl bg-slate-700 text-white font-bold text-sm">← Back</button>
-        <button onclick="goOnbStep(4)" class="flex-1 py-3.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm">Final Contract →</button>
+        <button onclick="goOnbStep(4)" class="flex-1 py-3.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm">Final Submit →</button>
       </div>
     </div>
 
-    <!-- STEP 4: PARTNER CONTRACT & ID GENERATION -->
+    <!-- STEP 4 -->
     <div id="onb-step-4" class="hidden space-y-3">
       <div class="card p-4 space-y-3 text-xs leading-relaxed text-slate-300">
-        <h2 class="font-bold text-sm text-emerald-400">📜 Ordertho Partner Contract</h2>
-        <p>• <b>Commission:</b> 0% for First 30 Days, then 18% standard.</p>
-        <p>• <b>Payout Cycle:</b> Weekly settlement directly to verified Bank Account.</p>
-        <p>• <b>Live Listing:</b> Submit karte hi aapka <b>Restaurant ID</b> generate hoga aur aapka Restaurant + Menu + Offer <b>Customer App</b> par live ho jayega.</p>
+        <h2 class="font-bold text-sm text-emerald-400">📜 Ordertho Partner Verification & Terms</h2>
+        <p>• <b>Approval Process:</b> Documents submit karne ke baad application <b>Area Manager</b> ke paas review ke liye jayegi.</p>
+        <p>• <b>ID & Password:</b> Verification aur approval ke baad hi <b>Area Manager</b> aapko <b>Restaurant ID</b> aur <b>Password</b> jaari karega.</p>
+        <p>• <b>Commission & Payout:</b> Approval ke baad commission rules aur weekly bank settlement apply honge.</p>
         <label class="flex items-start gap-2 pt-2 text-white font-semibold cursor-pointer">
           <input id="ob-agree" type="checkbox" checked class="mt-1">
-          <span>I confirm all FSSAI, PAN, Bank & Menu details are genuine and agree to Ordertho Partner Terms.</span>
+          <span>I confirm all FSSAI, PAN, Bank & Menu details are genuine and understand ID & Password will be issued after Area Manager approval.</span>
         </label>
       </div>
       <div class="flex gap-2">
         <button onclick="goOnbStep(3)" class="flex-1 py-3.5 rounded-xl bg-slate-700 text-white font-bold text-sm">← Back</button>
-        <button onclick="submitOnboarding()" class="flex-1 py-3.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm">🚀 Submit & Go Live</button>
+        <button onclick="submitOnboarding()" class="flex-1 py-3.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-sm">📨 Submit for Area Manager Approval</button>
       </div>
     </div>
   </section>
@@ -213,17 +231,22 @@
     <header class="sticky top-0 z-30 bg-slate-800 border-b border-slate-700 px-4 py-3 flex items-center justify-between">
       <div>
         <div class="font-bold text-base" id="outlet-name">Ordertho Kitchen</div>
-        <div class="text-[11px] text-emerald-400 font-semibold" id="outlet-id-badge">ID: PENDING</div>
+        <div class="text-[11px] text-emerald-400 font-semibold" id="outlet-id-badge">ID: AWAITING APPROVAL</div>
       </div>
-      <button id="status-btn" onclick="cycleStatus()" class="px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-400">● <span id="status-text">Online</span></button>
+      <button id="status-btn" onclick="cycleStatus()" class="px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-400">● <span id="status-text">online</span></button>
     </header>
 
-    <div class="bg-slate-700/60 px-4 py-2 flex items-center justify-between text-xs">
-      <span class="text-slate-300">Rush Prep Buffer</span>
-      <div class="flex items-center gap-2 font-bold">
-        <button onclick="adjustBuffer(-5)" class="w-7 h-7 rounded bg-slate-800">−</button>
-        <span id="buffer-mins">0</span> min
-        <button onclick="adjustBuffer(5)" class="w-7 h-7 rounded bg-slate-800">+</button>
+    <!-- RUSH PREP BUFFER + QUICK KITCHEN BREAK -->
+    <div class="bg-slate-700/60 px-4 py-2 flex items-center justify-between text-xs gap-2">
+      <span class="text-slate-300">Prep Buffer</span>
+      <div class="flex items-center gap-1.5 font-bold">
+        <button onclick="adjustBuffer(-5)" class="w-6 h-6 rounded bg-slate-800">−</button>
+        <span id="buffer-mins">0</span>m
+        <button onclick="adjustBuffer(5)" class="w-6 h-6 rounded bg-slate-800">+</button>
+      </div>
+      <div class="flex items-center gap-1">
+        <button onclick="setTempBreak(15)" class="px-2 py-1 rounded bg-slate-800 text-[10px] font-bold text-amber-300">Pause 15m</button>
+        <button onclick="setTempBreak(30)" class="px-2 py-1 rounded bg-slate-800 text-[10px] font-bold text-amber-300">30m</button>
       </div>
     </div>
 
@@ -235,6 +258,9 @@
         <button class="tab-btn py-3 text-slate-400" data-tab="ready" onclick="switchTab('ready')">Ready <span id="badge-ready" class="badge bg-emerald-500 text-slate-950 px-1.5 rounded-full text-[10px]"></span></button>
         <button class="tab-btn py-3 text-slate-400" data-tab="completed" onclick="switchTab('completed')">Done</button>
       </nav>
+      <div class="px-3 pt-2.5">
+        <input id="order-search" oninput="renderOrders()" type="text" placeholder="🔍 Search Order ID or Customer..." class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs">
+      </div>
       <main id="order-list" class="p-3 space-y-3"></main>
     </div>
 
@@ -277,6 +303,12 @@
 
     <!-- SETTINGS VIEW -->
     <section id="view-settings" class="hidden p-4 space-y-3">
+      <div class="card p-4 space-y-2 text-xs">
+        <div class="text-emerald-400 font-bold text-sm">🔐 Issued Login Credentials (By Area Manager)</div>
+        <div id="cred-box" class="p-3 rounded-xl bg-slate-900 border border-slate-700 space-y-1 text-slate-200"></div>
+        <button onclick="copyCredentials()" class="w-full py-2 rounded-xl bg-slate-700 text-white font-bold text-xs">📋 Copy Restaurant ID & Password</button>
+      </div>
+
       <div class="card p-4 space-y-1 text-xs">
         <div class="text-emerald-400 font-bold text-sm">🏪 Outlet & KYC Profile</div>
         <div id="prof-details" class="text-slate-300 space-y-1 pt-1"></div>
@@ -302,7 +334,7 @@
     </nav>
   </div>
 
-  <!-- ACCEPT / REJECT / HANDOVER MODALS -->
+  <!-- MODALS -->
   <div id="accept-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-end justify-center p-4">
     <div class="card w-full max-w-sm p-5 space-y-4">
       <div><h3 class="font-bold text-lg">Accept Order</h3><p id="modal-order-id" class="text-xs text-slate-400"></p></div>
@@ -355,6 +387,7 @@
         { id: "m2", name: "Paneer Tikka", cat: "Starters", price: 280, disc: 240, veg: true, inStock: true }
       ]
     };
+    const lastKnownNewIds = new Set();
     let kitchenLat = null, kitchenLng = null;
     let db = null;
     try {
@@ -375,6 +408,13 @@
       const t = document.getElementById("toast");
       t.textContent = msg; t.classList.remove("hidden");
       setTimeout(() => t.classList.add("hidden"), 2800);
+    }
+
+    function isOutletApproved(o) {
+      if (!o) return false;
+      const hasIssuedId = typeof o.restId === "string" && o.restId.trim().length > 0 && !o.restId.startsWith("REQ-");
+      const hasPassword = Boolean(o.partnerPassword || o.credentials?.password);
+      return Boolean(o.onboardingApproved === true || o.approvalStatus === "approved" || (hasIssuedId && hasPassword));
     }
 
     /* ========== ONBOARDING FLOW ========== */
@@ -446,11 +486,17 @@
         if (!document.getElementById("ob-agree").checked) { showToast("Terms agree karein!"); return; }
         const user = (window.firebase && firebase.auth) ? firebase.auth().currentUser : null;
         const ownerEmail = (user && user.email) ? user.email.toLowerCase() : "partner@ordertho.com";
-        const restId = (state.outlet && state.outlet.restId) || ("REST-" + Date.now().toString().slice(-6));
+        const existingApproved = isOutletApproved(state.outlet);
+        const requestId = (state.outlet && state.outlet.requestId) || ("REQ-" + Date.now().toString().slice(-6));
+        const restId = existingApproved ? state.outlet.restId : null;
+        const partnerPassword = existingApproved ? (state.outlet.partnerPassword || state.outlet.credentials?.password || null) : null;
         const days = Array.from(document.querySelectorAll(".day-btn.bg-emerald-600")).map(b => b.textContent);
 
         const outletData = {
-          restId, ownerEmail,
+          requestId,
+          restId,
+          partnerPassword,
+          ownerEmail,
           name: (document.getElementById("ob-rest-name").value || "").trim() || "My Kitchen",
           cuisine: (document.getElementById("ob-cuisine").value || "").trim() || "Multi-Cuisine",
           ownerName: (document.getElementById("ob-owner-name").value || "").trim() || "Owner",
@@ -475,19 +521,76 @@
             pct: Number(document.getElementById("ob-offer-pct").value) || 0,
             minOrder: Number(document.getElementById("ob-offer-min").value) || 0
           },
-          status: "Active",
+          onboardingApproved: existingApproved,
+          approvalStatus: existingApproved ? "approved" : "pending_area_manager",
+          assignedReviewerRole: "area_manager",
+          status: existingApproved ? "Active" : "Pending Approval",
           updatedAt: Date.now()
         };
 
-        await db.collection("restaurants").doc(restId).set(outletData, { merge: true });
+        if (db) {
+          await db.collection("restaurant_onboarding_requests").doc(requestId).set(outletData, { merge: true });
+          if (existingApproved && restId) {
+            await db.collection("restaurants").doc(restId).set(outletData, { merge: true });
+          }
+        }
         state.outlet = outletData;
         localStorage.setItem("ordertho_my_outlet_" + ownerEmail, JSON.stringify(outletData));
-        alert(`🎉 Mubarak ho! Aapka Restaurant Live ho gaya!\nRestaurant ID: ${restId}\nAb Customer App par orders yahan aayenge!`);
-        closeOnboarding();
-        loadOutletUI();
-        subscribeLiveOrders();
+
+        if (!existingApproved) {
+          alert(`📩 Documents submitted!\nRequest ID: ${requestId}\n\nAbhi Restaurant ID aur Password generate nahi hua hai. Area Manager verification & approval ke baad aapko Restaurant ID aur Password milega.`);
+          showPendingApproval(outletData);
+        } else {
+          showToast("✓ Outlet details updated!");
+          closeOnboarding();
+          loadOutletUI();
+          subscribeLiveOrders();
+        }
       } catch (err) {
         alert("Submit Error: " + (err.message || err));
+      }
+    }
+
+    function showPendingApproval(o) {
+      document.getElementById("onboarding-screen").classList.add("hidden");
+      document.getElementById("app").classList.add("hidden");
+      document.getElementById("pending-approval-screen").classList.remove("hidden");
+      document.getElementById("pending-app-summary").innerHTML = `
+        <div><b>Request ID:</b> ${o.requestId || "N/A"}</div>
+        <div><b>Restaurant:</b> ${o.name} (${o.area || "Area pending"})</div>
+        <div><b>Assigned To:</b> Area Manager Ops</div>
+        <div><b>FSSAI / PAN:</b> ${o.fssai || "-"} / ${o.pan || "-"}</div>
+        <div><b>Credentials Status:</b> <span class="text-amber-300 font-bold">Issued after Area Manager approval</span></div>`;
+    }
+
+    async function refreshApprovalStatus() {
+      const user = (window.firebase && firebase.auth) ? firebase.auth().currentUser : null;
+      const email = ((user && user.email) || state.outlet?.ownerEmail || "").toLowerCase();
+      let latest = state.outlet;
+      try {
+        if (db && email) {
+          const reqSnap = await db.collection("restaurant_onboarding_requests").where("ownerEmail", "==", email).get();
+          if (!reqSnap.empty) latest = reqSnap.docs[0].data();
+          const restSnap = await db.collection("restaurants").where("ownerEmail", "==", email).get();
+          if (!restSnap.empty) {
+            const rData = restSnap.docs[0].data();
+            if (isOutletApproved(rData)) latest = { ...latest, ...rData, onboardingApproved: true };
+          }
+        }
+      } catch (_) {}
+      if (latest) {
+        state.outlet = latest;
+        if (email) localStorage.setItem("ordertho_my_outlet_" + email, JSON.stringify(latest));
+        if (isOutletApproved(latest)) {
+          alert(`✅ Area Manager Approved!\nRestaurant ID: ${latest.restId}\nPassword: ${latest.partnerPassword || latest.credentials?.password || "Set by Area Manager"}`);
+          document.getElementById("pending-approval-screen").classList.add("hidden");
+          document.getElementById("app").classList.remove("hidden");
+          loadOutletUI();
+          subscribeLiveOrders();
+        } else {
+          showPendingApproval(latest);
+          showToast("Abhi Area Manager approval pending hai.");
+        }
       }
     }
 
@@ -509,12 +612,17 @@
         if (Array.isArray(o.menu)) state.obMenu = o.menu;
       }
       document.getElementById("app").classList.add("hidden");
+      document.getElementById("pending-approval-screen").classList.add("hidden");
       document.getElementById("onboarding-screen").classList.remove("hidden");
       goOnbStep(1);
     }
     function closeOnboarding() {
       document.getElementById("onboarding-screen").classList.add("hidden");
-      document.getElementById("app").classList.remove("hidden");
+      if (isOutletApproved(state.outlet)) {
+        document.getElementById("app").classList.remove("hidden");
+      } else if (state.outlet) {
+        showPendingApproval(state.outlet);
+      }
     }
 
     /* ========== MAIN APP BOOT ========== */
@@ -523,9 +631,13 @@
       const email = (user && user.email) ? user.email.toLowerCase() : "";
       let found = null;
       try {
-        if (email) {
-          const snap = await db.collection("restaurants").where("ownerEmail", "==", email).get();
-          if (!snap.empty) found = snap.docs[0].data();
+        if (db && email) {
+          const restSnap = await db.collection("restaurants").where("ownerEmail", "==", email).get();
+          if (!restSnap.empty) found = restSnap.docs[0].data();
+          if (!found) {
+            const reqSnap = await db.collection("restaurant_onboarding_requests").where("ownerEmail", "==", email).get();
+            if (!reqSnap.empty) found = reqSnap.docs[0].data();
+          }
         }
       } catch (_) {}
       if (!found && email) {
@@ -534,6 +646,7 @@
       }
       if (!found) {
         document.getElementById("app").classList.add("hidden");
+        document.getElementById("pending-approval-screen").classList.add("hidden");
         document.getElementById("onboarding-screen").classList.remove("hidden");
         goOnbStep(1);
         return;
@@ -541,7 +654,14 @@
       state.outlet = found;
       if (Array.isArray(found.menu)) state.obMenu = found.menu;
       if (found.restLat && found.restLng) { kitchenLat = found.restLat; kitchenLng = found.restLng; }
+
+      if (!isOutletApproved(found)) {
+        showPendingApproval(found);
+        return;
+      }
+
       document.getElementById("onboarding-screen").classList.add("hidden");
+      document.getElementById("pending-approval-screen").classList.add("hidden");
       document.getElementById("app").classList.remove("hidden");
       loadOutletUI();
       subscribeLiveOrders();
@@ -550,13 +670,19 @@
     function loadOutletUI() {
       const o = state.outlet;
       if (!o) return;
+      const issuedPass = o.partnerPassword || o.credentials?.password || "Not Issued";
       document.getElementById("outlet-name").textContent = o.name;
-      document.getElementById("outlet-id-badge").textContent = `ID: ${o.restId} • ${o.area || ""}`;
+      document.getElementById("outlet-id-badge").textContent = `ID: ${o.restId || "PENDING"} • ${o.area || ""}`;
       document.getElementById("live-offer-text").value = o.offer?.text || "";
       document.getElementById("live-offer-pct").value = o.offer?.pct || 0;
       document.getElementById("live-offer-min").value = o.offer?.minOrder || 0;
+      document.getElementById("cred-box").innerHTML = `
+        <div><b>Restaurant ID:</b> <span class="text-emerald-400 font-mono">${o.restId || "Pending"}</span></div>
+        <div><b>Password:</b> <span class="text-amber-300 font-mono">${issuedPass}</span></div>
+        <div class="text-[11px] text-slate-400">Issued by: ${o.approvedBy || "Area Manager Ops"}</div>`;
       document.getElementById("prof-details").innerHTML = `
-        <div><b>Restaurant ID:</b> ${o.restId}</div>
+        <div><b>Request ID:</b> ${o.requestId || "-"}</div>
+        <div><b>Restaurant ID:</b> ${o.restId || "Pending"}</div>
         <div><b>Owner:</b> ${o.ownerName} (${o.phone})</div>
         <div><b>Address:</b> ${o.address}, ${o.area} ${o.pincode}</div>
         <div><b>FSSAI:</b> ${o.fssai} • <b>PAN:</b> ${o.pan}</div>
@@ -565,11 +691,23 @@
       renderMenu(); renderSummary();
     }
 
+    function copyCredentials() {
+      const o = state.outlet || {};
+      const pass = o.partnerPassword || o.credentials?.password || "";
+      const text = `Restaurant ID: ${o.restId || ""}\nPassword: ${pass}`;
+      navigator.clipboard?.writeText(text).then(() => showToast("Credentials copied!")).catch(() => showToast(text));
+    }
+
     function subscribeLiveOrders() {
       if (!window.OrderthoBridge) return;
       window.OrderthoBridge.subscribeOrders((liveOrders) => {
         const myName = (state.outlet?.name || "").toLowerCase().trim();
-        const mine = myName ? liveOrders.filter(o => (o.restName || o.restaurant || "").toLowerCase().includes(myName)) : liveOrders;
+        const myId = (state.outlet?.restId || "").toLowerCase().trim();
+        const mine = liveOrders.filter(o => {
+          const rName = (o.restName || o.restaurant || "").toLowerCase();
+          const rId = (o.restId || o.restaurantId || "").toLowerCase();
+          return (myId && rId === myId) || (myName && rName.includes(myName)) || (!myId && !myName);
+        });
         state.orders = mine.map(o => {
           let tabStatus = o.status || "new";
           if (tabStatus === "assigned" || tabStatus === "in_transit") tabStatus = "ready";
@@ -597,11 +735,10 @@
         renderOrders(); renderSummary();
       });
     }
-        
 
     /* ========== LIVE MENU & OFFER SYNC ========== */
     async function syncOutletMenuToFirestore() {
-      if (!state.outlet) return;
+      if (!state.outlet || !state.outlet.restId) return;
       state.outlet.menu = state.obMenu;
       await db.collection("restaurants").doc(state.outlet.restId).set({ menu: state.obMenu, updatedAt: Date.now() }, { merge: true });
       showToast("✓ Menu Customer App par update ho gaya!");
@@ -625,7 +762,7 @@
       await syncOutletMenuToFirestore();
     }
     async function saveLiveOffer() {
-      if (!state.outlet) return;
+      if (!state.outlet || !state.outlet.restId) return;
       const offer = {
         text: document.getElementById("live-offer-text").value.trim(),
         pct: Number(document.getElementById("live-offer-pct").value) || 0,
@@ -668,7 +805,12 @@
     }
     function renderOrders() {
       const list = document.getElementById("order-list");
-      const filtered = state.orders.filter(o => o.status === state.currentTab);
+      const q = (document.getElementById("order-search")?.value || "").toLowerCase().trim();
+      const filtered = state.orders.filter(o => {
+        const tabMatch = o.status === state.currentTab;
+        const searchMatch = !q || String(o.id).toLowerCase().includes(q) || String(o.customer).toLowerCase().includes(q) || String(o.items).toLowerCase().includes(q);
+        return tabMatch && searchMatch;
+      });
       document.getElementById("badge-new").textContent = state.orders.filter(o => o.status === "new").length || "";
       document.getElementById("badge-preparing").textContent = state.orders.filter(o => o.status === "preparing").length || "";
       document.getElementById("badge-ready").textContent = state.orders.filter(o => o.status === "ready").length || "";
@@ -704,6 +846,18 @@
     async function confirmHandover() { closeModal("handover-modal"); await window.OrderthoBridge.updateOrder(state.activeOrderId, { status: "in_transit", riderName: document.getElementById("rider-name").textContent }); }
 
     function cycleStatus() { const c = ["online", "busy", "offline"]; state.status = c[(c.indexOf(state.status) + 1) % 3]; document.getElementById("status-text").textContent = state.status; }
+    function setTempBreak(mins) {
+      state.status = "busy";
+      document.getElementById("status-text").textContent = "busy (" + mins + "m)";
+      showToast(`Kitchen ${mins} min ke liye busy mode mein set`);
+      setTimeout(() => {
+        if (state.status === "busy") {
+          state.status = "online";
+          document.getElementById("status-text").textContent = "online";
+          showToast("Kitchen break khatam — status online");
+        }
+      }, mins * 60000);
+    }
     function adjustBuffer(d) { state.bufferMins = Math.max(0, Math.min(30, state.bufferMins + d)); document.getElementById("buffer-mins").textContent = state.bufferMins; }
     function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
     function dismissAlert() { document.getElementById("alert-banner").classList.add("hidden"); }
@@ -719,7 +873,7 @@
       setTimeout(() => {
         const gate = document.getElementById("ordertho-auth-gate");
         const gateHidden = !gate || gate.style.display === "none";
-        if (gateHidden && document.getElementById("app").classList.contains("hidden") && document.getElementById("onboarding-screen").classList.contains("hidden")) {
+        if (gateHidden && document.getElementById("app").classList.contains("hidden") && document.getElementById("onboarding-screen").classList.contains("hidden") && document.getElementById("pending-approval-screen").classList.contains("hidden")) {
           showApp();
         }
       }, 600);
