@@ -433,48 +433,53 @@
     }
 
     async function submitOnboarding() {
-      if (!document.getElementById("ob-agree").checked) { showToast("Terms agree karein!"); return; }
-      const user = firebase.auth().currentUser;
-      const ownerEmail = (user && user.email) ? user.email.toLowerCase() : "partner@ordertho.com";
-      const restId = (state.outlet && state.outlet.restId) || ("REST-" + Date.now().toString().slice(-6));
-      const days = Array.from(document.querySelectorAll(".day-btn.bg-emerald-600")).map(b => b.textContent);
+      try {
+        if (!document.getElementById("ob-agree").checked) { showToast("Terms agree karein!"); return; }
+        const user = (window.firebase && firebase.auth) ? firebase.auth().currentUser : null;
+        const ownerEmail = (user && user.email) ? user.email.toLowerCase() : "partner@ordertho.com";
+        const restId = (state.outlet && state.outlet.restId) || ("REST-" + Date.now().toString().slice(-6));
+        const days = Array.from(document.querySelectorAll(".day-btn.bg-emerald-600")).map(b => b.textContent);
 
-      const outletData = {
-        restId, ownerEmail,
-        name: document.getElementById("ob-rest-name").value.trim(),
-        cuisine: document.getElementById("ob-cuisine").value.trim() || "Multi-Cuisine",
-        ownerName: document.getElementById("ob-owner-name").value.trim(),
-        phone: document.getElementById("ob-phone").value.trim(),
-        whatsapp: document.getElementById("ob-whatsapp").value.trim() || document.getElementById("ob-phone").value.trim(),
-        address: document.getElementById("ob-address").value.trim(),
-        area: document.getElementById("ob-area").value.trim(),
-        pincode: document.getElementById("ob-pincode").value.trim(),
-        landmark: document.getElementById("ob-landmark").value.trim(),
-        restLat: kitchenLat, restLng: kitchenLng,
-        days, openTime: document.getElementById("ob-open").value, closeTime: document.getElementById("ob-close").value,
-        outletType: document.getElementById("ob-outlet-type").value,
-        pan: document.getElementById("ob-pan").value.trim().toUpperCase(),
-        gst: document.getElementById("ob-gst").value.trim().toUpperCase(),
-        ifsc: document.getElementById("ob-ifsc").value.trim().toUpperCase(),
-        accountNo: document.getElementById("ob-acc").value.trim(),
-        fssai: document.getElementById("ob-fssai").value.trim(),
-        docs: state.docs,
-        menu: state.obMenu.map(m => ({ id: m.id, name: m.name, cat: m.cat, price: m.disc || m.price, mrp: m.price, veg: m.veg, inStock: m.inStock !== false })),
-        offer: {
-          text: document.getElementById("ob-offer-text").value.trim(),
-          pct: Number(document.getElementById("ob-offer-pct").value) || 0,
-          minOrder: Number(document.getElementById("ob-offer-min").value) || 0
-        },
-        status: "Active",
-        updatedAt: Date.now()
-      };
+        const outletData = {
+          restId, ownerEmail,
+          name: (document.getElementById("ob-rest-name").value || "").trim() || "My Kitchen",
+          cuisine: (document.getElementById("ob-cuisine").value || "").trim() || "Multi-Cuisine",
+          ownerName: (document.getElementById("ob-owner-name").value || "").trim() || "Owner",
+          phone: (document.getElementById("ob-phone").value || "").trim(),
+          whatsapp: (document.getElementById("ob-whatsapp").value || "").trim() || (document.getElementById("ob-phone").value || "").trim(),
+          address: (document.getElementById("ob-address").value || "").trim(),
+          area: (document.getElementById("ob-area").value || "").trim(),
+          pincode: (document.getElementById("ob-pincode").value || "").trim(),
+          landmark: (document.getElementById("ob-landmark").value || "").trim(),
+          restLat: kitchenLat || null, restLng: kitchenLng || null,
+          days, openTime: document.getElementById("ob-open").value || "09:00", closeTime: document.getElementById("ob-close").value || "23:00",
+          outletType: document.getElementById("ob-outlet-type").value || "Cloud Kitchen",
+          pan: (document.getElementById("ob-pan").value || "").trim().toUpperCase(),
+          gst: (document.getElementById("ob-gst").value || "").trim().toUpperCase(),
+          ifsc: (document.getElementById("ob-ifsc").value || "").trim().toUpperCase(),
+          accountNo: (document.getElementById("ob-acc").value || "").trim(),
+          fssai: (document.getElementById("ob-fssai").value || "").trim(),
+          docs: state.docs || {},
+          menu: (state.obMenu || []).map(m => ({ id: m.id || ("m" + Date.now()), name: m.name || "Item", cat: m.cat || "Main", price: Number(m.disc || m.price || 100), mrp: Number(m.price || 100), veg: m.veg !== false, inStock: m.inStock !== false })),
+          offer: {
+            text: (document.getElementById("ob-offer-text").value || "").trim(),
+            pct: Number(document.getElementById("ob-offer-pct").value) || 0,
+            minOrder: Number(document.getElementById("ob-offer-min").value) || 0
+          },
+          status: "Active",
+          updatedAt: Date.now()
+        };
 
-      await db.collection("restaurants").doc(restId).set(outletData, { merge: true });
-      state.outlet = outletData;
-      localStorage.setItem("ordertho_my_outlet_" + ownerEmail, JSON.stringify(outletData));
-      alert(`🎉 Mubarak ho! Aapka Restaurant Live ho gaya hai!\nRestaurant ID: ${restId}\nAb aap Customer App par dikhenge!`);
-      closeOnboarding();
-      loadOutletUI();
+        await db.collection("restaurants").doc(restId).set(outletData, { merge: true });
+        state.outlet = outletData;
+        localStorage.setItem("ordertho_my_outlet_" + ownerEmail, JSON.stringify(outletData));
+        alert(`🎉 Mubarak ho! Aapka Restaurant Live ho gaya!\nRestaurant ID: ${restId}\nAb Customer App par orders yahan aayenge!`);
+        closeOnboarding();
+        loadOutletUI();
+        subscribeLiveOrders();
+      } catch (err) {
+        alert("Submit Error: " + (err.message || err));
+      }
     }
 
     function openOnboardingEdit() {
