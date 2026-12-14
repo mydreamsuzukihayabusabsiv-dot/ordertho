@@ -284,6 +284,43 @@
           return {name, gross, commission, tax, net: gross-commission-tax, status:'Pending'};
         });
         renderOverview(); renderFinance();
+        const db=firebase.firestore();
+      db.collection('staffRoles').doc('cfg_admin').onSnapshot(d=>{
+        if(!d.exists) return; const x=d.data();
+        if(Array.isArray(x.cities)&&x.cities.length){ data.cities=x.cities; data.kpis.cities=x.cities.filter(c=>c.status==='Active').length; renderCities(); renderOverview(); }
+        if(Array.isArray(x.promos)&&x.promos.length){ data.promos=x.promos; renderPromos(); }
+      });
+      db.collection('restaurants').onSnapshot(snap=>{
+        const liveM=snap.docs.filter(d=>!d.id.startsWith('catalog-')&&d.data().name).map(d=>{
+          const r=d.data();
+          return { docId:d.id, name:r.name, city:r.area||'City', commission:18, fssai:r.fssai||'Pending', gst:r.gst||'—', status:r.status||'Active' };
+        });
+        if(liveM.length){ data.merchants=liveM; renderMerchants(); }
+      });
+    }
+    window.openCityModal=function(idx){
+      document.getElementById('city-idx').value=idx;
+      document.getElementById('city-m-title').textContent=idx<0?'Add City / Zone':'Edit City / Zone';
+      const c=idx>=0?data.cities[idx]:{name:'',manager:'',baseFee:25,surge:1.0,minOrder:99,status:'Active'};
+      document.getElementById('c-name').value=c.name; document.getElementById('c-mgr').value=c.manager==='—'?'':c.manager;
+      document.getElementById('c-fee').value=c.baseFee; document.getElementById('c-surge').value=c.surge;
+      document.getElementById('c-min').value=c.minOrder; document.getElementById('c-status').value=c.status;
+      document.getElementById('city-modal').classList.remove('hidden');
+    };
+    window.saveCity=async function(){
+      const name=document.getElementById('c-name').value.trim();
+      if(!name){toast('City naam daalein','err');return;}
+      const obj={name, manager:document.getElementById('c-mgr').value.trim()||'—', baseFee:+document.getElementById('c-fee').value||25, surge:+document.getElementById('c-surge').value||1, minOrder:+document.getElementById('c-min').value||99, status:document.getElementById('c-status').value};
+      const idx=+document.getElementById('city-idx').value;
+      if(idx<0) data.cities.push(obj); else data.cities[idx]=obj;
+      data.kpis.cities=data.cities.filter(c=>c.status==='Active').length;
+      renderCities(); renderOverview();
+      document.getElementById('city-modal').classList.add('hidden');
+      if(window.firebase) await firebase.firestore().collection('staffRoles').doc('cfg_admin').set({cities:data.cities},{merge:true});
+      toast('City saved live!');
+    };
+    const _origAddPromo=addPromo;
+    addPromo=async function(){ _origAddPromo(); if(window.firebase) await firebase.firestore().collection('staffRoles').doc('cfg_admin').set({promos:data.promos},{merge:true}); };
       });
     }
   });
