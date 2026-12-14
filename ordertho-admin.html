@@ -179,26 +179,19 @@
       { name: 'Bangalore · South', manager: 'Kiran Rao', baseFee: 25, surge: 1.4, minOrder: 99, status: 'Active' },
       { name: 'Bangalore · North', manager: 'Meera Joshi', baseFee: 30, surge: 1.2, minOrder: 99, status: 'Active' },
       { name: 'Bangalore · East', manager: 'Sanjay G', baseFee: 28, surge: 1.6, minOrder: 129, status: 'Active' },
-      { name: 'Mysore · Central', manager: '—', baseFee: 20, surge: 1.0, minOrder: 79, status: 'Draft' },
+      { name: 'Mysore · Central', manager: '—', baseFee: 20, surge: 1.0, minOrder: 79, status: 'Draft' }
     ],
     merchants: [
       { name: 'Spice Route', city: 'BLR South', commission: 18, fssai: 'Verified', gst: 'Verified', status: 'Active' },
       { name: 'Burger Hub', city: 'BLR East', commission: 20, fssai: 'Verified', gst: 'Pending', status: 'Pending' },
-      { name: 'Green Bowl', city: 'BLR West', commission: 15, fssai: 'Verified', gst: 'Verified', status: 'Active' },
-      { name: 'Cloud Kitchen X', city: 'BLR South', commission: 22, fssai: 'Pending', gst: 'Pending', status: 'Pending' },
-      { name: 'Tandoori Nights', city: 'BLR South', commission: 18, fssai: 'Expired', gst: 'Verified', status: 'Suspended' },
+      { name: 'Green Bowl', city: 'BLR West', commission: 15, fssai: 'Verified', gst: 'Verified', status: 'Active' }
     ],
     settlements: [
-      { name: 'Spice Route', gross: 184500, commission: 33210, tax: 5520, net: 145770, status: 'Pending' },
-      { name: 'Burger Hub', gross: 92000, commission: 18400, tax: 2760, net: 70840, status: 'Pending' },
-      { name: 'Green Bowl', gross: 54000, commission: 8100, tax: 1620, net: 44280, status: 'Settled' },
-      { name: 'Cafe Mocha', gross: 43000, commission: 7740, tax: 1290, net: 33970, status: 'Pending' },
+      { name: 'Spice Route', gross: 184500, commission: 33210, tax: 5520, net: 145770, status: 'Pending' }
     ],
     payouts: [
       { name: 'Ravi Kumar', base: 2400, surge: 450, tips: 320, total: 3170, batch: 'Weekly', status: 'Pending' },
-      { name: 'Suresh N', base: 1800, surge: 200, tips: 150, total: 2150, batch: 'Daily', status: 'Paid' },
-      { name: 'Mohammed Ali', base: 2600, surge: 600, tips: 410, total: 3610, batch: 'Weekly', status: 'Pending' },
-      { name: 'Deepak S', base: 2200, surge: 380, tips: 280, total: 2860, batch: 'Weekly', status: 'Pending' },
+      { name: 'Suresh N', base: 1800, surge: 200, tips: 150, total: 2150, batch: 'Daily', status: 'Paid' }
     ],
     promos: [ { code: 'WELCOME50', val: '₹50 off' }, { code: 'FREEDEL', val: 'Free delivery >₹299' } ]
   };
@@ -212,7 +205,7 @@
     document.getElementById('view-'+id)?.classList.remove('hidden');
     document.querySelectorAll('.nav-item').forEach(b=>{b.classList.remove('bg-brand-600','text-white');b.classList.add('text-slate-300');});
     const n=document.querySelector(`[data-nav="${id}"]`); if(n){n.classList.add('bg-brand-600','text-white');n.classList.remove('text-slate-300');}
-    if(window.innerWidth<1024)closeSidebar();
+    if(window.innerWidth<1024) closeSidebar();
   }
   function inr(n){return '₹'+Number(n).toLocaleString('en-IN');}
 
@@ -231,6 +224,7 @@
       <span class="text-[10px] text-slate-500">${t.d}</span>
     </div>`).join('');
   }
+
   function renderCities(){
     document.getElementById('cities-tbody').innerHTML=data.cities.map((c,i)=>`<tr class="hover:bg-slate-50/80">
       <td class="px-3 py-2.5 font-medium">${c.name}</td><td class="px-3 py-2.5">${c.manager}</td>
@@ -239,24 +233,67 @@
       <td class="px-3 py-2.5 text-right"><button onclick="openCityModal(${i})" class="px-2 py-1 text-xs rounded-md bg-slate-100">Edit</button></td>
     </tr>`).join('');
   }
+
+  function openCityModal(idx){
+    document.getElementById('city-idx').value=idx;
+    document.getElementById('city-m-title').textContent=idx<0?'Add City / Zone':'Edit City / Zone';
+    const c=idx>=0?data.cities[idx]:{name:'',manager:'',baseFee:25,surge:1.0,minOrder:99,status:'Active'};
+    document.getElementById('c-name').value=c.name;
+    document.getElementById('c-mgr').value=c.manager==='—'?'':c.manager;
+    document.getElementById('c-fee').value=c.baseFee;
+    document.getElementById('c-surge').value=c.surge;
+    document.getElementById('c-min').value=c.minOrder;
+    document.getElementById('c-status').value=c.status;
+    document.getElementById('city-modal').classList.remove('hidden');
+  }
+
+  async function saveCity(){
+    const name=document.getElementById('c-name').value.trim();
+    if(!name){toast('City naam daalein','err');return;}
+    const obj={
+      name,
+      manager:document.getElementById('c-mgr').value.trim()||'—',
+      baseFee:+document.getElementById('c-fee').value||25,
+      surge:+document.getElementById('c-surge').value||1.0,
+      minOrder:+document.getElementById('c-min').value||99,
+      status:document.getElementById('c-status').value
+    };
+    const idx=+document.getElementById('city-idx').value;
+    if(idx<0) data.cities.push(obj); else data.cities[idx]=obj;
+    data.kpis.cities=data.cities.filter(c=>c.status==='Active').length;
+    renderCities(); renderOverview();
+    document.getElementById('city-modal').classList.add('hidden');
+    if(window.firebase) await firebase.firestore().collection('staffRoles').doc('cfg_admin').set({cities:data.cities},{merge:true});
+    toast('City saved live!');
+  }
+
   function renderMerchants(){
     const f=document.getElementById('merch-filter')?.value||'all';
     let list=data.merchants; if(f!=='all') list=list.filter(m=>m.status===f);
-    document.getElementById('merch-tbody').innerHTML=list.map(m=>`<tr class="hover:bg-slate-50/80">
+    document.getElementById('merch-tbody').innerHTML=list.map((m,i)=>`<tr class="hover:bg-slate-50/80">
       <td class="px-3 py-2.5 font-medium">${m.name}</td><td class="px-3 py-2.5">${m.city}</td>
       <td class="px-3 py-2.5 tabular">${m.commission}%</td><td class="px-3 py-2.5">${m.fssai}</td><td class="px-3 py-2.5">${m.gst}</td>
       <td class="px-3 py-2.5">${pill(m.status)}</td>
       <td class="px-3 py-2.5 text-right space-x-1">
-        ${m.status==='Pending'?`<button onclick="m.status='Active';toast('Approved ${m.name}');renderMerchants()" class="px-2 py-1 text-xs rounded-md bg-emerald-50 text-emerald-700">Approve</button>`:''}
-        ${m.status==='Active'?`<button onclick="m.status='Suspended';toast('Suspended ${m.name}');renderMerchants()" class="px-2 py-1 text-xs rounded-md bg-rose-50 text-rose-700">Suspend</button>`:''}
+        ${m.status==='Pending'||m.status==='Suspended'?`<button onclick="setMerch(${i},'Active')" class="px-2 py-1 text-xs rounded-md bg-emerald-50 text-emerald-700">Approve</button>`:''}
+        ${m.status==='Active'?`<button onclick="setMerch(${i},'Suspended')" class="px-2 py-1 text-xs rounded-md bg-rose-50 text-rose-700">Suspend</button>`:''}
       </td></tr>`).join('');
   }
+
+  async function setMerch(idx, st){
+    const m=data.merchants[idx]; if(!m) return;
+    m.status=st; renderMerchants();
+    if(m.docId && window.firebase) await firebase.firestore().collection('restaurants').doc(m.docId).set({status:st},{merge:true});
+    toast(m.name+' → '+st);
+  }
+
   function finTab(t){
     document.getElementById('fin-m').classList.toggle('hidden',t!=='m');
     document.getElementById('fin-r').classList.toggle('hidden',t!=='r');
     document.getElementById('fin-tab-m').className='px-4 py-2 text-sm rounded-lg '+(t==='m'?'bg-brand-600 text-white':'bg-slate-100');
     document.getElementById('fin-tab-r').className='px-4 py-2 text-sm rounded-lg '+(t==='r'?'bg-brand-600 text-white':'bg-slate-100');
   }
+
   function renderFinance(){
     document.getElementById('settle-tbody').innerHTML=data.settlements.map(s=>`<tr class="hover:bg-slate-50/80">
       <td class="px-3 py-2.5 font-medium">${s.name}</td><td class="px-3 py-2.5 tabular">${inr(s.gross)}</td>
@@ -271,16 +308,28 @@
       <td class="px-3 py-2.5 text-right">${p.status==='Pending'?`<button onclick="p.status='Paid';toast('Paid ${p.name}');renderFinance()" class="px-2 py-1 text-xs rounded-md bg-emerald-50 text-emerald-700">Pay</button>`:pill('Paid')}</td>
     </tr>`).join('');
   }
+
   function renderPromos(){
-    document.getElementById('promo-list').innerHTML=data.promos.map((p,i)=>`<li class="flex justify-between items-center bg-slate-50 rounded-lg px-3 py-2"><span class="font-mono font-medium">${p.code}</span><span class="text-slate-500">${p.val}</span><button onclick="data.promos.splice(${i},1);renderPromos();toast('Removed')" class="text-rose-600 text-xs">Remove</button></li>`).join('');
+    document.getElementById('promo-list').innerHTML=data.promos.map((p,i)=>`<li class="flex justify-between items-center bg-slate-50 rounded-lg px-3 py-2"><span class="font-mono font-medium">${p.code}</span><span class="text-slate-500">${p.val}</span><button onclick="removePromo(${i})" class="text-rose-600 text-xs">Remove</button></li>`).join('');
   }
-  function addPromo(){
-    const c=document.getElementById('promo-code').value.trim(); const v=document.getElementById('promo-val').value.trim();
-    if(!c){toast('Enter code','err');return;} data.promos.push({code:c,val:v||'Custom'}); renderPromos(); toast('Promo added'); document.getElementById('promo-code').value='';
+
+  async function addPromo(){
+    const c=document.getElementById('promo-code').value.trim();
+    const v=document.getElementById('promo-val').value.trim();
+    if(!c){toast('Enter code','err');return;}
+    data.promos.push({code:c,val:v||'Custom'});
+    renderPromos(); toast('Promo added');
+    document.getElementById('promo-code').value='';
+    if(window.firebase) await firebase.firestore().collection('staffRoles').doc('cfg_admin').set({promos:data.promos},{merge:true});
+  }
+
+  async function removePromo(i){
+    data.promos.splice(i,1); renderPromos(); toast('Removed');
+    if(window.firebase) await firebase.firestore().collection('staffRoles').doc('cfg_admin').set({promos:data.promos},{merge:true});
   }
 
   document.addEventListener('DOMContentLoaded',()=>{
-    renderOverview();renderCities();renderMerchants();renderFinance();renderPromos();
+    renderOverview(); renderCities(); renderMerchants(); renderFinance(); renderPromos();
     if(window.OrderthoBridge){
       OrderthoBridge.subscribeOrders((live)=>{
         if(!live.length) return;
@@ -298,7 +347,10 @@
           return {name, gross, commission, tax, net: gross-commission-tax, status:'Pending'};
         });
         renderOverview(); renderFinance();
-        const db=firebase.firestore();
+      });
+    }
+    if(window.firebase && firebase.firestore){
+      const db=firebase.firestore();
       db.collection('staffRoles').doc('cfg_admin').onSnapshot(d=>{
         if(!d.exists) return; const x=d.data();
         if(Array.isArray(x.cities)&&x.cities.length){ data.cities=x.cities; data.kpis.cities=x.cities.filter(c=>c.status==='Active').length; renderCities(); renderOverview(); }
@@ -312,30 +364,7 @@
         if(liveM.length){ data.merchants=liveM; renderMerchants(); }
       });
     }
-    window.openCityModal=function(idx){
-      document.getElementById('city-idx').value=idx;
-      document.getElementById('city-m-title').textContent=idx<0?'Add City / Zone':'Edit City / Zone';
-      const c=idx>=0?data.cities[idx]:{name:'',manager:'',baseFee:25,surge:1.0,minOrder:99,status:'Active'};
-      document.getElementById('c-name').value=c.name; document.getElementById('c-mgr').value=c.manager==='—'?'':c.manager;
-      document.getElementById('c-fee').value=c.baseFee; document.getElementById('c-surge').value=c.surge;
-      document.getElementById('c-min').value=c.minOrder; document.getElementById('c-status').value=c.status;
-      document.getElementById('city-modal').classList.remove('hidden');
-    };
-    window.saveCity=async function(){
-      const name=document.getElementById('c-name').value.trim();
-      if(!name){toast('City naam daalein','err');return;}
-      const obj={name, manager:document.getElementById('c-mgr').value.trim()||'—', baseFee:+document.getElementById('c-fee').value||25, surge:+document.getElementById('c-surge').value||1, minOrder:+document.getElementById('c-min').value||99, status:document.getElementById('c-status').value};
-      const idx=+document.getElementById('city-idx').value;
-      if(idx<0) data.cities.push(obj); else data.cities[idx]=obj;
-      data.kpis.cities=data.cities.filter(c=>c.status==='Active').length;
-      renderCities(); renderOverview();
-      document.getElementById('city-modal').classList.add('hidden');
-      if(window.firebase) await firebase.firestore().collection('staffRoles').doc('cfg_admin').set({cities:data.cities},{merge:true});
-      toast('City saved live!');
-    };
-    const _origAddPromo=addPromo;
-    addPromo=async function(){ _origAddPromo(); if(window.firebase) await firebase.firestore().collection('staffRoles').doc('cfg_admin').set({promos:data.promos},{merge:true}); };
   });
   </script>
 </body>
-</html>
+</html>      
