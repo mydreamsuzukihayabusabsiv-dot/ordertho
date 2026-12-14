@@ -335,8 +335,6 @@
     };
     const _origAddPromo=addPromo;
     addPromo=async function(){ _origAddPromo(); if(window.firebase) await firebase.firestore().collection('staffRoles').doc('cfg_admin').set({promos:data.promos},{merge:true}); };
-      });
-    }
   });
   </script>
 </body>
