@@ -222,7 +222,7 @@
       <td class="px-3 py-2.5 font-medium">${c.name}</td><td class="px-3 py-2.5">${c.manager}</td>
       <td class="px-3 py-2.5 tabular">₹${c.baseFee}</td><td class="px-3 py-2.5 tabular">${c.surge}×</td>
       <td class="px-3 py-2.5 tabular">₹${c.minOrder}</td><td class="px-3 py-2.5">${pill(c.status)}</td>
-      <td class="px-3 py-2.5 text-right"><button onclick="toast('Edit ${c.name}','info')" class="px-2 py-1 text-xs rounded-md bg-slate-100">Edit</button></td>
+      <td class="px-3 py-2.5 text-right"><button onclick="openCityModal(${i})" class="px-2 py-1 text-xs rounded-md bg-slate-100">Edit</button></td>
     </tr>`).join('');
   }
   function renderMerchants(){
