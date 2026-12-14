@@ -287,20 +287,28 @@
     toast(m.name+' → '+st);
   }
 
-  function finTab(t){
-    document.getElementById('fin-m').classList.toggle('hidden',t!=='m');
-    document.getElementById('fin-r').classList.toggle('hidden',t!=='r');
-    document.getElementById('fin-tab-m').className='px-4 py-2 text-sm rounded-lg '+(t==='m'?'bg-brand-600 text-white':'bg-slate-100');
-    document.getElementById('fin-tab-r').className='px-4 py-2 text-sm rounded-lg '+(t==='r'?'bg-brand-600 text-white':'bg-slate-100');
+  async function settleMerchant(i){
+    const s=data.settlements[i]; if(!s) return;
+    s.status='Settled'; renderFinance(); toast('Settled: '+s.name);
   }
-
+  async function payRider(i){
+    const p=data.payouts[i]; if(!p) return;
+    p.status='Paid'; renderFinance(); toast('Paid: '+p.name);
+  }
   function renderFinance(){
-    document.getElementById('settle-tbody').innerHTML=data.settlements.map(s=>`<tr class="hover:bg-slate-50/80">
+    document.getElementById('settle-tbody').innerHTML=data.settlements.map((s,i)=>`<tr class="hover:bg-slate-50/80">
       <td class="px-3 py-2.5 font-medium">${s.name}</td><td class="px-3 py-2.5 tabular">${inr(s.gross)}</td>
       <td class="px-3 py-2.5 tabular">${inr(s.commission)}</td><td class="px-3 py-2.5 tabular">${inr(s.tax)}</td>
       <td class="px-3 py-2.5 tabular font-semibold">${inr(s.net)}</td><td class="px-3 py-2.5">${pill(s.status)}</td>
-      <td class="px-3 py-2.5 text-right">${s.status==='Pending'?`<button onclick="s.status='Settled';toast('Settled ${s.name}');renderFinance()" class="px-2 py-1 text-xs rounded-md bg-sky-50 text-sky-700">Mark Settled</button>`:''}</td>
+      <td class="px-3 py-2.5 text-right">${s.status==='Pending'?`<button onclick="settleMerchant(${i})" class="px-2 py-1 text-xs rounded-md bg-sky-50 text-sky-700">Mark Settled</button>`:''}</td>
     </tr>`).join('');
+    document.getElementById('payout-tbody').innerHTML=data.payouts.map((p,i)=>`<tr class="hover:bg-slate-50/80">
+      <td class="px-3 py-2.5 font-medium">${p.name}</td><td class="px-3 py-2.5 tabular">${inr(p.base)}</td>
+      <td class="px-3 py-2.5 tabular">${inr(p.surge)}</td><td class="px-3 py-2.5 tabular">${inr(p.tips)}</td>
+      <td class="px-3 py-2.5 tabular font-semibold">${inr(p.total)}</td><td class="px-3 py-2.5">${p.batch}</td>
+      <td class="px-3 py-2.5 text-right">${p.status==='Pending'?`<button onclick="payRider(${i})" class="px-2 py-1 text-xs rounded-md bg-emerald-50 text-emerald-700">Pay</button>`:pill('Paid')}</td>
+    </tr>`).join('');
+  }
     document.getElementById('payout-tbody').innerHTML=data.payouts.map(p=>`<tr class="hover:bg-slate-50/80">
       <td class="px-3 py-2.5 font-medium">${p.name}</td><td class="px-3 py-2.5 tabular">${inr(p.base)}</td>
       <td class="px-3 py-2.5 tabular">${inr(p.surge)}</td><td class="px-3 py-2.5 tabular">${inr(p.tips)}</td>
