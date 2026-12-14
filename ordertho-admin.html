@@ -140,7 +140,21 @@
     <button onclick="go('finance')" class="bnav text-[10px] text-slate-500 flex flex-col items-center px-2 py-1">💰 Finance</button>
     <button onclick="go('settings')" class="bnav text-[10px] text-slate-500 flex flex-col items-center px-2 py-1">⚙️ Set</button>
   </nav>
-
+<div id="city-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl w-full max-w-sm p-5 space-y-3 shadow-2xl">
+      <div class="flex justify-between items-center"><h3 id="city-m-title" class="font-bold">Add City / Zone</h3><button onclick="document.getElementById('city-modal').classList.add('hidden')">✕</button></div>
+      <input type="hidden" id="city-idx" value="-1"/>
+      <input id="c-name" placeholder="City · Zone (e.g. Bangalore · West) *" class="w-full text-sm border rounded-lg px-3 py-2 bg-slate-50"/>
+      <input id="c-mgr" placeholder="Area Manager Name" class="w-full text-sm border rounded-lg px-3 py-2 bg-slate-50"/>
+      <div class="grid grid-cols-3 gap-2">
+        <input id="c-fee" type="number" placeholder="Fee ₹" value="25" class="text-sm border rounded-lg px-3 py-2 bg-slate-50"/>
+        <input id="c-surge" type="number" step="0.1" placeholder="Surge ×" value="1.0" class="text-sm border rounded-lg px-3 py-2 bg-slate-50"/>
+        <input id="c-min" type="number" placeholder="Min ₹" value="99" class="text-sm border rounded-lg px-3 py-2 bg-slate-50"/>
+      </div>
+      <select id="c-status" class="w-full text-sm border rounded-lg px-3 py-2 bg-slate-50"><option>Active</option><option>Draft</option></select>
+      <button onclick="saveCity()" class="w-full py-2.5 rounded-lg bg-brand-600 text-white font-semibold text-sm">Save City</button>
+    </div>
+  </div>
   <script type="module">
   const firebaseConfig = {
     apiKey: "AIzaSyAziygmx13jI64yhDNwCoZ-NH1syFkaU2o",
