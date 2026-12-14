@@ -520,9 +520,14 @@ async function handleAction(type, action, row) {
       if (item) { item.status = st; renderTable(type); updatePendingCount(); }
       if (row.docId && window.firebase && firebase.firestore) {
         const db = firebase.firestore();
+        const roleSt = action === 'approve' ? 'active' : 'blocked';
         if (type === 'restaurants') await db.collection('restaurants').doc(row.docId).set({ status: st }, { merge: true });
-        else if (row.col === 'staffRoles') await db.collection('staffRoles').doc(row.docId).set({ status: action === 'approve' ? 'active' : 'blocked' }, { merge: true });
-        else if (row.col === 'riders') await db.collection('riders').doc(row.docId).set({ status: action === 'approve' ? 'Available' : 'Blocked' }, { merge: true });
+        else if (row.col === 'riders') {
+          await db.collection('riders').doc(row.docId).set({ status: action === 'approve' ? 'Available' : 'Blocked' }, { merge: true });
+          if (row.email) await db.collection('staffRoles').doc('invite_' + row.email).set({ email: row.email, role: 'rider', status: roleSt }, { merge: true });
+        } else if (row.col === 'staffRoles') {
+          await db.collection('staffRoles').doc(row.docId).set({ status: roleSt }, { merge: true });
+        }
       }
       showToast(`${action}: ${row.name}`);
     }
