@@ -629,18 +629,30 @@ async function handleAction(type, action, row) {
           });
           if (liveR.length) { mockData.restaurants = liveR; renderTable('restaurants'); updatePendingCount(); }
         });
-        // 2. Live Riders & Staff Roles
+        // 2. Live Riders (riders + staffRoles) & Staff Roles
+        let ridersCol = [], roleRiders = [];
+        const mergeRiders = () => {
+          const all = [...ridersCol, ...roleRiders.filter(rr => !ridersCol.some(rc => rc.email && rc.email === rr.phone))];
+          if (all.length) { mockData.partners = all; renderTable('partners'); document.getElementById('stat-riders').textContent = all.filter(x => x.status === 'Active').length; updatePendingCount(); }
+        };
+        db.collection('riders').onSnapshot(snap => {
+          ridersCol = snap.docs.filter(d => d.data().name).map(d => {
+            const x = d.data();
+            const st = x.status === 'Blocked' ? 'Blocked' : (x.status === 'Pending' ? 'Pending' : 'Active');
+            return { docId: d.id, col: 'riders', email: (x.ownerEmail || '').toLowerCase(), name: `${x.name} (${x.riderId || d.id})`, phone: x.phone || x.ownerEmail || '—', vehicle: x.vehicle || 'Bike', zone: x.zone || 'City', status: st };
+          });
+          mergeRiders();
+        });
         db.collection('staffRoles').onSnapshot(snap => {
-          const riders = [], staff = [];
+          const staff = []; roleRiders = [];
           snap.docs.forEach(d => {
             const x = d.data(); if (!x.email) return;
             const st = x.status === 'active' ? 'Active' : (x.status === 'blocked' ? 'Blocked' : 'Pending');
-            if (x.role === 'rider') riders.push({ docId: d.id, col: 'staffRoles', name: x.name || x.email, phone: x.email, vehicle: 'Rider', zone: 'App', status: st });
+            if (x.role === 'rider') roleRiders.push({ docId: d.id, col: 'staffRoles', name: x.name || x.email, phone: x.email, vehicle: 'Rider', zone: 'App', status: st });
             else if (x.role !== 'super_admin') staff.push({ docId: d.id, col: 'staffRoles', name: x.name || x.email, phone: x.email, zone: x.role, restaurants: '-', status: st });
           });
-          if (riders.length) { mockData.partners = riders; renderTable('partners'); }
-          if (staff.length) { mockData.managers = staff; renderTable('managers'); }
-          updatePendingCount();
+          mergeRiders();
+          if (staff.length) { mockData.managers = staff; renderTable('managers'); updatePendingCount(); }
         });
         // 3. Live Payouts from Orders
         OrderthoBridge.subscribeOrders(live => {
